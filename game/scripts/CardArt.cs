@@ -118,7 +118,7 @@ public partial class CardArt : Control
         switch (card.Rank)
         {
             case Rank.Jack:
-                Art.DrawDonkeyJack(this, center, ink == Art.Ink ? Art.Felt : Art.BarnRed);
+                Art.DrawWildJack(this, center, ink == Art.Ink ? Art.Felt : Art.BarnRed);
                 break;
             case Rank.Queen:
                 Art.DrawCowQueen(this, center, ink == Art.Ink ? Art.Denim : Art.BarnRed);

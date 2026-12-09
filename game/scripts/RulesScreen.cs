@@ -20,7 +20,7 @@ public partial class RulesScreen : MarginContainer
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         foreach (var side in new[] { "left", "right", "top", "bottom" })
         {
-            AddThemeConstantOverride($"margin_{side}", side is "left" or "right" ? 160 : 36);
+            AddThemeConstantOverride($"margin_{side}", side is "left" or "right" ? 60 : 36);
         }
 
         var column = new VBoxContainer();
@@ -40,7 +40,11 @@ public partial class RulesScreen : MarginContainer
             : "[b]The rules aren't included in this build yet.[/b]";
         column.AddChild(text);
         column.AddChild(Ui.Button("Back", () => BackRequested?.Invoke(), 20));
-        AddChild(Ui.PanelOf(column, Ui.Panel));
+        var panel = Ui.PanelOf(column, Ui.Panel);
+        panel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var row = MascotArt.Beside(panel, 150);
+        row.GetChild<MascotArt>(0).SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        AddChild(row);
     }
 
     /// <summary>The small Markdown subset the rules use: headings, bullets, tables, bold, italics.</summary>

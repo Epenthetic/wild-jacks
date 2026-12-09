@@ -43,6 +43,6 @@ public partial class SettingsScreen : CenterContainer
         column.AddChild(Ui.Hint("Reminds you to announce, and warns before a stack that would come back to hit you."));
 
         column.AddChild(Ui.Button("Back", () => BackRequested?.Invoke(), 20));
-        AddChild(Ui.PanelOf(column, Ui.Panel));
+        AddChild(MascotArt.Beside(Ui.PanelOf(column, Ui.Panel), 180));
     }
 }

@@ -80,9 +80,10 @@ wild-jacks/
     ├── scenes/Main.tscn         # entry scene (script only; UI is built in code)
     └── scripts/
         ├── Main.cs              # switches screens; theme and backdrop; --smoke, --screenshot, --shot-at, --setup-shot (--show=), --card-sheet, --fx-sheet, --drag-check
-        ├── Art.cs               # palette, fonts, vector suits, court animals, Joker horses, the Wild Jack (ADR 0028)
+        ├── Art.cs               # palette, fonts, vector suits, the cowboy on Jacks, cow Queens, pig Kings, Joker horses, archived donkey (ADR 0028, 0032)
         ├── CardArt.cs           # draws one card (face or back) at any size
-        ├── MascotArt.cs         # the Wild Jack cowboy mascot for the title screen
+        ├── GameInfo.cs          # player-facing names (working title) in one place (ADR 0032)
+        ├── MascotArt.cs         # the cowboy mascot; Beside() puts it next to any menu screen
         ├── WoodBackdrop.cs      # walnut planks behind every screen
         ├── DragCheck.cs         # --drag-check: simulated mouse drag to test hand reordering (needs a window)
         ├── HandCard.cs          # a hand card: click to select, drag onto another card to reorder

@@ -2,7 +2,10 @@ using Godot;
 
 namespace WildJacks.Game;
 
-/// <summary>The Wild Jack himself, the game's cowboy mascot, framed for the title screen (ADR 0028).</summary>
+/// <summary>
+/// The game's cowboy mascot, framed. Shown on the title screen and the other menu screens, and meant for tutorials,
+/// achievements and future screens (ADR 0032). The same character is drawn on every Jack.
+/// </summary>
 public partial class MascotArt : Control
 {
     public MascotArt()
@@ -22,8 +25,18 @@ public partial class MascotArt : Control
 
         var font = Art.Slab;
         var size = (int)(Size.Y * 0.075f);
-        const string name = "THE WILD JACK";
+        var name = GameInfo.MascotName.ToUpperInvariant();
         var width = font.GetStringSize(name, HorizontalAlignment.Left, -1, size).X;
         DrawString(font, new Vector2((Size.X - width) / 2, Size.Y * 0.94f), name, HorizontalAlignment.Left, -1, size, Art.Brass);
+    }
+
+    /// <summary>The mascot to the left of <paramref name="content"/>, as on every menu screen.</summary>
+    public static HBoxContainer Beside(Control content, float width = 240)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", (int)(width * 0.15f));
+        row.AddChild(new MascotArt { CustomMinimumSize = new Vector2(width, width * 4 / 3), SizeFlagsVertical = SizeFlags.ShrinkCenter });
+        row.AddChild(content);
+        return row;
     }
 }

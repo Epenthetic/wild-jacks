@@ -38,7 +38,7 @@ public partial class SetupScreen : CenterContainer
         var column = new VBoxContainer { CustomMinimumSize = new Vector2(460, 0) };
         column.AddThemeConstantOverride("separation", 12);
 
-        column.AddChild(Ui.Title("Wild Jacks", 56));
+        column.AddChild(Ui.Title(GameInfo.Title, 56));
         column.AddChild(Ui.Label("You against computer opponents", 18));
 
         _type.AddItem("Standard game", 0);
@@ -78,12 +78,7 @@ public partial class SetupScreen : CenterContainer
 
         FillPlayers(StandardMaxPlayers, selected: 4);
 
-        var mascot = new MascotArt { CustomMinimumSize = new Vector2(240, 320), SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 36);
-        row.AddChild(mascot);
-        row.AddChild(Ui.PanelOf(column, Ui.Panel));
-        AddChild(row);
+        AddChild(MascotArt.Beside(Ui.PanelOf(column, Ui.Panel)));
     }
 
     private bool IsCustom => _type.GetSelectedId() == 1;

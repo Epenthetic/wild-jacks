@@ -219,7 +219,7 @@ public static class Art
         ci.DrawColoredPolygon(new[] { P(0.28f, 0.255f), P(0.72f, 0.255f), P(0.725f, 0.3f), P(0.275f, 0.3f) }, Rope);
     }
 
-    // ------------------------------------------------------------------ court cards: donkey Jack, cow Queen, pig King
+    // ------------------------------------------------------------------ court cards: cow Queen, pig King (and the archived donkey Jack)
 
     public static readonly Color DonkeyCoat = new("9a948d");
     public static readonly Color DonkeyMuzzle = new("ddd5c9");
@@ -250,7 +250,10 @@ public static class Art
         ci.DrawCircle(box.Position + box.Size * new Vector2(0.5f, 0.42f), box.Size.X * 0.36f, new Color(Brass, 0.3f));
     }
 
-    /// <summary>A goofy donkey: one ear up and one flopped, mismatched eyes, buck teeth, and a bandana in the suit color.</summary>
+    /// <summary>
+    /// A goofy donkey: one ear up and one flopped, mismatched eyes, buck teeth, and a bandana in the suit color.
+    /// Archived (ADR 0032): not drawn on any card now; kept for possible later use.
+    /// </summary>
     public static void DrawDonkeyJack(CanvasItem ci, Rect2 box, Color bandana)
     {
         Vector2 P(float x, float y) => box.Position + new Vector2(x * box.Size.X, y * box.Size.Y);
