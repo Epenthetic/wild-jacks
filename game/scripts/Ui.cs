@@ -59,15 +59,17 @@ public static class Ui
     }
 
     /// <summary>A card face as a button. <paramref name="card"/> null draws a card back.</summary>
-    public static Button CardButton(Card? card, string? badge = null, bool selected = false, int size = 26)
+    public static Button CardButton(Card? card, string? badge = null, bool selected = false, int size = 26) =>
+        StyleCard(new Button(), card, badge, selected, size);
+
+    /// <summary>Styles an existing button (such as a <see cref="HandCard"/>) as a card face, or a card back when <paramref name="card"/> is null.</summary>
+    public static T StyleCard<T>(T button, Card? card, string? badge = null, bool selected = false, int size = 26)
+        where T : Button
     {
         var text = card is { } c ? CardText.Short(c) : "?";
-        var button = new Button
-        {
-            Text = badge is null ? text : $"{text}\n{badge}",
-            CustomMinimumSize = new Vector2(card is { IsJoker: true } ? 92 : 68, 96),
-            FocusMode = Control.FocusModeEnum.None,
-        };
+        button.Text = badge is null ? text : $"{text}\n{badge}";
+        button.CustomMinimumSize = new Vector2(card is { IsJoker: true } ? 92 : 68, 96);
+        button.FocusMode = Control.FocusModeEnum.None;
         button.AddThemeFontSizeOverride("font_size", card is { IsJoker: true } ? size - 6 : size);
         var ink = card is { } face && CardText.IsRed(face) ? Red : card is null ? Colors.White : Black;
         foreach (var state in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color" })

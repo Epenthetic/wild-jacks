@@ -77,7 +77,9 @@ wild-jacks/
     ├── project.godot
     ├── scenes/Main.tscn         # entry scene (script only; UI is built in code)
     └── scripts/
-        ├── Main.cs              # switches screens; --smoke and --screenshot modes
+        ├── Main.cs              # switches screens; --smoke, --screenshot and --drag-check modes
+        ├── DragCheck.cs         # --drag-check: simulated mouse drag to test hand reordering (needs a window)
+        ├── HandCard.cs          # a hand card: click to select, drag onto another card to reorder
         ├── SetupScreen.cs       # players, game length, sneak option
         ├── TableScreen.cs       # the table: seats, pile, hand, actions, last plays, log
         └── Ui.cs                # placeholder styling helpers

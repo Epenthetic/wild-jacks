@@ -12,6 +12,7 @@ namespace WildJacks.Game;
 /// Run with <c>-- --smoke</c> for a headless smoke test: a bot plays the human seat through the real UI, then the game quits.
 /// Run (windowed) with <c>-- --screenshot=path.png</c> to save a picture of the table after a few seconds;
 /// add <c>--shot-when-out --smoke-seed=N</c> to capture the screen just after the human seat is eliminated.
+/// Run with <c>-- --drag-check</c> to check drag-to-reorder with simulated mouse input (see <see cref="DragCheck"/>).
 /// </summary>
 public partial class Main : Control
 {
@@ -38,6 +39,13 @@ public partial class Main : Control
             var seed = seedArg is null ? 7 : int.Parse(seedArg["--smoke-seed=".Length..]);
             _smokeDriver = new SimpleAgent(new System.Random(seed));
             StartGame(GameOptions.Quick with { SneakCardsAllowed = true }, _shotWhenOut ? 4 : 3, timeScale: _screenshotPath is null || _shotWhenOut ? 20 : 1, seed: seed);
+            return;
+        }
+
+        if (args.Contains("--drag-check"))
+        {
+            StartGame(GameOptions.Quick, 3, timeScale: 0.01, seed: 7); // nearly frozen, so the hand doesn't change mid-check
+            AddChild(new DragCheck(_smokeTable!));
             return;
         }
 

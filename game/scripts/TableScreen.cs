@@ -98,6 +98,12 @@ public partial class TableScreen : Control
             _log.AddText(line + "\n");
         }
 
+        if (HandCard.IsDragging)
+        {
+            UpdateTurnInfo();
+            return; // rebuilding the hand mid-drag would pull the card out from under the cursor; catch up after the drop
+        }
+
         var signature = HashCode.Combine(_table.Stage, _table.Round?.Log.Count ?? -1, _selectionVersion, _awaitingSuitFor is null);
         if (signature != _signature)
         {
@@ -284,7 +290,11 @@ public partial class TableScreen : Control
         foreach (var slot in view.MyHand)
         {
             var order = _selected.IndexOf(slot.Card);
-            var button = Ui.CardButton(slot.Visible ? slot.Card : null, order >= 0 ? $"#{order + 1}" : null, selected: order >= 0);
+            var button = Ui.StyleCard(
+                new HandCard { Card = slot.Card, FaceVisible = slot.Visible, Moved = MoveCard, TooltipText = "Click to select, drag to move" },
+                slot.Visible ? slot.Card : null,
+                order >= 0 ? $"#{order + 1}" : null,
+                selected: order >= 0);
             var card = slot.Card;
             button.Pressed += () => ToggleSelected(card);
             _hand.AddChild(button);
@@ -529,6 +539,27 @@ public partial class TableScreen : Control
 
         (hand[index], hand[target]) = (hand[target], hand[index]);
         Send(new ArrangeHand(_table.HumanSeat, hand));
+    }
+
+    /// <summary>Drag-to-reorder: puts <paramref name="moved"/> just before or after <paramref name="target"/>.</summary>
+    private void MoveCard(Card moved, Card target, bool after)
+    {
+        if (_table.Round is not { } round || !_table.HumanInRound)
+        {
+            return;
+        }
+
+        var hand = round.HandOf(_table.HumanSeat).ToList();
+        if (!hand.Remove(moved) || hand.IndexOf(target) is var index && index < 0)
+        {
+            return; // the hand changed during the drag
+        }
+
+        hand.Insert(after ? index + 1 : index, moved);
+        if (!hand.SequenceEqual(round.HandOf(_table.HumanSeat)))
+        {
+            Send(new ArrangeHand(_table.HumanSeat, hand));
+        }
     }
 
     private void SortHand()
