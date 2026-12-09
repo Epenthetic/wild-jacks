@@ -80,7 +80,7 @@ wild-jacks/
     ├── scenes/Main.tscn         # entry scene (script only; UI is built in code)
     └── scripts/
         ├── Main.cs              # switches screens; theme and backdrop; --smoke, --screenshot, --setup-shot, --card-sheet, --drag-check
-        ├── Art.cs               # palette, fonts, vector suits, the Wild Jack portrait (ADR 0028)
+        ├── Art.cs               # palette, fonts, vector suits, the Wild Jack, stallion and pony (ADR 0028)
         ├── CardArt.cs           # draws one card (face or back) at any size
         ├── WoodBackdrop.cs      # walnut planks behind every screen
         ├── DragCheck.cs         # --drag-check: simulated mouse drag to test hand reordering (needs a window)

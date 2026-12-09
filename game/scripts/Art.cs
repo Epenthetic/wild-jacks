@@ -219,16 +219,85 @@ public static class Art
         ci.DrawColoredPolygon(new[] { P(0.28f, 0.255f), P(0.72f, 0.255f), P(0.725f, 0.3f), P(0.275f, 0.3f) }, Rope);
     }
 
-    // ------------------------------------------------------------------ the Joker (placeholder until the author describes it)
+    // ------------------------------------------------------------------ the Jokers: a stallion and a pony
 
+    public static readonly Color StallionCoat = new("4a2a1a");
+    public static readonly Color StallionMane = new("1c1410");
+    public static readonly Color PonyCoat = new("b8693a");
+    public static readonly Color PonyMane = new("d9b26a");
+
+    /// <summary>The Adult Joker is a stallion; the Baby Joker is a pony.</summary>
     public static void DrawJoker(CanvasItem ci, Rect2 box, JokerKind? kind)
     {
         ci.DrawColoredPolygon(RoundedRect(box, box.Size.X * 0.08f), Sky);
-        var c = box.GetCenter();
-        var big = kind != JokerKind.Baby;
-        var r = box.Size.X * (big ? 0.38f : 0.26f);
-        DrawStar(ci, c, r, r * 0.45f, Brass);
-        DrawStar(ci, c, r * 0.6f, r * 0.27f, BarnRed);
-        ci.DrawCircle(c, r * 0.12f, Paper);
+        ci.DrawCircle(box.Position + box.Size * new Vector2(0.62f, 0.4f), box.Size.X * 0.3f, new Color(Brass, 0.35f));
+        if (kind == JokerKind.Baby)
+        {
+            DrawPony(ci, box);
+        }
+        else
+        {
+            DrawStallion(ci, box);
+        }
+    }
+
+    /// <summary>Horse head and neck in profile, facing right, in unit coordinates of the box.</summary>
+    private static readonly (float X, float Y)[] HorseHead =
+    {
+        (0.15f, 1f), (0.2f, 0.6f), (0.38f, 0.22f), (0.42f, 0.17f), (0.45f, 0.05f), (0.5f, 0.17f), (0.6f, 0.24f),
+        (0.78f, 0.5f), (0.88f, 0.64f), (0.9f, 0.72f), (0.84f, 0.78f), (0.76f, 0.78f), (0.62f, 0.68f), (0.55f, 0.72f), (0.6f, 1f),
+    };
+
+    /// <summary>A tall dark-bay stallion with a long flowing black mane and a white blaze.</summary>
+    private static void DrawStallion(CanvasItem ci, Rect2 box)
+    {
+        Vector2 P(float x, float y) => box.Position + new Vector2(x * box.Size.X, y * box.Size.Y);
+
+        // Mane streaming back along the neck.
+        ci.DrawColoredPolygon(new[]
+        {
+            P(0.4f, 0.2f), P(0.28f, 0.28f), P(0.1f, 0.48f), P(0.17f, 0.53f), P(0.03f, 0.72f), P(0.11f, 0.75f), P(0.02f, 0.97f),
+            P(0.16f, 0.97f), P(0.2f, 0.6f), P(0.36f, 0.26f),
+        }, StallionMane);
+        ci.DrawColoredPolygon(Array.ConvertAll(HorseHead, p => P(p.X, p.Y)), StallionCoat);
+
+        // Blaze, forelock, eye, nostril.
+        ci.DrawColoredPolygon(new[] { P(0.6f, 0.27f), P(0.64f, 0.28f), P(0.86f, 0.63f), P(0.83f, 0.66f) }, Paper);
+        ci.DrawColoredPolygon(new[] { P(0.44f, 0.15f), P(0.56f, 0.19f), P(0.6f, 0.34f), P(0.5f, 0.27f) }, StallionMane);
+        ci.DrawCircle(P(0.58f, 0.39f), box.Size.X * 0.03f, Ink);
+        ci.DrawCircle(P(0.585f, 0.383f), box.Size.X * 0.01f, Paper);
+        ci.DrawColoredPolygon(Ellipse(P(0.85f, 0.7f), box.Size.X * 0.022f, box.Size.Y * 0.015f), Ink);
+
+        // Bridle in barn red.
+        var strap = box.Size.X * 0.025f;
+        ci.DrawLine(P(0.5f, 0.2f), P(0.63f, 0.66f), BarnRed, strap, true);
+        ci.DrawLine(P(0.7f, 0.48f), P(0.75f, 0.74f), BarnRed, strap, true);
+        ci.DrawLine(P(0.63f, 0.6f), P(0.84f, 0.6f), BarnRed, strap, true);
+    }
+
+    /// <summary>A small, round chestnut pony with a fluffy flaxen mane and a white star.</summary>
+    private static void DrawPony(CanvasItem ci, Rect2 box)
+    {
+        // Same profile, shorter and lower in the frame, so it reads as the little one.
+        Vector2 P(float x, float y) => box.Position + new Vector2((0.14f + (x * 0.74f)) * box.Size.X, (0.26f + (y * 0.74f)) * box.Size.Y);
+        var unit = box.Size.X * 0.74f;
+
+        ci.DrawColoredPolygon(Array.ConvertAll(HorseHead, p => P(p.X, p.Y)), PonyCoat);
+        ci.DrawCircle(P(0.66f, 0.62f), unit * 0.16f, PonyCoat); // rounder cheek
+
+        // Fluffy mane in tufts down the neck, and a big forelock.
+        foreach (var (x, y, r) in new[] { (0.36f, 0.24f, 0.09f), (0.28f, 0.38f, 0.1f), (0.22f, 0.54f, 0.1f), (0.18f, 0.7f, 0.1f), (0.16f, 0.88f, 0.1f) })
+        {
+            ci.DrawCircle(P(x, y), unit * r, PonyMane);
+        }
+
+        ci.DrawCircle(P(0.52f, 0.22f), unit * 0.08f, PonyMane);
+        ci.DrawCircle(P(0.58f, 0.29f), unit * 0.06f, PonyMane);
+
+        // Star, a big friendly eye, nostril.
+        DrawStar(ci, P(0.66f, 0.4f), unit * 0.05f, unit * 0.022f, Paper);
+        ci.DrawCircle(P(0.57f, 0.44f), unit * 0.045f, Ink);
+        ci.DrawCircle(P(0.58f, 0.43f), unit * 0.016f, Paper);
+        ci.DrawColoredPolygon(Ellipse(P(0.85f, 0.7f), unit * 0.025f, unit * 0.018f), Ink);
     }
 }
