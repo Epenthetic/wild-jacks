@@ -118,12 +118,13 @@ public partial class CardArt : Control
         switch (card.Rank)
         {
             case Rank.Jack:
-                Art.DrawWildJack(this, center, ink == Art.Ink ? Art.Felt : Art.BarnRed);
+                Art.DrawDonkeyJack(this, center, ink == Art.Ink ? Art.Felt : Art.BarnRed);
                 break;
-            case Rank.Queen or Rank.King:
-                DrawColoredPolygon(Art.RoundedRect(center, w * 0.08f), new Color(ink, 0.08f));
-                DrawCentered(Art.Slab, rank, center.GetCenter() + new Vector2(0, -h * 0.04f), (int)(h * 0.34f), ink);
-                Art.DrawSuit(this, suit, center.GetCenter() + new Vector2(0, h * 0.17f), h * 0.12f);
+            case Rank.Queen:
+                Art.DrawCowQueen(this, center, ink == Art.Ink ? Art.Denim : Art.BarnRed);
+                break;
+            case Rank.King:
+                Art.DrawPigKing(this, center, ink == Art.Ink ? Art.Denim : Art.BarnRed);
                 break;
             default:
                 Art.DrawSuit(this, suit, center.GetCenter(), Mathf.Min(center.Size.X, center.Size.Y) * (card.Rank == Rank.Ace ? 0.95f : 0.7f));

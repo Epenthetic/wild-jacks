@@ -219,6 +219,164 @@ public static class Art
         ci.DrawColoredPolygon(new[] { P(0.28f, 0.255f), P(0.72f, 0.255f), P(0.725f, 0.3f), P(0.275f, 0.3f) }, Rope);
     }
 
+    // ------------------------------------------------------------------ court cards: donkey Jack, cow Queen, pig King
+
+    public static readonly Color DonkeyCoat = new("9a948d");
+    public static readonly Color DonkeyMuzzle = new("ddd5c9");
+    public static readonly Color DonkeyMane = new("4b4540");
+    public static readonly Color PigPink = new("eea8a4");
+    public static readonly Color PigShade = new("d98a8c");
+    public static readonly Color CowWhite = new("f7f2e8");
+    public static readonly Color CowSpot = new("6b4a32");
+    public static readonly Color CowMuzzle = new("eebab4");
+    public static readonly Color Gold = new("e9b949");
+    public static readonly Color Ruby = new("c0392b");
+    public static readonly Color Sapphire = new("2e6fb5");
+
+    public static Vector2[] EllipseRotated(Vector2 center, float rx, float ry, float angle, int segments = 32)
+    {
+        var points = Ellipse(Vector2.Zero, rx, ry, segments);
+        for (var i = 0; i < points.Length; i++)
+        {
+            points[i] = center + points[i].Rotated(angle);
+        }
+
+        return points;
+    }
+
+    private static void Backdrop(CanvasItem ci, Rect2 box)
+    {
+        ci.DrawColoredPolygon(RoundedRect(box, box.Size.X * 0.08f), Sky);
+        ci.DrawCircle(box.Position + box.Size * new Vector2(0.5f, 0.42f), box.Size.X * 0.36f, new Color(Brass, 0.3f));
+    }
+
+    /// <summary>A goofy donkey: one ear up and one flopped, mismatched eyes, buck teeth, and a bandana in the suit color.</summary>
+    public static void DrawDonkeyJack(CanvasItem ci, Rect2 box, Color bandana)
+    {
+        Vector2 P(float x, float y) => box.Position + new Vector2(x * box.Size.X, y * box.Size.Y);
+        float W(float w) => w * box.Size.X;
+        float H(float h) => h * box.Size.Y;
+        Backdrop(ci, box);
+
+        // Shoulders and bandana.
+        ci.DrawColoredPolygon(new[] { P(0.16f, 1f), P(0.26f, 0.82f), P(0.74f, 0.82f), P(0.84f, 1f) }, DonkeyCoat);
+        ci.DrawColoredPolygon(new[] { P(0.3f, 0.82f), P(0.7f, 0.82f), P(0.5f, 0.97f) }, bandana);
+
+        // Ears: the left one straight up, the right one flopped over.
+        ci.DrawColoredPolygon(EllipseRotated(P(0.37f, 0.17f), W(0.06f), H(0.16f), -0.2f), DonkeyCoat);
+        ci.DrawColoredPolygon(EllipseRotated(P(0.37f, 0.18f), W(0.03f), H(0.11f), -0.2f), DonkeyMane);
+        ci.DrawColoredPolygon(EllipseRotated(P(0.72f, 0.24f), W(0.06f), H(0.16f), 1.1f), DonkeyCoat);
+        ci.DrawColoredPolygon(EllipseRotated(P(0.73f, 0.24f), W(0.03f), H(0.11f), 1.1f), DonkeyMane);
+
+        // Long head, tuft of mane, pale muzzle.
+        ci.DrawColoredPolygon(Ellipse(P(0.5f, 0.5f), W(0.2f), H(0.27f)), DonkeyCoat);
+        ci.DrawColoredPolygon(new[] { P(0.42f, 0.27f), P(0.46f, 0.16f), P(0.5f, 0.25f), P(0.54f, 0.14f), P(0.58f, 0.27f) }, DonkeyMane);
+        ci.DrawColoredPolygon(Ellipse(P(0.5f, 0.68f), W(0.2f), H(0.13f)), DonkeyMuzzle);
+        ci.DrawColoredPolygon(Ellipse(P(0.43f, 0.64f), W(0.025f), H(0.02f)), Ink);
+        ci.DrawColoredPolygon(Ellipse(P(0.57f, 0.64f), W(0.025f), H(0.02f)), Ink);
+
+        // Mismatched eyes looking different ways.
+        ci.DrawCircle(P(0.41f, 0.44f), W(0.055f), Paper);
+        ci.DrawCircle(P(0.43f, 0.45f), W(0.025f), Ink);
+        ci.DrawCircle(P(0.6f, 0.43f), W(0.07f), Paper);
+        ci.DrawCircle(P(0.58f, 0.41f), W(0.03f), Ink);
+
+        // Big grin with buck teeth.
+        ci.DrawArc(P(0.5f, 0.69f), W(0.1f), 0.3f, Mathf.Pi - 0.3f, 12, Ink, H(0.02f), true);
+        ci.DrawRect(new Rect2(P(0.46f, 0.735f), new Vector2(W(0.038f), H(0.05f))), Paper);
+        ci.DrawRect(new Rect2(P(0.505f, 0.735f), new Vector2(W(0.038f), H(0.05f))), Paper);
+    }
+
+    /// <summary>A jolly pig king: round and rosy, with a jewelled gold crown and a royal robe in the suit color.</summary>
+    public static void DrawPigKing(CanvasItem ci, Rect2 box, Color robe)
+    {
+        Vector2 P(float x, float y) => box.Position + new Vector2(x * box.Size.X, y * box.Size.Y);
+        float W(float w) => w * box.Size.X;
+        float H(float h) => h * box.Size.Y;
+        Backdrop(ci, box);
+
+        // Robe with an ermine collar.
+        ci.DrawColoredPolygon(new[] { P(0.08f, 1f), P(0.2f, 0.8f), P(0.8f, 0.8f), P(0.92f, 1f) }, robe);
+        ci.DrawColoredPolygon(new[] { P(0.22f, 0.8f), P(0.78f, 0.8f), P(0.72f, 0.88f), P(0.28f, 0.88f) }, Paper);
+        foreach (var x in new[] { 0.32f, 0.44f, 0.56f, 0.68f })
+        {
+            ci.DrawCircle(P(x, 0.84f), W(0.012f), Ink);
+        }
+
+        // Ears, round head, rosy cheeks.
+        ci.DrawColoredPolygon(new[] { P(0.26f, 0.38f), P(0.27f, 0.2f), P(0.4f, 0.3f) }, PigShade);
+        ci.DrawColoredPolygon(new[] { P(0.74f, 0.38f), P(0.73f, 0.2f), P(0.6f, 0.3f) }, PigShade);
+        ci.DrawColoredPolygon(Ellipse(P(0.5f, 0.53f), W(0.26f), H(0.26f)), PigPink);
+        ci.DrawCircle(P(0.33f, 0.6f), W(0.05f), new Color(Ruby, 0.25f));
+        ci.DrawCircle(P(0.67f, 0.6f), W(0.05f), new Color(Ruby, 0.25f));
+
+        // Happy closed eyes, snout, smile.
+        ci.DrawArc(P(0.4f, 0.48f), W(0.04f), Mathf.Pi + 0.3f, Mathf.Tau - 0.3f, 8, Ink, H(0.018f), true);
+        ci.DrawArc(P(0.6f, 0.48f), W(0.04f), Mathf.Pi + 0.3f, Mathf.Tau - 0.3f, 8, Ink, H(0.018f), true);
+        ci.DrawColoredPolygon(Ellipse(P(0.5f, 0.6f), W(0.11f), H(0.075f)), PigShade);
+        ci.DrawColoredPolygon(Ellipse(P(0.46f, 0.6f), W(0.022f), H(0.03f)), new Color(Ink, 0.75f));
+        ci.DrawColoredPolygon(Ellipse(P(0.54f, 0.6f), W(0.022f), H(0.03f)), new Color(Ink, 0.75f));
+        ci.DrawArc(P(0.5f, 0.68f), W(0.07f), 0.4f, Mathf.Pi - 0.4f, 10, Ink, H(0.016f), true);
+
+        // Crown: gold band with three points and jewels.
+        ci.DrawColoredPolygon(new[] { P(0.32f, 0.3f), P(0.32f, 0.12f), P(0.41f, 0.2f), P(0.5f, 0.06f), P(0.59f, 0.2f), P(0.68f, 0.12f), P(0.68f, 0.3f) }, Gold);
+        ci.DrawCircle(P(0.5f, 0.24f), W(0.03f), Ruby);
+        ci.DrawCircle(P(0.39f, 0.26f), W(0.02f), Sapphire);
+        ci.DrawCircle(P(0.61f, 0.26f), W(0.02f), Sapphire);
+        foreach (var x in new[] { 0.32f, 0.5f, 0.68f })
+        {
+            ci.DrawCircle(P(x, x == 0.5f ? 0.06f : 0.12f), W(0.018f), Paper);
+        }
+    }
+
+    /// <summary>A kind cow queen: spotted, long-lashed, with small horns, a tiara, pearls and a robe in the suit color.</summary>
+    public static void DrawCowQueen(CanvasItem ci, Rect2 box, Color robe)
+    {
+        Vector2 P(float x, float y) => box.Position + new Vector2(x * box.Size.X, y * box.Size.Y);
+        float W(float w) => w * box.Size.X;
+        float H(float h) => h * box.Size.Y;
+        Backdrop(ci, box);
+
+        // Robe and pearl necklace.
+        ci.DrawColoredPolygon(new[] { P(0.1f, 1f), P(0.22f, 0.82f), P(0.78f, 0.82f), P(0.9f, 1f) }, robe);
+        for (var i = 0; i < 7; i++)
+        {
+            var a = Mathf.Pi * (0.15f + (0.7f * i / 6f));
+            ci.DrawCircle(P(0.5f, 0.76f) + new Vector2(Mathf.Cos(a) * W(0.2f), Mathf.Sin(a) * H(0.09f)), W(0.022f), Paper);
+        }
+
+        // Horns, ears sticking out sideways.
+        ci.DrawColoredPolygon(new[] { P(0.34f, 0.3f), P(0.26f, 0.14f), P(0.4f, 0.26f) }, Cream.Darkened(0.1f));
+        ci.DrawColoredPolygon(new[] { P(0.66f, 0.3f), P(0.74f, 0.14f), P(0.6f, 0.26f) }, Cream.Darkened(0.1f));
+        ci.DrawColoredPolygon(EllipseRotated(P(0.22f, 0.38f), W(0.09f), H(0.045f), 0.3f), CowSpot);
+        ci.DrawColoredPolygon(EllipseRotated(P(0.78f, 0.38f), W(0.09f), H(0.045f), -0.3f), CowWhite);
+
+        // Face with spots, pink muzzle.
+        ci.DrawColoredPolygon(Ellipse(P(0.5f, 0.48f), W(0.21f), H(0.25f)), CowWhite);
+        ci.DrawColoredPolygon(EllipseRotated(P(0.38f, 0.38f), W(0.08f), H(0.06f), 0.5f), CowSpot);
+        ci.DrawColoredPolygon(EllipseRotated(P(0.64f, 0.52f), W(0.05f), H(0.04f), -0.4f), CowSpot);
+        ci.DrawColoredPolygon(Ellipse(P(0.5f, 0.64f), W(0.16f), H(0.1f)), CowMuzzle);
+        ci.DrawColoredPolygon(Ellipse(P(0.45f, 0.63f), W(0.022f), H(0.02f)), new Color(Ink, 0.7f));
+        ci.DrawColoredPolygon(Ellipse(P(0.55f, 0.63f), W(0.022f), H(0.02f)), new Color(Ink, 0.7f));
+        ci.DrawArc(P(0.5f, 0.66f), W(0.05f), 0.4f, Mathf.Pi - 0.4f, 8, Ink, H(0.014f), true);
+
+        // Eyes with long lashes.
+        foreach (var (x, dir) in new[] { (0.41f, -1f), (0.59f, 1f) })
+        {
+            ci.DrawCircle(P(x, 0.46f), W(0.035f), Ink);
+            ci.DrawCircle(P(x + 0.01f, 0.45f), W(0.012f), Paper);
+            for (var k = 0; k < 3; k++)
+            {
+                var from = P(x + (dir * (0.015f + (k * 0.012f))), 0.425f);
+                ci.DrawLine(from, from + new Vector2(dir * W(0.02f), -H(0.03f)), Ink, H(0.01f), true);
+            }
+        }
+
+        // Tiara.
+        ci.DrawColoredPolygon(new[] { P(0.38f, 0.27f), P(0.42f, 0.18f), P(0.46f, 0.23f), P(0.5f, 0.13f), P(0.54f, 0.23f), P(0.58f, 0.18f), P(0.62f, 0.27f) }, Gold);
+        ci.DrawCircle(P(0.5f, 0.22f), W(0.022f), Sapphire);
+    }
+
     // ------------------------------------------------------------------ the Jokers: a stallion and a pony
 
     public static readonly Color StallionCoat = new("4a2a1a");

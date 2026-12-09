@@ -50,7 +50,7 @@ public partial class SetupScreen : CenterContainer
 
         column.AddChild(_sneak);
         column.AddChild(Ui.Button("Start game", Start, 22));
-        var jack = new CardArt { Card = WildJacks.Core.Cards.Card.Of(WildJacks.Core.Cards.Rank.Jack, WildJacks.Core.Cards.Suit.Hearts), CustomMinimumSize = new Vector2(220, 308), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var jack = new MascotArt { CustomMinimumSize = new Vector2(240, 320), SizeFlagsVertical = SizeFlags.ShrinkCenter };
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 36);
         row.AddChild(jack);

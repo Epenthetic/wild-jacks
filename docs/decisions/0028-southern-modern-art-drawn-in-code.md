@@ -10,7 +10,8 @@ The table used placeholder styling. The author chose the art direction: clean an
 ## Decision
 
 - **Palette and materials:** walnut planks around a denim-teal felt table edged in rope; saddle-leather buttons with cream text; brass for highlights (current player, selection, prompts). Headings and card indices use a slab serif (Rockwell where installed, with fallbacks).
-- **Cards:** cream faces with flat vector suits, corner indices top-left and (upside down) bottom-right. Every Jack shows the Wild Jack: wide-brim hat, handlebar mustache, denim shirt, and a bandana in the suit's color. Queens and Kings are bold letters for now. Card backs are denim with rope stitching and a horseshoe.
+- **Cards:** cream faces with flat vector suits, corner indices top-left and (upside down) bottom-right. Court cards are friendly animals in royal or Western dress, colored by suit (author's direction): the Jack is a goofy donkey with a bandana, the Queen a cow with a tiara and pearls, the King a pig with a jewelled crown and ermine collar. Card backs are denim with rope stitching and a horseshoe.
+- **The Wild Jack** (wide-brim hat, handlebar mustache, denim shirt) is the game's mascot, shown on the title screen (`MascotArt`).
 - **Jokers** (author's choice): the Adult Joker is a stallion (dark bay, long black mane, white blaze, red bridle); the Baby Joker is a pony (chestnut, fluffy flaxen mane, white star), drawn smaller and lower in the frame.
 - **Drawn in code:** `Art` (palette, fonts, shapes, portraits), `CardArt` (one card at any size), `WoodBackdrop` and `Ui.CreateTheme()`. No image files, so cards stay sharp at every size, and painted assets can later replace any single piece without changing the layout.
 - **Review tools:** `--card-sheet=path` renders every card design at hand and pile size; `--setup-shot=path` captures the setup screen.
