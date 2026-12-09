@@ -1,0 +1,23 @@
+# Private game rules - do not publish until the author approves
+RULES.md
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+
+# Godot
+.godot/
+.import/
+export_presets.cfg
+*.translation
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
