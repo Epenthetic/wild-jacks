@@ -53,10 +53,10 @@ public sealed partial class Round
     /// <summary>True if <paramref name="card"/> may follow <paramref name="previous"/> in a stack.</summary>
     private bool Chains(Card previous, Card card) =>
         card.Rank == previous.Rank
-        || (_options.AllowMixedPowerStacks
-            && previous.Rank is Rank.Seven or Rank.Eight
-            && card.Rank is Rank.Seven or Rank.Eight
-            && card.Suit == previous.Suit);
+        || (_options.AllowMixedPowerStacks && (MixesWithJoker(previous, card) || MixesWithJoker(card, previous)));
+
+    /// <summary>The power-card mix allowed in stacks (RULES.md).</summary>
+    private static bool MixesWithJoker(Card joker, Card other) => joker.IsJoker && other.Rank is Rank.Seven or Rank.Eight;
 
     private void Begin(Card starting)
     {

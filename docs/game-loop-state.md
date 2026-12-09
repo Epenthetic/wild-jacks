@@ -29,7 +29,7 @@ StartRound(dealSize) ──► Round in play ──► Round.Result set
                     │
                     ▼
         ┌──► AwaitingPlay ──────────────┐
-        │      │ draw / play / end turn │ play with 7, 8 or Joker
+        │      │ draw / play / end turn │ answerable attack
         │      │                        ▼
         │      │                 AwaitingAnswer
         │      │                  │ accept or answer (one card)
@@ -51,6 +51,7 @@ StartRound(dealSize) ──► Round in play ──► Round.Result set
 | `Finished` | nobody | none | none |
 
 - Turn actions are also held back until `NextTurnActionAt`: the reaction delay after each play (`GameOptions.TurnReactionDelay`, provisional value). Announcements and callouts are never delayed.
+- Attacks that can't be answered resolve at once, without an `AwaitingAnswer` phase.
 - Forfeited players can't act.
 - `Challenge` works only when `GameOptions.SneakCardsAllowed` is on. Each play can be challenged until `ChallengeTurns` turns by other players have started. An early catch restores the round to just before the play, so the phase can go from `AwaitingAnswer` back to `AwaitingPlay` (a sneak play can't go out). A late catch leaves later turns standing and skips the player's next turn ([ADR 0018](decisions/0018-challenge-windows-early-and-late-catches.md), [0020](decisions/0020-public-inspecting-and-sneak-hand-limits.md)).
 
@@ -88,7 +89,7 @@ Private data in events (drawn cards, hand order, the cards in `PlayInspected`) m
 
 ### Queries for UI and agents
 
-`HandOf`, `StatusOf`, `TopCard`, `ChosenSuit`, `Direction`, `DrawPileCount`, `PendingAttack`, `HasDrawnThisTurn`, `IsLegalSingle`, `HasLegalPlay`, `CheckStack`, `CheckAnswer`, `CanCallOut`, `IsLockOnPile`, `Reminders`, `PlayHistory`, `ReviewablePlays`, `DisplayOf` (returns Overflow when forced), `CanChallenge`, `InspectingOf` (public indicator), `OpenSneakPlaysBack`, `CooldownEndsAt`, `Log`. On `Game`: `UpcomingDealer` (fixes the random first dealer so they can choose the deal size).
+`HandOf`, `StatusOf`, `TopCard`, `ChosenSuit`, `Direction`, `DrawPileCount`, `PendingAttack`, `HasDrawnThisTurn`, `IsLegalSingle`, `HasLegalPlay`, `CheckStack`, `CheckAnswer`, `CanCallOut`, `IsLockOnPile`, `Reminders`, `PlayHistory`, `ReviewablePlays`, `DisplayOf` (returns Overflow when forced), `CanChallenge`, `InspectingOf` (public indicator), `OpenSneakPlaysBack`, `CooldownEndsAt`, `TopRunLength`, `Log`. On `Game`: `UpcomingDealer` (fixes the random first dealer so they can choose the deal size).
 
 `IsLockOnPile`, `OpenSneakPlaysBack` and `CanCallOut` are for agents and assisted mode; standard play must not show them to players. Players may only review `ReviewablePlays`, not the full `PlayHistory` ([ADR 0014](decisions/0014-limited-play-review.md)).
 

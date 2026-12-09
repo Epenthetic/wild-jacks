@@ -133,9 +133,9 @@ public class SneakTests
     [Fact]
     public void An_early_catch_undoes_power_effects()
     {
-        // 8H 8S skip P1 and P2, and P2 may answer; the catch undoes the attack and P0 loses the turn.
-        var r = Table("8H 2C 8S KD");
-        r.Play(0, "8H 2C 8S");
+        // 7H 7S make P1 and P2 draw, and P2 may answer; the catch undoes the attack and P0 loses the turn.
+        var r = Table("7H 2C 7S KD");
+        r.Play(0, "7H 2C 7S");
         Assert.Equal(TurnPhase.AwaitingAnswer, r.Phase);
 
         r.Ok(new Challenge(1));

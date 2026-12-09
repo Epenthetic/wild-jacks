@@ -60,7 +60,8 @@ wild-jacks/
 │   │       └── Round.Sneak.cs           # sneak cards, inspecting, challenge windows, snapshot and undo
 │   └── AI/
 │       ├── IAgent.cs            # ChooseAction + React
-│       ├── SimpleAgent.cs       # baseline opponent
+│       ├── SimpleAgent.cs       # baseline opponent (tests, simulations)
+│       ├── TacticalAgent.cs     # default table opponent (ADR 0024)
 │       └── RoundRunner.cs       # drives a round with agents
 │   └── Play/
 │       ├── LocalTable.cs        # one human vs agents, real time; stages: deal size, playing, round over, game over
@@ -70,6 +71,7 @@ wild-jacks/
 ├── tests/WildJacks.Core.Tests/
 │   ├── Cards/                   # deck and card tests
 │   ├── Rules/                   # one test class per concern; TestKit builds exact layouts
+│   ├── AI/                      # agent behaviour and legality
 │   └── Play/                    # table, view and log text tests, whole bot-driven games
 └── game/                        # Godot project
     ├── project.godot
@@ -98,7 +100,7 @@ Details of phases, actions and events: [game-loop-state.md](game-loop-state.md).
 | Actions in, events out | [0004](decisions/0004-actions-in-events-out.md) |
 | Deterministic randomness | [0005](decisions/0005-deterministic-randomness.md) |
 | Time only passes through `Tick` | [0006](decisions/0006-explicit-game-clock.md) |
-| Modular by concern; swap pieces on demand | [0008](decisions/0008-round-partial-classes-by-concern.md), [0009](decisions/0009-agents-behind-iagent.md) |
+| Modular by concern; swap pieces on demand | [0008](decisions/0008-round-partial-classes-by-concern.md), [0009](decisions/0009-agents-behind-iagent.md), [0024](decisions/0024-tactical-agent-default-opponent.md) |
 | Unsettled rules stay switchable via `GameOptions` | [0010](decisions/0010-open-questions-behind-options.md) |
 | Hiding information happens per viewer, through `TableView` and `EventText` | [0011](decisions/0011-hidden-information-in-presentation.md), [0014](decisions/0014-limited-play-review.md), [0023](decisions/0023-play-layer-and-code-built-ui.md) |
 | Hand order and display are Core state | [0012](decisions/0012-hand-order-in-core.md), [0015](decisions/0015-hand-display-state.md), [0017](decisions/0017-display-limits-and-overflow-in-core.md), [0019](decisions/0019-hand-display-turn-budget.md), [0021](decisions/0021-separate-display-budgets.md) |

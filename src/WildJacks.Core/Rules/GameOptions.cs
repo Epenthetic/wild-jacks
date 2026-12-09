@@ -23,7 +23,7 @@ public sealed record GameOptions
     /// <summary>Extra points lost per card in hand when a player forfeits.</summary>
     public int ForfeitPenaltyPerCard { get; init; } = 1;
 
-    /// <summary>Allow stacking 7s and 8s of the same suit together (e.g. 8♠ 8♥ 7♥). Can be turned off in custom games.</summary>
+    /// <summary>Allow mixed power-card stacks (which mixes: see RULES.md). Can be turned off in custom games.</summary>
     public bool AllowMixedPowerStacks { get; init; } = true;
 
     /// <summary>Hand size at which a chosen draw triggers a hoarding warning, keyed by players still in the round.</summary>
@@ -58,6 +58,12 @@ public sealed record GameOptions
     /// before it's covered. Provisional value, to be tuned in playtesting.
     /// </summary>
     public TimeSpan TurnReactionDelay { get; init; } = TimeSpan.FromSeconds(3);
+
+    /// <summary>Shortest pause between plays a player can choose in the menus.</summary>
+    public static readonly TimeSpan MinTurnReactionDelay = TimeSpan.FromSeconds(3);
+
+    /// <summary>Longest pause between plays a player can choose in the menus.</summary>
+    public static readonly TimeSpan MaxTurnReactionDelay = TimeSpan.FromSeconds(10);
 
     /// <summary>How many of the most recent plays players may review.</summary>
     public int ReviewablePlays { get; init; } = 4;

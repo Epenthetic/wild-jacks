@@ -120,6 +120,11 @@ public partial class Main : Control
         }
 
         var round = table.Round!;
+        if (!table.HumanInRound)
+        {
+            return; // eliminated: watch the bots finish
+        }
+
         if (_smokeDriver!.React(round, table.HumanSeat) is { } reaction)
         {
             table.Apply(reaction);

@@ -48,7 +48,7 @@ public sealed class LocalTable
         _rng = rng;
         _timing = timing ?? TableTiming.Default;
         Game = new Game(options, playerCount, rng);
-        makeAgent ??= _ => new SimpleAgent(rng, attentiveness: 0.3);
+        makeAgent ??= _ => new TacticalAgent(rng, attentiveness: 0.3);
         _agents = Enumerable.Range(0, playerCount).Where(p => p != humanSeat).ToDictionary(p => p, makeAgent);
         BeginNextRound();
     }
@@ -65,6 +65,9 @@ public sealed class LocalTable
     public Round? Round => Game.CurrentRound;
 
     public RoundSummary? LastSummary { get; private set; }
+
+    /// <summary>False once the human is out of the game: they watch the bots finish.</summary>
+    public bool HumanInRound => Round?.Players.Contains(HumanSeat) == true;
 
     public string NameOf(int player) => player == HumanSeat ? "You" : $"Bot {(player < HumanSeat ? player + 1 : player)}";
 

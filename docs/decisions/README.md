@@ -29,6 +29,7 @@ Use the template below. Keep records short and free of rule text (see 0003).
 | 0021 | [Stacked and Split have separate turn budgets](0021-separate-display-budgets.md) | Accepted |
 | 0022 | [A local model handles routine dev work; docs checks are deterministic](0022-local-model-for-routine-dev-work.md) | Accepted |
 | 0023 | [A Core play layer drives tables; the first UI is built in code](0023-play-layer-and-code-built-ui.md) | Accepted |
+| 0024 | [A tactical agent is the default opponent](0024-tactical-agent-default-opponent.md) | Accepted |
 
 ## Template
 

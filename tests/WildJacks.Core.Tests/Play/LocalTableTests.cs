@@ -163,7 +163,7 @@ public class LocalTableTests
     private static void ActAsHuman(LocalTable table, IAgent human)
     {
         var round = table.Round!;
-        if (round.Phase == TurnPhase.Finished)
+        if (round.Phase == TurnPhase.Finished || !table.HumanInRound)
         {
             return;
         }

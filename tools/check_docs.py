@@ -65,7 +65,9 @@ def check() -> list[str]:
         if not (DECISIONS / link).exists():
             problems.append(f"decisions/README.md links missing file {link}")
 
-    options = set(re.findall(r"public [\w<>?,\s]+? (\w+) \{ get; init; \}", read(OPTIONS)))
+    options_source = read(OPTIONS)
+    options = set(re.findall(r"public [\w<>?,\s]+? (\w+) \{ get; init; \}", options_source))
+    options |= set(re.findall(r"public (?:static|const) [\w<>?,\s]+? (\w+)\s*(?:=|=>|\()", options_source))
     docs = [ROOT / "CLAUDE.md", *sorted((ROOT / "docs").rglob("*.md"))]
     for doc in docs:
         for name in set(re.findall(r"GameOptions\.(\w+)", read(doc))):

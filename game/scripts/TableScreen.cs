@@ -280,7 +280,7 @@ public partial class TableScreen : Control
             _plays.AddChild(row);
         }
 
-        if (_table.Round?.InspectingOf(_table.HumanSeat) is not null)
+        if (_table.HumanInRound && _table.Round?.InspectingOf(_table.HumanSeat) is not null)
         {
             _plays.AddChild(Ui.Button("Stop inspecting", () => Send(new StopInspecting(_table.HumanSeat)), 13));
         }
@@ -396,6 +396,11 @@ public partial class TableScreen : Control
             TurnPhase.Cooldown => $"Round ending in {view.CooldownRemaining?.TotalSeconds:0}s. Spot a Lock? Call it now.",
             _ => $"{who} turn.",
         };
+        if (!_table.HumanInRound)
+        {
+            text = $"You're out of the game; watching. {text}";
+        }
+
         if (view.WaitRemaining > TimeSpan.Zero && view.Phase != TurnPhase.Cooldown)
         {
             text += $"  (next move in {view.WaitRemaining.TotalSeconds:0.0}s)";
@@ -465,7 +470,7 @@ public partial class TableScreen : Control
 
     private void MoveSelected(int step)
     {
-        if (_table.Round is not { } round || _selected.Count == 0)
+        if (_table.Round is not { } round || _selected.Count == 0 || !_table.HumanInRound)
         {
             return;
         }
@@ -484,7 +489,7 @@ public partial class TableScreen : Control
 
     private void SortHand()
     {
-        if (_table.Round is not { } round)
+        if (_table.Round is not { } round || !_table.HumanInRound)
         {
             return;
         }

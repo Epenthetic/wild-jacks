@@ -25,9 +25,11 @@ public class PowerCardTests
     public void Eight_skips_the_next_player()
     {
         var r = Layout("5H", Pile, "8H 2D", "3D", "4S", "6S");
-        r.Play(0, "8H");
-        r.Ok(new AcceptAttack(1));
+        var result = r.Play(0, "8H");
+
+        Assert.Contains(new PlayerSkipped(1, SkipReason.SkipCard), result.Events);
         Assert.Equal(1, r.HandSize(1));
+        Assert.Equal(TurnPhase.AwaitingPlay, r.Phase);
         Assert.Equal(2, r.CurrentPlayer);
     }
 
@@ -70,8 +72,7 @@ public class PowerCardTests
     {
         var r = Layout("5H", Pile, "8H 8C 2D", "3D", "4S", "6S");
         r.Play(0, "8H 8C");
-        Assert.Equal(2, r.CurrentPlayer);
-        r.Ok(new AcceptAttack(2));
+        Assert.Equal(TurnPhase.AwaitingPlay, r.Phase);
         Assert.Equal(3, r.CurrentPlayer);
     }
 
@@ -166,24 +167,20 @@ public class AnswerTests
     }
 
     [Fact]
-    public void A_skip_answered_with_an_8_skips_only_the_next_player()
+    public void A_skip_is_final_and_cannot_be_answered()
     {
-        var r = Layout("5H", Pile, "8H 2D", "8C 3D", "4S", "6S");
+        var r = Layout("5H", Pile, "8H 2D", "8C 7C 3D", "4S", "6S");
         r.Play(0, "8H");
-        r.Play(1, "8C");
-        Assert.Equal(new[] { new AttackEffect(2, AttackKind.Skip, 0) }, r.PendingAttack);
 
-        r.Ok(new AcceptAttack(2));
-        Assert.Equal(3, r.CurrentPlayer);
+        Assert.Null(r.PendingAttack);
+        r.PlayFails(1, "8C");
+        r.Fails(new AcceptAttack(1));
+        Assert.Equal(2, r.CurrentPlayer);
     }
 
     [Fact]
-    public void A_skip_cannot_be_answered_with_a_7_and_a_draw_cannot_be_answered_with_an_8()
+    public void A_draw_cannot_be_answered_with_an_8()
     {
-        var skip = Layout("5H", Pile, "8H 2D", "7C 3D", "4S", "6S");
-        skip.Play(0, "8H");
-        skip.PlayFails(1, "7C");
-
         var draw = Layout("5H", Pile, "7H 2D", "8C 3D", "4S", "6S");
         draw.Play(0, "7H");
         draw.PlayFails(1, "8C");

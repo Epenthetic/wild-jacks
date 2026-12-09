@@ -9,6 +9,7 @@ public partial class SetupScreen : CenterContainer
 {
     private readonly OptionButton _players = new();
     private readonly OptionButton _length = new();
+    private readonly OptionButton _pause = new();
     private readonly CheckBox _sneak = new() { Text = "Sneak cards (experienced players)" };
 
     /// <summary>Raised with the chosen options and player count.</summary>
@@ -37,6 +38,16 @@ public partial class SetupScreen : CenterContainer
         _length.Selected = 0;
         column.AddChild(Row("Game length", _length));
 
+        var min = (int)GameOptions.MinTurnReactionDelay.TotalSeconds;
+        var max = (int)GameOptions.MaxTurnReactionDelay.TotalSeconds;
+        for (var seconds = min; seconds <= max; seconds++)
+        {
+            _pause.AddItem($"{seconds} seconds", seconds);
+        }
+
+        _pause.Selected = 0;
+        column.AddChild(Row("Pause between plays", _pause));
+
         column.AddChild(_sneak);
         column.AddChild(Ui.Button("Start game", Start, 22));
         AddChild(Ui.PanelOf(column, Ui.Panel));
@@ -50,14 +61,20 @@ public partial class SetupScreen : CenterContainer
             2 => GameOptions.Long,
             _ => GameOptions.Standard,
         };
-        StartRequested?.Invoke(options with { SneakCardsAllowed = _sneak.ButtonPressed }, _players.GetSelectedId());
+        StartRequested?.Invoke(
+            options with
+            {
+                SneakCardsAllowed = _sneak.ButtonPressed,
+                TurnReactionDelay = TimeSpan.FromSeconds(_pause.GetSelectedId()),
+            },
+            _players.GetSelectedId());
     }
 
     private static HBoxContainer Row(string label, Control control)
     {
         var row = new HBoxContainer();
         var text = Ui.Label(label, 18);
-        text.CustomMinimumSize = new Vector2(140, 0);
+        text.CustomMinimumSize = new Vector2(190, 0);
         row.AddChild(text);
         control.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         row.AddChild(control);

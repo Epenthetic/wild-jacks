@@ -191,20 +191,26 @@ public sealed partial class Round
         && !seat.DeclaredLastCard
         && Now - since <= _options.CalloutWindow;
 
-    private bool IsLockAtTop()
+    private bool IsLockAtTop() => TopRunLength >= 4; // a number or symbol has exactly four cards, one per suit
+
+    /// <summary>How many cards of the face-up card's number sit together on top of the pile (0 for a Joker). Public: every play is seen.</summary>
+    public int TopRunLength
     {
-        var top = _discard[^1];
-        if (top.IsJoker)
+        get
         {
-            return false;
-        }
+            var top = _discard[^1];
+            if (top.IsJoker)
+            {
+                return 0;
+            }
 
-        var run = 0;
-        for (var i = _discard.Count - 1; i >= 0 && _discard[i].Rank == top.Rank; i--)
-        {
-            run++;
-        }
+            var run = 0;
+            for (var i = _discard.Count - 1; i >= 0 && _discard[i].Rank == top.Rank; i--)
+            {
+                run++;
+            }
 
-        return run >= 4; // a number or symbol has exactly four cards, one per suit
+            return run;
+        }
     }
 }

@@ -85,35 +85,67 @@ public class StackingTests
     }
 
     [Fact]
-    public void Mixed_power_stack_skips_two_then_targets_the_third()
+    public void Sevens_and_a_joker_stack_into_a_targeted_attack()
     {
-        var r = Layout("4S", NeverLegalOn5H(), "8S 8H 7H 2D", "QC", "QD", "KD");
-        r.Play(0, "8S 8H 7H");
+        var r = Layout("5H", NeverLegalOn5H(), "7H JokerA 7C 2D", "QC", "QD", "KD");
+        r.Play(0, "7H JokerA 7C");
 
-        Assert.Equal(TurnPhase.AwaitingAnswer, r.Phase);
-        Assert.Equal(3, r.CurrentPlayer);
         Assert.Equal(
-            new[] { new AttackEffect(1, AttackKind.Skip, 0), new AttackEffect(2, AttackKind.Skip, 0), new AttackEffect(3, AttackKind.Draw, 2) },
+            new[] { new AttackEffect(1, AttackKind.Draw, 2), new AttackEffect(2, AttackKind.Draw, 5), new AttackEffect(3, AttackKind.Draw, 2) },
             r.PendingAttack);
+        Assert.Equal(3, r.CurrentPlayer);
 
         r.Ok(new AcceptAttack(3));
-        Assert.Equal(3, r.HandSize(3));
+        Assert.Equal((3, 6, 3), (r.HandSize(1), r.HandSize(2), r.HandSize(3)));
         Assert.Equal(0, r.CurrentPlayer);
     }
 
     [Fact]
-    public void Mixed_power_stack_can_be_turned_off()
+    public void Eights_and_a_joker_stack_and_the_joker_can_be_answered()
     {
-        var options = Instant with { AllowMixedPowerStacks = false };
-        var r = Layout(options, "4S", "", "8S 8H 7H", "QC", "QD", "KD");
-        r.PlayFails(0, "8S 8H 7H");
+        var r = Layout("5H", NeverLegalOn5H(), "8H JokerA 2D", "QC", "QD 7D", "KD");
+        r.Play(0, "8H JokerA", Suit.Diamonds);
+
+        Assert.Equal(new[] { new AttackEffect(1, AttackKind.Skip, 0), new AttackEffect(2, AttackKind.Draw, 5) }, r.PendingAttack);
+        r.Play(2, "7D"); // P3 now draws 7
+        r.Ok(new AcceptAttack(3));
+        Assert.Equal(8, r.HandSize(3));
     }
 
     [Fact]
-    public void Mixed_power_cards_must_share_a_suit()
+    public void A_stack_ending_in_a_skip_is_final()
     {
-        var r = Layout("4S", "", "8S 8H 7C", "QC", "QD", "KD");
-        r.PlayFails(0, "8S 8H 7C");
+        var r = Layout("5H", NeverLegalOn5H(), "JokerA 8H 2D", "QC", "QD", "KD");
+        r.Play(0, "JokerA 8H");
+
+        Assert.Null(r.PendingAttack);
+        Assert.Equal(6, r.HandSize(1)); // drew 5 at once
+        Assert.Equal(3, r.CurrentPlayer); // P2 skipped
+    }
+
+    [Fact]
+    public void Sevens_never_stack_directly_with_eights()
+    {
+        var r = Layout("5H", NeverLegalOn5H(), "8H 7H 8C 2D", "QC", "QD", "KD");
+        r.PlayFails(0, "8H 7H");
+        r.PlayFails(0, "7H 8H");
+    }
+
+    [Fact]
+    public void A_joker_between_a_7_and_an_8_is_allowed_for_now()
+    {
+        // Engine choice awaiting the author (RULES.md open questions).
+        var r = Layout("5H", NeverLegalOn5H(), "8H JokerA 7C 2D", "QC", "QD", "KD");
+        r.Play(0, "8H JokerA 7C");
+        Assert.Equal(3, r.CurrentPlayer);
+    }
+
+    [Fact]
+    public void Jokers_in_power_stacks_can_be_turned_off()
+    {
+        var options = Instant with { AllowMixedPowerStacks = false };
+        var r = Layout(options, "5H", NeverLegalOn5H(), "7H JokerA 7C 2D", "QC", "QD", "KD");
+        r.PlayFails(0, "7H JokerA 7C");
     }
 }
 

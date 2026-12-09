@@ -20,17 +20,13 @@ public sealed partial class Round
             return "A Jack can't be used to answer.";
         }
 
-        if (_pending[^1].Kind == AttackKind.Draw)
+        // Only answerable attacks reach this point (see BeginAttack).
+        if (card.Rank == Rank.Seven)
         {
-            if (card.Rank == Rank.Seven)
-            {
-                return TopCard.IsJoker && card.Suit != ChosenSuit ? "A 7 played on a Joker must match the chosen suit." : null;
-            }
-
-            return card.IsJoker ? null : "A Draw can only be answered with a 7 or a Joker.";
+            return TopCard.IsJoker && card.Suit != ChosenSuit ? "A 7 played on a Joker must match the chosen suit." : null;
         }
 
-        return card.Rank == Rank.Eight ? null : "A Skip can only be answered with an 8.";
+        return card.IsJoker ? null : "A Draw can only be answered with a 7 or a Joker.";
     }
 
     private string? TryAccept()
@@ -63,7 +59,6 @@ public sealed partial class Round
         }
 
         var previous = _pending!;
-        var last = previous[^1];
         _pending = null;
 
         if (play.Announce.HasFlag(Announcement.LastCard))
@@ -73,26 +68,14 @@ public sealed partial class Round
 
         PutOnPile(seat, play.Cards, play.ChosenSuit, isAnswer: true);
 
-        var earlier = previous.Take(previous.Count - 1).ToList();
-        var target = NextActive(seat.Id);
-        AttackEffect next;
-        if (last.Kind == AttackKind.Draw)
+        // The whole draw moves on; earlier targets draw nothing but have still lost their turns.
+        var total = previous.Where(e => e.Kind == AttackKind.Draw).Sum(e => e.DrawCount) + (card.IsJoker ? 5 : 2);
+        foreach (var e in previous.Take(previous.Count - 1))
         {
-            // The whole draw moves on; earlier targets draw nothing but have still lost their turns.
-            var total = previous.Where(e => e.Kind == AttackKind.Draw).Sum(e => e.DrawCount) + (card.IsJoker ? 5 : 2);
-            foreach (var e in earlier)
-            {
-                Emit(new PlayerSkipped(e.Target, SkipReason.PassedOverByAnswer));
-            }
+            Emit(new PlayerSkipped(e.Target, SkipReason.PassedOverByAnswer));
+        }
 
-            next = new AttackEffect(target, AttackKind.Draw, total);
-        }
-        else
-        {
-            // Skips don't add up: earlier effects happen, and one more player is skipped.
-            ApplyEffects(earlier);
-            next = new AttackEffect(target, AttackKind.Skip, 0);
-        }
+        var next = new AttackEffect(NextActive(seat.Id), AttackKind.Draw, total);
 
         if (play.Announce.HasFlag(Announcement.Lock) && ClaimLockWithPlay(seat, new List<AttackEffect> { next }))
         {
@@ -142,8 +125,16 @@ public sealed partial class Round
         _ => null,
     };
 
+    /// <summary>Answerable attacks wait for the last target to answer or accept; the others resolve at once (RULES.md).</summary>
     private void BeginAttack(List<AttackEffect> effects)
     {
+        if (effects[^1].Kind == AttackKind.Skip)
+        {
+            ApplyEffects(effects);
+            StartTurn(NextActive(effects[^1].Target));
+            return;
+        }
+
         _pending = effects;
         Phase = TurnPhase.AwaitingAnswer;
         CurrentPlayer = effects[^1].Target; // only the last player affected can answer
