@@ -23,7 +23,7 @@ _Last updated: 2026-12-09. Update when a tool, version or platform decision chan
 
 | Tool | What it does | Notes |
 | ---- | ------------ | ----- |
-| Continue (VS Code) | Chat, edit and autocomplete with local models | Pause autocomplete from the status bar when Ollama is busy with other work. If autocomplete quality is poor, a fill-in-the-middle coder model (for example a small `qwen2.5-coder`) usually does better. |
+| Continue (VS Code) | Chat, edit and autocomplete with local models; project rules in `.continue/rules/wild-jacks.md` load into every chat | Pause autocomplete from the status bar when Ollama is busy with other work. If autocomplete quality is poor, a fill-in-the-middle coder model (for example a small `qwen2.5-coder`) usually does better. |
 | `.githooks/prepare-commit-msg` | Drafts a commit message from the staged diff (`tools/draft_commit_msg.py`) | Plain `git commit` only. Off: `WILDJACKS_AI_COMMIT=0`. Model: `WILDJACKS_AI_MODEL`. Never blocks. |
 | `.githooks/pre-commit` | Fails the commit when docs are stale (`tools/check_docs.py`) | No model. Bypass a false alarm with `--no-verify`. |
 
