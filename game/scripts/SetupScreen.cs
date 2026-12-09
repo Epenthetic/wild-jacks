@@ -4,85 +4,144 @@ using WildJacks.Core.Rules;
 
 namespace WildJacks.Game;
 
-/// <summary>New-game screen: number of players, game length and the experienced-player sneak option.</summary>
+/// <summary>
+/// The title and new-game screen. Standard games pick a length; custom games also set life points, player count up to
+/// <see cref="GameOptions.MaxPlayers"/>, and the rule switches custom games allow (ADR 0030).
+/// </summary>
 public partial class SetupScreen : CenterContainer
 {
+    private const int LongGameWarningAbove = 1000;
+    private const int StandardMaxPlayers = 4;
+
+    private readonly OptionButton _type = new();
     private readonly OptionButton _players = new();
     private readonly OptionButton _length = new();
-    private readonly OptionButton _pause = new();
+    private readonly SpinBox _life = new() { MinValue = 50, MaxValue = GameOptions.MaxLifePoints, Step = 50, Value = 500 };
+    private readonly Label _lifeWarning = Ui.Hint($"Games over {LongGameWarningAbove} life points may take a very long time.");
+    private readonly CheckBox _mixed = new() { Text = "Allow mixed power-card stacks", ButtonPressed = true };
+    private readonly CheckBox _reminders = new() { Text = "Remind players to announce" };
     private readonly CheckBox _sneak = new() { Text = "Sneak cards (experienced players)" };
+    private readonly CheckBox _assisted = new() { Text = "Assisted mode (reminders and warnings)" };
+    private readonly VBoxContainer _custom = new() { Visible = false };
+    private readonly HBoxContainer _lengthRow = new();
 
-    /// <summary>Raised with the chosen options and player count.</summary>
-    public event Action<GameOptions, int>? StartRequested;
+    /// <summary>Raised with the chosen options, player count, and whether assisted mode is on.</summary>
+    public event Action<GameOptions, int, bool>? StartRequested;
+
+    public event Action? RulesRequested;
+
+    public event Action? SettingsRequested;
 
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var column = new VBoxContainer { CustomMinimumSize = new Vector2(380, 0) };
-        column.AddThemeConstantOverride("separation", 14);
+        var column = new VBoxContainer { CustomMinimumSize = new Vector2(460, 0) };
+        column.AddThemeConstantOverride("separation", 12);
 
         column.AddChild(Ui.Title("Wild Jacks", 56));
         column.AddChild(Ui.Label("You against computer opponents", 18));
 
-        foreach (var n in new[] { 2, 3, 4 })
-        {
-            _players.AddItem($"{n} players", n);
-        }
+        _type.AddItem("Standard game", 0);
+        _type.AddItem("Custom game", 1);
+        _type.ItemSelected += _ => OnTypeChanged();
+        column.AddChild(Ui.Row("Game", _type));
+        column.AddChild(Ui.Row("Players", _players));
 
-        _players.Selected = 2;
-        column.AddChild(Row("Players", _players));
-
-        _length.AddItem("Quick", 0);
-        _length.AddItem("Standard", 1);
-        _length.AddItem("Long", 2);
+        _length.AddItem("Quick (250)", 0);
+        _length.AddItem("Standard (500)", 1);
+        _length.AddItem("Long (750)", 2);
         _length.Selected = 0;
-        column.AddChild(Row("Game length", _length));
+        _lengthRow.AddChild(Ui.Row("Life points", _length));
+        _lengthRow.GetChild<Control>(0).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        column.AddChild(_lengthRow);
 
-        var min = (int)GameOptions.MinTurnReactionDelay.TotalSeconds;
-        var max = (int)GameOptions.MaxTurnReactionDelay.TotalSeconds;
-        for (var seconds = min; seconds <= max; seconds++)
-        {
-            _pause.AddItem($"{seconds} seconds", seconds);
-        }
+        _custom.AddThemeConstantOverride("separation", 8);
+        _custom.AddChild(Ui.Row("Life points", _life));
+        _life.ValueChanged += _ => _lifeWarning.Visible = _life.Value > LongGameWarningAbove;
+        _lifeWarning.Visible = false;
+        _lifeWarning.AddThemeColorOverride("font_color", Ui.Warning);
+        _custom.AddChild(_lifeWarning);
+        _custom.AddChild(_mixed);
+        _custom.AddChild(_reminders);
+        _custom.AddChild(_sneak);
+        column.AddChild(_custom);
 
-        _pause.Selected = 0;
-        column.AddChild(Row("Pause between plays", _pause));
-
-        column.AddChild(_sneak);
+        _assisted.ButtonPressed = PlayerSettings.Assisted;
+        column.AddChild(_assisted);
         column.AddChild(Ui.Button("Start game", Start, 22));
-        var jack = new MascotArt { CustomMinimumSize = new Vector2(240, 320), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+
+        var links = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        links.AddThemeConstantOverride("separation", 12);
+        links.AddChild(Ui.Button("Rules", () => RulesRequested?.Invoke(), 18));
+        links.AddChild(Ui.Button("Settings", () => SettingsRequested?.Invoke(), 18));
+        column.AddChild(links);
+
+        FillPlayers(StandardMaxPlayers, selected: 4);
+
+        var mascot = new MascotArt { CustomMinimumSize = new Vector2(240, 320), SizeFlagsVertical = SizeFlags.ShrinkCenter };
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 36);
-        row.AddChild(jack);
+        row.AddChild(mascot);
         row.AddChild(Ui.PanelOf(column, Ui.Panel));
         AddChild(row);
     }
 
-    private void Start()
+    private bool IsCustom => _type.GetSelectedId() == 1;
+
+    /// <summary>Switches to the custom-game options (also used by the screenshot tool).</summary>
+    public void ShowCustom()
     {
-        var options = _length.GetSelectedId() switch
-        {
-            0 => GameOptions.Quick,
-            2 => GameOptions.Long,
-            _ => GameOptions.Standard,
-        };
-        StartRequested?.Invoke(
-            options with
-            {
-                SneakCardsAllowed = _sneak.ButtonPressed,
-                TurnReactionDelay = TimeSpan.FromSeconds(_pause.GetSelectedId()),
-            },
-            _players.GetSelectedId());
+        _type.Selected = 1;
+        OnTypeChanged();
     }
 
-    private static HBoxContainer Row(string label, Control control)
+    private void OnTypeChanged()
     {
-        var row = new HBoxContainer();
-        var text = Ui.Label(label, 18);
-        text.CustomMinimumSize = new Vector2(190, 0);
-        row.AddChild(text);
-        control.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        row.AddChild(control);
-        return row;
+        _custom.Visible = IsCustom;
+        _lengthRow.Visible = !IsCustom;
+        var current = _players.GetSelectedId();
+        FillPlayers(IsCustom ? GameOptions.MaxPlayers : StandardMaxPlayers, Math.Min(current, IsCustom ? GameOptions.MaxPlayers : StandardMaxPlayers));
+    }
+
+    private void FillPlayers(int max, int selected)
+    {
+        _players.Clear();
+        for (var n = 2; n <= max; n++)
+        {
+            _players.AddItem($"{n} players", n);
+        }
+
+        _players.Selected = _players.GetItemIndex(selected);
+    }
+
+    private void Start()
+    {
+        GameOptions options;
+        if (IsCustom)
+        {
+            options = GameOptions.Custom((int)_life.Value) with
+            {
+                AllowMixedPowerStacks = _mixed.ButtonPressed,
+                AnnouncementReminders = _reminders.ButtonPressed,
+                SneakCardsAllowed = _sneak.ButtonPressed,
+            };
+        }
+        else
+        {
+            options = _length.GetSelectedId() switch
+            {
+                0 => GameOptions.Quick,
+                2 => GameOptions.Long,
+                _ => GameOptions.Standard,
+            };
+        }
+
+        if (_assisted.ButtonPressed)
+        {
+            options = options with { AnnouncementReminders = true };
+        }
+
+        options = options with { TurnReactionDelay = TimeSpan.FromSeconds(PlayerSettings.PauseSeconds) };
+        StartRequested?.Invoke(options, _players.GetSelectedId(), _assisted.ButtonPressed);
     }
 }

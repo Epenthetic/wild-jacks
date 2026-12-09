@@ -44,7 +44,7 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 
 # Smoke test: a bot plays the human seat through the real UI at 20x speed until the game ends
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path game -- --smoke
-# Add --smoke-seed=N for a repeatable deal
+# Add --smoke-seed=N for a repeatable deal, --smoke-players=N (2-6) for a different table size
 
 # Screenshot of the table after a few seconds (opens a window briefly)
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --screenshot=C:/temp/table.png
@@ -53,6 +53,7 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 # Art review (windowed): every card design, or the setup screen
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --card-sheet=C:/temp/cards.png
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --setup-shot=C:/temp/setup.png
+# Add --show=custom, --show=rules or --show=settings to capture those screens instead
 
 # Drag-to-reorder check: simulated mouse drag in a real window (headless Godot doesn't route mouse input to the UI)
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --drag-check

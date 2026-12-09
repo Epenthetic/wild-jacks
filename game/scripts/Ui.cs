@@ -90,6 +90,27 @@ public static class Ui
         return theme;
     }
 
+    /// <summary>A label and a control side by side, the control filling the rest of the row.</summary>
+    public static HBoxContainer Row(string label, Control control)
+    {
+        var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var text = Label(label, 18);
+        text.CustomMinimumSize = new Vector2(190, 0);
+        row.AddChild(text);
+        control.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        row.AddChild(control);
+        return row;
+    }
+
+    /// <summary>Small explanatory text under a setting.</summary>
+    public static Label Hint(string text)
+    {
+        var label = Label(text, 14, new Color(Art.Cream, 0.7f));
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.CustomMinimumSize = new Vector2(360, 0);
+        return label;
+    }
+
     /// <summary>A heading in the slab serif.</summary>
     public static Label Title(string text, int size, Color? color = null)
     {

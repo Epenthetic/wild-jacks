@@ -20,7 +20,7 @@ public partial class TableScreen : Control
     private int _signature = int.MinValue;
     private IReadOnlyList<Card>? _awaitingSuitFor;
 
-    private readonly HBoxContainer _seats = new();
+    private readonly HFlowContainer _seats = new();
     private readonly CardArt _pileCard = new() { CustomMinimumSize = new Vector2(124, 172), SizeFlagsVertical = SizeFlags.ShrinkCenter };
     private readonly Label _tableInfo = Ui.Label("", 16);
     private readonly Label _turnInfo = Ui.Label("", 20, Ui.Highlight);
@@ -48,6 +48,11 @@ public partial class TableScreen : Control
 
     /// <summary>Speeds up the clock (used by the headless smoke test).</summary>
     public double TimeScale { get; set; } = 1;
+
+    /// <summary>Assisted mode: announcement reminders and a warning before a stack that comes back to you.</summary>
+    public bool Assisted { get; set; }
+
+    private readonly Label _assist = Ui.Label("", 16, Art.Brass);
 
     public event Action? BackToMenu;
 
@@ -139,8 +144,9 @@ public partial class TableScreen : Control
         var main = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         main.AddThemeConstantOverride("separation", 12);
 
-        _seats.AddThemeConstantOverride("separation", 12);
-        _seats.Alignment = BoxContainer.AlignmentMode.Center;
+        _seats.AddThemeConstantOverride("h_separation", 12);
+        _seats.AddThemeConstantOverride("v_separation", 8);
+        _seats.Alignment = FlowContainer.AlignmentMode.Center;
         main.AddChild(_seats);
 
         var center = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, SizeFlagsVertical = SizeFlags.ExpandFill };
@@ -157,6 +163,7 @@ public partial class TableScreen : Control
         main.AddChild(center);
 
         main.AddChild(_status);
+        main.AddChild(_assist);
 
         foreach (var suit in Enum.GetValues<Suit>())
         {
@@ -444,8 +451,46 @@ public partial class TableScreen : Control
         return string.Join("\n", lines);
     }
 
+    /// <summary>Assisted-mode hints, refreshed every frame. Empty in standard play.</summary>
+    private void UpdateAssist()
+    {
+        if (!Assisted || _table.Round is not { } round || !_table.HumanInRound || _table.Stage != TableStage.Playing)
+        {
+            _assist.Text = "";
+            return;
+        }
+
+        var hints = new List<string>();
+        var reminders = round.Reminders(_table.HumanSeat);
+        if (reminders.HasFlag(Announcement.Lock))
+        {
+            hints.Add("There's a Lock on the pile: call \"Lock!\"");
+        }
+
+        if (reminders.HasFlag(Announcement.LastCard))
+        {
+            hints.Add("Remember to say \"Last card\".");
+        }
+
+        var cards = _awaitingSuitFor ?? _selected;
+        if (cards.Count > 0 && round.CurrentPlayer == _table.HumanSeat && round.Phase == TurnPhase.AwaitingPlay)
+        {
+            var own = round.PreviewEffects(_table.HumanSeat, cards).Where(e => e.Target == _table.HumanSeat).ToList();
+            if (own.Count > 0)
+            {
+                var drawn = own.Where(e => e.Kind == AttackKind.Draw).Sum(e => e.DrawCount);
+                hints.Add(drawn > 0
+                    ? $"Careful: this stack comes back around to you. You'd draw {drawn}."
+                    : "Careful: this stack comes back around and skips you.");
+            }
+        }
+
+        _assist.Text = string.Join("   ", hints);
+    }
+
     private void UpdateTurnInfo()
     {
+        UpdateAssist();
         if (_table.View() is not { } view || _table.Stage != TableStage.Playing)
         {
             _turnInfo.Text = "";

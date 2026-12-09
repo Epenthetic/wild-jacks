@@ -1,0 +1,48 @@
+using System;
+using Godot;
+using WildJacks.Core.Rules;
+
+namespace WildJacks.Game;
+
+/// <summary>Player preferences that apply to every game: pause length, animation speed, assisted mode by default.</summary>
+public partial class SettingsScreen : CenterContainer
+{
+    public event Action? BackRequested;
+
+    public override void _Ready()
+    {
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        var column = new VBoxContainer { CustomMinimumSize = new Vector2(520, 0) };
+        column.AddThemeConstantOverride("separation", 14);
+        column.AddChild(Ui.Title("Settings", 40));
+
+        var pause = new OptionButton();
+        for (var s = (int)GameOptions.MinTurnReactionDelay.TotalSeconds; s <= (int)GameOptions.MaxTurnReactionDelay.TotalSeconds; s++)
+        {
+            pause.AddItem($"{s} seconds", s);
+        }
+
+        pause.Selected = pause.GetItemIndex(PlayerSettings.PauseSeconds);
+        pause.ItemSelected += i => PlayerSettings.PauseSeconds = pause.GetItemId((int)i);
+        column.AddChild(Ui.Row("Pause between plays", pause));
+        column.AddChild(Ui.Hint("Time to follow what the computer players do, and to call a Lock."));
+
+        var animation = new OptionButton();
+        foreach (var speed in Enum.GetValues<AnimationSpeed>())
+        {
+            animation.AddItem(speed.ToString(), (int)speed);
+        }
+
+        animation.Selected = (int)PlayerSettings.Animation;
+        animation.ItemSelected += i => PlayerSettings.Animation = (AnimationSpeed)animation.GetItemId((int)i);
+        column.AddChild(Ui.Row("Card animation", animation));
+
+        var assisted = new CheckBox { Text = "Assisted mode for new games", ButtonPressed = PlayerSettings.Assisted };
+        assisted.Toggled += on => PlayerSettings.Assisted = on;
+        column.AddChild(assisted);
+        column.AddChild(Ui.Hint("Reminds you to announce, and warns before a stack that would come back to hit you."));
+
+        column.AddChild(Ui.Button("Back", () => BackRequested?.Invoke(), 20));
+        AddChild(Ui.PanelOf(column, Ui.Panel));
+    }
+}
