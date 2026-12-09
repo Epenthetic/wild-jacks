@@ -53,7 +53,7 @@ StartRound(dealSize) ──► Round in play ──► Round.Result set
 - Turn actions are also held back until `NextTurnActionAt`: the reaction delay after each play (`GameOptions.TurnReactionDelay`, provisional value). Announcements and callouts are never delayed.
 - Attacks that can't be answered resolve at once, without an `AwaitingAnswer` phase.
 - Forfeited players can't act. Their cards stay in play ([ADR 0029](decisions/0029-engine-updates-for-round-23-answers.md)).
-- `GameOptions.AttackerCanAnswerOwnAttack` holds an open question (ADR 0029).
+- `Round.PreviewEffects(player, cards)` lists a play's effects without playing it, for assisted-mode warnings (ADR 0029).
 - `Challenge` works only when `GameOptions.SneakCardsAllowed` is on. Each play can be challenged until `ChallengeTurns` turns by other players have started. An early catch restores the round to just before the play, so the phase can go from `AwaitingAnswer` back to `AwaitingPlay` (a sneak play can't go out). A late catch leaves later turns standing and skips the player's next turn ([ADR 0018](decisions/0018-challenge-windows-early-and-late-catches.md), [0020](decisions/0020-public-inspecting-and-sneak-hand-limits.md)).
 
 ### Time

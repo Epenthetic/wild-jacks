@@ -125,6 +125,12 @@ public sealed partial class Round
         _ => null,
     };
 
+    /// <summary>
+    /// The effects a play would have, in order, without playing it. For assisted mode (warning when a stack comes back
+    /// to its player) and agents. Sneak cards aren't considered.
+    /// </summary>
+    public IReadOnlyList<AttackEffect> PreviewEffects(int player, IReadOnlyList<Card> cards) => BuildEffects(player, cards);
+
     /// <summary>True when a play's own effects make the attacker draw, which stops them going out (RULES.md; ADR 0029).</summary>
     private static bool DrawsOwnCards(int attacker, IEnumerable<AttackEffect> effects) =>
         effects.Any(e => e.Target == attacker && e.Kind == AttackKind.Draw);
@@ -132,8 +138,7 @@ public sealed partial class Round
     /// <summary>Answerable attacks wait for the last target to answer or accept; the others resolve at once (RULES.md).</summary>
     private void BeginAttack(int attacker, List<AttackEffect> effects)
     {
-        var selfHit = effects[^1].Target == attacker && !_options.AttackerCanAnswerOwnAttack;
-        if (effects[^1].Kind == AttackKind.Skip || selfHit)
+        if (effects[^1].Kind == AttackKind.Skip)
         {
             ApplyEffects(effects);
             StartTurn(NextActive(effects[^1].Target));

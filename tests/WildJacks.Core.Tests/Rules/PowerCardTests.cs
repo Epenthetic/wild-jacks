@@ -246,27 +246,24 @@ public class GoingOutTests
     }
 
     [Fact]
-    public void A_draw_that_comes_back_to_the_attacker_takes_effect_at_once()
+    public void A_draw_that_comes_back_last_can_be_answered_by_the_attacker()
     {
-        var r = Layout("5H", Pile, "7H 7C 7D 2D", "3D", "4S");
+        var r = Layout("5H", Pile, "7H 7C 7D 7S 2D", "3D", "4S");
         r.Play(0, "7H 7C 7D");
+        Assert.Equal(TurnPhase.AwaitingAnswer, r.Phase);
+        Assert.Equal(0, r.CurrentPlayer);
 
-        Assert.Equal(3, r.HandSize(1));
-        Assert.Equal(3, r.HandSize(2));
-        Assert.Equal(3, r.HandSize(0)); // 2D plus the 2 they drew from their own 7
-        Assert.Equal(TurnPhase.AwaitingPlay, r.Phase);
-        Assert.Equal(1, r.CurrentPlayer);
+        r.Play(0, "7S"); // the attacker answers their own attack: the whole draw moves on
+        Assert.Equal(new[] { new AttackEffect(1, AttackKind.Draw, 8) }, r.PendingAttack);
     }
 
     [Fact]
-    public void Option_lets_the_attacker_answer_their_own_attack()
+    public void Preview_shows_when_a_stack_comes_back_to_its_player()
     {
-        var options = Instant with { AttackerCanAnswerOwnAttack = true };
-        var r = Layout(options, "5H", Pile, "7H 7C 7D 2D", "3D", "4S");
-        r.Play(0, "7H 7C 7D");
-
-        Assert.Equal(TurnPhase.AwaitingAnswer, r.Phase);
-        Assert.Equal(0, r.CurrentPlayer);
+        var r = Layout("5H", Pile, "7H 7C 7D 2D", "3D", "4S");
+        var effects = r.PreviewEffects(0, Cs("7H 7C 7D"));
+        Assert.Equal(new[] { 1, 2, 0 }, effects.Select(e => e.Target));
+        Assert.Equal(4, r.HandSize(0)); // nothing was played
     }
 
     [Fact]
