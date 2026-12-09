@@ -50,6 +50,15 @@ public sealed record GameOptions
     /// <summary>Cards drawn by a player called out for not announcing "Last card".</summary>
     public int LastCardPenaltyDraw { get; init; } = 2;
 
+    /// <summary>Cards drawn by a player who calls someone out wrongly.</summary>
+    public int WrongCalloutPenaltyDraw { get; init; } = 2;
+
+    /// <summary>
+    /// Pause after a card is played before the next turn action is accepted, so players can react (e.g. call a Lock)
+    /// before it's covered. Length not decided yet: 0 for now.
+    /// </summary>
+    public TimeSpan TurnReactionDelay { get; init; } = TimeSpan.Zero;
+
     /// <summary>Extra points every losing player loses when a round ends in a Slam or Slam reversal.</summary>
     public int SlamPenalty { get; init; } = 25;
 

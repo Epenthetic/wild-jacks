@@ -102,6 +102,9 @@ public sealed record Announce(int Player, Announcement Kind) : PlayerAction(Play
 /// <summary>Call out <paramref name="Target"/> for not announcing "Last card". Allowed at any time, even out of turn.</summary>
 public sealed record CallOut(int Player, int Target) : PlayerAction(Player);
 
+/// <summary>Rearrange your own hand. <paramref name="Order"/> must contain exactly the cards in hand. Allowed at any time.</summary>
+public sealed record ArrangeHand(int Player, IReadOnlyList<Card> Order) : PlayerAction(Player);
+
 /// <summary>End the turn without playing. Only allowed after drawing.</summary>
 public sealed record EndTurn(int Player) : PlayerAction(Player);
 
@@ -143,6 +146,12 @@ public sealed record HoardingWarningCleared(int Player) : GameEvent;
 public sealed record Announced(int Player, Announcement Kind) : GameEvent;
 
 public sealed record CalledOut(int Caller, int Target, int CardsDrawn) : GameEvent;
+
+/// <summary>A callout against a player who couldn't be called out; the caller draws instead.</summary>
+public sealed record WrongCallout(int Caller, int Target, int CardsDrawn) : GameEvent;
+
+/// <summary>The player rearranged their hand. The new order is only for that player's eyes.</summary>
+public sealed record HandArranged(int Player, IReadOnlyList<Card> Order) : GameEvent;
 
 /// <summary>A player emptied their hand. The between-rounds window starts.</summary>
 public sealed record PlayerWentOut(int Player) : GameEvent;

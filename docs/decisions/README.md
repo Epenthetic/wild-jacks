@@ -1,0 +1,42 @@
+# Architecture decision records
+
+One file per decision, numbered in order. Records are never rewritten: to change a decision, add a new record and mark the old one `Superseded by NNNN`.
+
+Use the template below. Keep records short and free of rule text (see 0003).
+
+| # | Decision | Status |
+| - | -------- | ------ |
+| 0001 | [Use Godot 4 (.NET) with C#](0001-godot-dotnet-csharp.md) | Accepted |
+| 0002 | [Keep the rules engine as a pure C# library](0002-pure-csharp-rules-engine.md) | Accepted |
+| 0003 | [Keep the game rules private in a gitignored RULES.md](0003-private-rules-file.md) | Accepted |
+| 0004 | [Actions in, events out](0004-actions-in-events-out.md) | Accepted |
+| 0005 | [Deterministic randomness](0005-deterministic-randomness.md) | Accepted |
+| 0006 | [Explicit game clock](0006-explicit-game-clock.md) | Accepted |
+| 0007 | [Every went-out ending uses the cooldown phase](0007-uniform-cooldown-after-going-out.md) | Accepted |
+| 0008 | [Split Round into partial classes by concern](0008-round-partial-classes-by-concern.md) | Accepted |
+| 0009 | [Computer players behind IAgent](0009-agents-behind-iagent.md) | Accepted |
+| 0010 | [Open rule questions stay switchable](0010-open-questions-behind-options.md) | Accepted |
+| 0011 | [Hiding information is the presentation layer's job](0011-hidden-information-in-presentation.md) | Accepted |
+| 0012 | [Hand order is part of Core state](0012-hand-order-in-core.md) | Accepted |
+| 0013 | [Documentation structure and freshness](0013-docs-and-decision-records.md) | Accepted |
+
+## Template
+
+```markdown
+# NNNN. Title
+
+- **Status:** Proposed | Accepted | Superseded by NNNN
+- **Date:** YYYY-MM-DD
+
+## Context
+
+Why a decision is needed.
+
+## Decision
+
+What we decided.
+
+## Consequences
+
+What follows, good and bad.
+```

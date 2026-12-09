@@ -32,6 +32,12 @@ public static class RoundRunner
             return;
         }
 
+        if (round.Now < round.NextTurnActionAt)
+        {
+            round.Tick(round.NextTurnActionAt - round.Now);
+            return;
+        }
+
         var current = round.CurrentPlayer;
         var action = agents[current].ChooseAction(round, current);
         var result = round.Apply(action);

@@ -1,0 +1,90 @@
+# Architecture
+
+_Last updated: 2026-12-09. Update this file in the same commit as any structural change (see [ADR 0013](decisions/0013-docs-and-decision-records.md))._
+
+Wild Jacks is split into a pure C# rules engine and a Godot presentation layer. Rules are private: see [ADR 0003](decisions/0003-private-rules-file.md).
+
+## Layers
+
+```text
+┌──────────────────────────────┐
+│ game/  (Godot 4 .NET, C#)    │  scenes, input, animation, per-player view
+│  sends PlayerActions,        │
+│  renders GameEvents          │
+└──────────────┬───────────────┘
+               │ project reference
+┌──────────────▼───────────────┐
+│ src/WildJacks.Core           │  no Godot references
+│  Cards/   card model, deck   │
+│  Rules/   Game, Round,       │
+│           GameOptions, model │
+│  AI/      IAgent, agents,    │
+│           RoundRunner        │
+└──────────────────────────────┘
+tests/WildJacks.Core.Tests     xUnit, exact layouts + agent simulations
+```
+
+## Repository layout
+
+```text
+wild-jacks/
+├── CLAUDE.md                    # entry point for agents; points here
+├── RULES.md                     # private rules, gitignored
+├── WildJacks.sln                # Core + Tests + Game
+├── docs/
+│   ├── architecture.md          # this file
+│   ├── tech-stack.md
+│   ├── game-loop-state.md       # engine phases, actions, events
+│   └── decisions/               # numbered decision records
+├── .claude/skills/              # project skills for Claude Code
+├── src/WildJacks.Core/
+│   ├── Cards/                   # Card (+ Parse "7H" / "JokerA"), Suit, Rank, JokerKind, Deck
+│   ├── Rules/
+│   │   ├── GameOptions.cs       # every tunable rule value; presets Quick/Standard/Long/Custom
+│   │   ├── DealSizes.cs         # allowed deal sizes per player count, deal names
+│   │   ├── Model.cs             # enums, actions, events, results
+│   │   ├── Game.cs              # life points, rounds, eliminations, expulsions, next dealer
+│   │   └── Round/               # one round, partial class by concern (ADR 0008)
+│   │       ├── Round.cs                 # state, Apply, Tick, shared helpers
+│   │       ├── Round.Turns.cs           # starting card, draw, play/stack, next player
+│   │       ├── Round.Attacks.cs         # power-card effects, answers, accepting
+│   │       ├── Round.Limits.cs          # anti-griefing limits, forfeits
+│   │       ├── Round.Announcements.cs   # announcements, callouts, lock claims, reminders
+│   │       ├── Round.Ending.cs          # going out, cooldown, results
+│   │       └── Round.Hand.cs            # hand arranging, play history
+│   └── AI/
+│       ├── IAgent.cs            # ChooseAction + React
+│       ├── SimpleAgent.cs       # baseline opponent
+│       └── RoundRunner.cs       # drives a round with agents
+├── tests/WildJacks.Core.Tests/
+│   ├── Cards/                   # deck and card tests
+│   └── Rules/                   # one test class per concern; TestKit builds exact layouts
+└── game/                        # Godot project: project.godot, scenes/, scripts/
+```
+
+## Key flows
+
+- **Starting a game:** `new Game(options, players, rng)` → `game.StartRound(dealSize)` returns a `Round`.
+- **Playing:** the UI or an agent sends `round.Apply(action)`; on success it renders the returned events. The host calls `round.Tick(elapsed)` every frame.
+- **Ending a round:** when `round.Result` is set, call `game.FinishRound()` to apply points, eliminations and choose the next dealer.
+
+Details of phases, actions and events: [game-loop-state.md](game-loop-state.md).
+
+## Principles
+
+| Principle | Decision record |
+| --------- | --------------- |
+| Core is the single source of truth; Godot is presentation only | [0002](decisions/0002-pure-csharp-rules-engine.md) |
+| Actions in, events out | [0004](decisions/0004-actions-in-events-out.md) |
+| Deterministic randomness | [0005](decisions/0005-deterministic-randomness.md) |
+| Time only passes through `Tick` | [0006](decisions/0006-explicit-game-clock.md) |
+| Modular by concern; swap pieces on demand | [0008](decisions/0008-round-partial-classes-by-concern.md), [0009](decisions/0009-agents-behind-iagent.md) |
+| Unsettled rules stay switchable via `GameOptions` | [0010](decisions/0010-open-questions-behind-options.md) |
+| Hiding information is the presentation layer's job | [0011](decisions/0011-hidden-information-in-presentation.md) |
+
+## Not built yet
+
+- Godot table UI (local play against `SimpleAgent`).
+- Settings menus, assisted mode UI.
+- CI pipeline, environments, branch protection (see [tech-stack.md](tech-stack.md)).
+- Online multiplayer (needs a per-player event filter and an authoritative host).

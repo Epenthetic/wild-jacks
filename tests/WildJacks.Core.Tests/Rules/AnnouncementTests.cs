@@ -26,7 +26,7 @@ public class LastCardTests
     {
         var r = Layout("5H", Pile, "QH 2D", "3D", "4D 6S");
         r.Ok(new PlayCards(0, Cs("QH"), Announce: Announcement.LastCard));
-        r.Fails(new CallOut(2, 0));
+        Assert.False(r.CanCallOut(0));
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public class LastCardTests
         var r = Layout("5H", Pile, "QH 2D", "3D", "4D 6S");
         r.Play(0, "QH");
         r.Ok(new Announce(0, Announcement.LastCard));
-        r.Fails(new CallOut(2, 0));
+        Assert.False(r.CanCallOut(0));
     }
 
     [Fact]
@@ -47,15 +47,38 @@ public class LastCardTests
         Assert.True(r.CanCallOut(0));
 
         r.Tick(TimeSpan.FromSeconds(1));
-        r.Fails(new CallOut(2, 0));
+        Assert.False(r.CanCallOut(0));
     }
 
     [Fact]
-    public void A_player_who_announced_or_has_more_cards_cannot_be_called_out()
+    public void A_wrong_callout_makes_the_caller_draw_2()
     {
         var r = Layout("5H", Pile, "QH 2D 4S", "3D", "6S");
         r.Play(0, "QH");
-        r.Fails(new CallOut(1, 0));
+
+        var result = r.Ok(new CallOut(2, 0)); // player 0 still holds 2 cards
+
+        Assert.Contains(new WrongCallout(2, 0, 2), result.Events);
+        Assert.Equal(3, r.HandSize(2));
+        Assert.Equal(2, r.HandSize(0));
+    }
+
+    [Fact]
+    public void You_cannot_be_called_out_during_your_turn_before_playing()
+    {
+        // Player 1 has had one card since the deal; nothing has been played, so a callout is wrong.
+        var r = Layout("5H", Pile, "QH 2D", "3D", "6S");
+        Assert.False(r.CanCallOut(1));
+        r.Ok(new CallOut(0, 1));
+        Assert.Equal(4, r.HandSize(0));
+    }
+
+    [Fact]
+    public void Calling_out_yourself_or_an_unknown_player_is_rejected()
+    {
+        var r = Layout("5H", Pile, "QH 2D", "3D", "6S");
+        r.Fails(new CallOut(0, 0));
+        r.Fails(new CallOut(0, 9));
     }
 }
 
@@ -276,5 +299,53 @@ public class AgentTests
             var agents = round.Players.ToDictionary(p => p, _ => (IAgent)new SimpleAgent(rng, attentiveness: 0.3));
             RoundRunner.PlayOut(round, agents);
         }
+    }
+}
+
+public class HandAndTableTests
+{
+    [Fact]
+    public void Players_can_rearrange_their_hand_at_any_time()
+    {
+        var r = Layout("5H", NeverLegalOn5H(), "QH 2D", "3D 4D 6S", "KS");
+        r.Ok(new ArrangeHand(1, Cs("6S 3D 4D"))); // not their turn
+        Assert.Equal(Cs("6S 3D 4D"), r.HandOf(1));
+
+        r.Fails(new ArrangeHand(1, Cs("6S 3D")));
+        r.Fails(new ArrangeHand(1, Cs("6S 3D QH")));
+    }
+
+    [Fact]
+    public void Play_history_lists_every_play_in_order()
+    {
+        var r = Layout("5H", NeverLegalOn5H(), "QH 2D", "QC 3D", "KS");
+        r.Play(0, "QH");
+        r.Play(1, "QC");
+        Assert.Equal(new[] { 0, 1 }, r.PlayHistory.Select(p => p.Player));
+    }
+
+    [Fact]
+    public void Reaction_delay_holds_the_next_turn_action_but_not_lock_calls()
+    {
+        var options = GameOptions.Standard with { TurnReactionDelay = TimeSpan.FromSeconds(2) };
+        var r = Layout(options, "6H", NeverLegalOn5H(), "6C 6D 2C", "6S 3D", "4S 2S");
+        r.Play(0, "6C 6D");
+        r.PlayFails(1, "6S");
+
+        r.Tick(TimeSpan.FromSeconds(2));
+        r.Play(1, "6S");
+        r.PlayFails(2, "4S");
+        r.Ok(new Announce(0, Announcement.Lock));
+        Assert.Equal(0, r.Result!.Winner);
+    }
+
+    [Fact]
+    public void Agents_cope_with_a_reaction_delay()
+    {
+        var options = GameOptions.Standard with { TurnReactionDelay = TimeSpan.FromSeconds(1.5) };
+        var rng = new Random(3);
+        var round = Round.Deal(options, new[] { 0, 1, 2 }, dealer: 0, dealSize: 6, rng);
+        RoundRunner.PlayOut(round, round.Bots());
+        Assert.NotNull(round.Result);
     }
 }

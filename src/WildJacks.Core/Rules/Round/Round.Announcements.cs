@@ -149,7 +149,18 @@ public sealed partial class Round
 
         if (!IsExposed(target))
         {
-            return "That player can't be called out.";
+            // A wrong callout: the caller draws instead.
+            var penalty = 0;
+            for (var i = 0; i < _options.WrongCalloutPenaltyDraw; i++)
+            {
+                if (DrawOne(caller, forced: true))
+                {
+                    penalty++;
+                }
+            }
+
+            Emit(new WrongCallout(caller.Id, target.Id, penalty));
+            return null;
         }
 
         var drawn = 0;

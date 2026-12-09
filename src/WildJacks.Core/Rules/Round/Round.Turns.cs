@@ -259,6 +259,7 @@ public sealed partial class Round
         Emit(new CardsPlayed(seat.Id, cards.ToList(), ChosenSuit, isAnswer));
 
         _lockOnPile = IsLockAtTop();
+        NextTurnActionAt = Now + _options.TurnReactionDelay;
         seat.ExposedSince = seat.Hand.Count == 1 && !seat.DeclaredLastCard ? Now : null;
         OnCardsPlayed(seat, cards.Count);
     }

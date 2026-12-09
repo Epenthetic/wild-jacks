@@ -88,6 +88,9 @@ public sealed partial class Round
 
     public RoundResult? Result { get; private set; }
 
+    /// <summary>Earliest time the current player may act, after the reaction delay that follows each play.</summary>
+    public TimeSpan NextTurnActionAt { get; private set; }
+
     public IReadOnlyList<GameEvent> Log => _log;
 
     public IReadOnlyList<Card> HandOf(int player) => _seats[player].Hand;
@@ -160,8 +163,10 @@ public sealed partial class Round
         {
             Announce announce => TryAnnounce(seat, announce.Kind),
             CallOut callOut => TryCallOut(seat, callOut.Target),
+            ArrangeHand arrange => TryArrangeHand(seat, arrange.Order),
             _ when Phase == TurnPhase.Cooldown => "The round is over; only \"Lock\" can still be called.",
             _ when action.Player != CurrentPlayer => $"It's not player {action.Player}'s turn.",
+            _ when Now < NextTurnActionAt => "Wait a moment: players can still react to the last play.",
             DrawCard => TryDraw(),
             PlayCards play when Phase == TurnPhase.AwaitingAnswer => TryAnswer(play),
             PlayCards play => TryPlay(play),
