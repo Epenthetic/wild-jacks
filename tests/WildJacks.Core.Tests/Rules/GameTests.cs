@@ -35,19 +35,32 @@ public class GameTests
     }
 
     [Fact]
-    public void Five_or_more_players_wait_for_hoarding_limits()
+    public void A_game_has_at_most_six_players()
     {
-        // Deal limits for 5-7 players are settled; hoarding limits are still an open question, so the game fails loudly.
-        Assert.Throws<InvalidOperationException>(() => new Game(GameOptions.Standard, 5, new Random(0)));
+        Assert.Equal(6, new Game(GameOptions.Standard, 6, new Random(0)).PlayerCount);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Game(GameOptions.Standard, 7, new Random(0)));
     }
 
     [Theory]
-    [InlineData(5, 8)]
-    [InlineData(6, 6)]
-    [InlineData(7, 6)]
-    public void Deal_limits_for_five_to_seven_players(int players, int largest)
+    [InlineData(5, 8, 19)]
+    [InlineData(6, 6, 18)]
+    public void Limits_for_five_and_six_players(int players, int largestDeal, int hoardingLimit)
     {
-        Assert.Equal(largest, DealSizes.Allowed(GameOptions.Standard, players).Max());
+        Assert.Equal(largestDeal, DealSizes.Allowed(GameOptions.Standard, players).Max());
+        Assert.Equal(hoardingLimit, GameOptions.Standard.HoardingLimit(players));
+    }
+
+    [Theory]
+    [InlineData(5)]
+    [InlineData(6)]
+    public void Five_and_six_player_rounds_play_out(int players)
+    {
+        for (var seed = 0; seed < 20; seed++)
+        {
+            var game = new Game(GameOptions.Standard, players, new Random(seed));
+            var round = game.StartRound(DealSizes.Allowed(GameOptions.Standard, players).Max());
+            Assert.NotNull(RoundRunner.PlayOut(round, round.Bots(seed)));
+        }
     }
 
     [Fact]

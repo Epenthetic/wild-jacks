@@ -27,6 +27,11 @@ public sealed class Game
             throw new ArgumentOutOfRangeException(nameof(playerCount), "A game needs at least 2 players.");
         }
 
+        if (playerCount > GameOptions.MaxPlayers)
+        {
+            throw new ArgumentOutOfRangeException(nameof(playerCount), $"A game has at most {GameOptions.MaxPlayers} players.");
+        }
+
         if (options.StartingLifePoints is < 1 or > GameOptions.MaxLifePoints)
         {
             throw new ArgumentOutOfRangeException(nameof(options), $"Life points must be between 1 and {GameOptions.MaxLifePoints}.");

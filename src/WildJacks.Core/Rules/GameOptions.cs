@@ -7,6 +7,9 @@ public sealed record GameOptions
 {
     public const int MaxLifePoints = 2000;
 
+    /// <summary>Most players in one game.</summary>
+    public const int MaxPlayers = 6;
+
     public int StartingLifePoints { get; init; } = 500;
 
     /// <summary>Largest deal the dealer may choose, keyed by players still in the game.</summary>
@@ -17,7 +20,6 @@ public sealed record GameOptions
         [4] = 10,
         [5] = 8,
         [6] = 6,
-        [7] = 6,
     };
 
     /// <summary>Chosen passes (drawing while holding a legal play) allowed in a row before a forfeit.</summary>
@@ -38,6 +40,8 @@ public sealed record GameOptions
         [2] = 24,
         [3] = 21,
         [4] = 20,
+        [5] = 19,
+        [6] = 18,
     };
 
     public int HoardingWarningTurns { get; init; } = 10;
