@@ -79,7 +79,7 @@ wild-jacks/
     ├── project.godot
     ├── scenes/Main.tscn         # entry scene (script only; UI is built in code)
     └── scripts/
-        ├── Main.cs              # switches screens; theme and backdrop; --smoke, --screenshot, --setup-shot (--show=), --card-sheet, --drag-check
+        ├── Main.cs              # switches screens; theme and backdrop; --smoke, --screenshot, --shot-at, --setup-shot (--show=), --card-sheet, --fx-sheet, --drag-check
         ├── Art.cs               # palette, fonts, vector suits, court animals, Joker horses, the Wild Jack (ADR 0028)
         ├── CardArt.cs           # draws one card (face or back) at any size
         ├── MascotArt.cs         # the Wild Jack cowboy mascot for the title screen
@@ -90,7 +90,8 @@ wild-jacks/
         ├── RulesScreen.cs       # shows the player rules from game/rules/ (gitignored until published)
         ├── SettingsScreen.cs    # edits PlayerSettings
         ├── SetupScreen.cs       # standard or custom game, assisted mode, links to rules and settings
-        ├── TableScreen.cs       # the table: seats, pile, hand, actions, last plays, log
+        ├── TableFx.cs           # card flights, banners and shakes over the table (ADR 0031)
+        ├── TableScreen.cs       # the table: seats, pile, hand, actions, last plays, log; maps log events to effects
         └── Ui.cs                # theme, panels, felt, card buttons
 ```
 

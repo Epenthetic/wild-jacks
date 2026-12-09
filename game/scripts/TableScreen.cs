@@ -37,6 +37,17 @@ public partial class TableScreen : Control
     private readonly CenterContainer _outPrompt = new() { Visible = false };
     private readonly Label _nextRound = Ui.Label("", 16, Ui.Highlight);
     private bool _keepWatching;
+
+    // Animation (ADR 0031): effects read new log events; the pile keeps its old card until flying cards land.
+    private readonly TableFx _fx = new();
+    private readonly Dictionary<int, Control> _seatPanels = new();
+    private readonly Dictionary<Card, (double Start, double End)> _flips = new();
+    private Round? _fxRound;
+    private int _fxIndex;
+    private int _pileFlights;
+    private Card? _pileTarget;
+    private double _clock;
+    private double _busyUntil; // effects queue behind each other, so a deal finishes before the first play flies
     private Button _play = null!, _draw = null!, _endTurn = null!, _accept = null!;
 
     public TableScreen()
@@ -77,6 +88,7 @@ public partial class TableScreen : Control
         _overlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(_overlay);
         AddChild(BuildOutPrompt());
+        AddChild(_fx);
 
         _callOut.GetPopup().IdPressed += id => Send(new CallOut(_table.HumanSeat, (int)id));
         _display.GetPopup().IdPressed += OnDisplayChosen;
@@ -98,6 +110,10 @@ public partial class TableScreen : Control
         {
             _log.AddText(line + "\n");
         }
+
+        _clock += delta;
+        _fx.TimeScale = TimeScale;
+        ScanForEffects();
 
         if (HandCard.IsDragging)
         {
@@ -218,6 +234,210 @@ public partial class TableScreen : Control
         return side;
     }
 
+    // ------------------------------------------------------------------ animation
+
+    private static readonly Vector2 SmallCard = new(28, 40);
+
+    /// <summary>Starts effects for log events added since the last frame. Runs before <see cref="Refresh"/>, so the hand still shows played cards.</summary>
+    private void ScanForEffects()
+    {
+        var round = _table.Round;
+        if (!ReferenceEquals(round, _fxRound))
+        {
+            _fxRound = round;
+            _fxIndex = 0;
+        }
+
+        if (round is null)
+        {
+            return;
+        }
+
+        if (_fxIndex >= round.Log.Count)
+        {
+            return;
+        }
+
+        var flipsBefore = _flips.Count;
+        var stagger = (float)Math.Max(0, _busyUntil - _clock);
+        for (; _fxIndex < round.Log.Count; _fxIndex++)
+        {
+            if (_fx.Enabled)
+            {
+                stagger = Animate(round, round.Log[_fxIndex], stagger);
+            }
+        }
+
+        _busyUntil = _clock + stagger;
+        if (_flips.Count != flipsBefore)
+        {
+            _signature = int.MinValue; // rebuild the hand now so new cards start face down
+        }
+    }
+
+    /// <summary>Animates one event. <paramref name="delay"/> spaces out events from the same frame; returns the next delay.</summary>
+    private float Animate(Round round, GameEvent e, float delay)
+    {
+        var flight = _fx.Flight;
+        switch (e)
+        {
+            case RoundStarted started:
+                return Deal(round, started, flight, delay);
+            case CardDrawn drawn:
+                FlyToSeat(drawn.Player, drawn.Card, delay);
+                return delay + flight * 0.35f;
+            case TurnStarted:
+                return delay;
+            case CardsPlayed played:
+                var shown = _table.View()?.RecentPlays.LastOrDefault(p => p.Player == played.Player)?.Shown;
+                foreach (var card in played.Cards)
+                {
+                    var face = played.Player == _table.HumanSeat || shown?.Contains(card) == true ? card : (Card?)null;
+                    var from = played.Player == _table.HumanSeat ? HandRectOf(card) ?? SeatRect(played.Player) : SeatRect(played.Player);
+                    FlyToPile(face, from, delay);
+                    delay += flight * 0.3f;
+                }
+
+                return delay;
+            case Announced announced:
+                var text = announced.Kind == Announcement.Lock ? "Lock!" : "Last card!";
+                _fx.Banner(text, () => SeatPanelRect(announced.Player), Ui.Highlight, 26, delay, 0.8f);
+                return delay;
+            case RoundEnded ended:
+                var flourish = ended.Result.Reason switch
+                {
+                    RoundEndReason.Lock => "LOCK!",
+                    RoundEndReason.Slam => "SLAM!",
+                    RoundEndReason.SlamReversal => "SLAM REVERSED!",
+                    _ => null,
+                };
+                var land = delay + flight;
+                if (flourish is not null)
+                {
+                    _fx.Banner(flourish, () => _pileCard.GetGlobalRect(), Art.Brass, 84, land, 1.4f);
+                    _fx.Shake(_pileCard, land);
+                }
+                else if (ended.Result.Winner is { } winner)
+                {
+                    _fx.Banner("Out!", () => SeatPanelRect(winner), Art.Brass, 34, land, 1.0f);
+                }
+
+                return delay;
+            default:
+                return delay;
+        }
+    }
+
+    /// <summary>Deals card backs around the table from the dealer's left, then turns the starting card onto the pile.</summary>
+    private float Deal(Round round, RoundStarted started, float flight, float start)
+    {
+        var players = round.Players;
+        var first = (players.ToList().IndexOf(started.Dealer) + 1) % players.Count;
+        var total = started.DealSize * players.Count;
+        var step = Math.Min(flight * 0.25f, (float)(1.0 / _fx.TimeScale) / Math.Max(1, total));
+        var delay = Math.Max(start, 0.05f);
+        for (var k = 0; k < started.DealSize; k++)
+        {
+            for (var i = 0; i < players.Count; i++)
+            {
+                FlyToSeat(players[(first + i) % players.Count], null, delay);
+                delay += step;
+            }
+        }
+
+        var mine = round.Players.Contains(_table.HumanSeat) ? round.HandOf(_table.HumanSeat) : Array.Empty<Card>();
+        var turnAt = _clock + delay + flight;
+        foreach (var card in mine)
+        {
+            _flips[card] = (turnAt, turnAt + flight * 0.5);
+            turnAt += flight * 0.1;
+        }
+
+        _pileCard.Modulate = Colors.Transparent; // the pile is empty until the starting card lands
+        FlyToPile(started.StartingCard, () => _draw.GetGlobalRect(), delay + flight * 0.5f);
+        return delay + flight * 1.5f;
+    }
+
+    /// <summary>A card back from the draw pile to a seat; the human's own card then turns face up in the hand.</summary>
+    private void FlyToSeat(int player, Card? drawn, float delay)
+    {
+        var human = player == _table.HumanSeat;
+        Func<Rect2?> to = human ? HandLandingRect : SeatRect(player);
+        _fx.Fly(null, () => _draw.GetGlobalRect(), to, delay);
+        if (human && drawn is { } card)
+        {
+            var start = _clock + delay + _fx.Flight;
+            _flips[card] = (start, start + _fx.Flight * 0.6);
+        }
+    }
+
+    private void FlyToPile(Card? face, Func<Rect2?> from, float delay)
+    {
+        _pileFlights++;
+        _fx.Fly(face, from, () => _pileCard.GetGlobalRect(), delay, () =>
+        {
+            _pileCard.Modulate = Colors.White;
+            if (--_pileFlights == 0)
+            {
+                _pileCard.Card = _pileTarget;
+            }
+        });
+    }
+
+    /// <summary>Hides a hand card that is still in flight, then turns it face up (its art scales on x) when its card lands.</summary>
+    private void FlipIn(Button button, Card card)
+    {
+        if (!_flips.TryGetValue(card, out var flip))
+        {
+            return;
+        }
+
+        if (_clock >= flip.End || !_fx.Enabled)
+        {
+            _flips.Remove(card);
+            return;
+        }
+
+        // Scale the art, not the button: containers reset their children's scale on every layout pass.
+        if (Ui.ArtOf(button) is not { } art)
+        {
+            return;
+        }
+
+        art.PivotOffset = button.CustomMinimumSize / 2;
+        var progress = (float)Math.Clamp((_clock - flip.Start) / (flip.End - flip.Start), 0, 1);
+        art.Scale = new Vector2(progress, 1);
+        var tween = art.CreateTween();
+        tween.TweenInterval(Math.Max(0, flip.Start - _clock));
+        tween.TweenProperty(art, "scale", Vector2.One, (float)(flip.End - Math.Max(_clock, flip.Start)))
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+    }
+
+    private Func<Rect2?> SeatRect(int player) => () =>
+        SeatPanelRect(player) is { } panel ? new Rect2(panel.GetCenter() - SmallCard / 2, SmallCard) : null;
+
+    private Rect2? SeatPanelRect(int player) =>
+        _seatPanels.TryGetValue(player, out var panel) && IsInstanceValid(panel) && panel.IsInsideTree() ? panel.GetGlobalRect() : null;
+
+    private Func<Rect2?>? HandRectOf(Card card)
+    {
+        var button = _hand.GetChildren().OfType<HandCard>().FirstOrDefault(b => b.Card == card);
+        if (button is null)
+        {
+            return null;
+        }
+
+        var rect = button.GetGlobalRect(); // captured now: the button is replaced on the next refresh
+        return () => rect;
+    }
+
+    private Rect2? HandLandingRect()
+    {
+        var size = new Vector2(26 * 2.8f, 26 * 3.9f);
+        var area = ((Control)_hand.GetParent()).GetGlobalRect();
+        return new Rect2(area.GetCenter() - size / 2, size);
+    }
+
     // ------------------------------------------------------------------ refresh
 
     private void Refresh()
@@ -271,7 +491,9 @@ public partial class TableScreen : Control
                 box.AddChild(MiniHand(seat.SpreadCards + (seat.HasStack ? 1 : 0)));
             }
 
-            _seats.AddChild(Ui.PanelOf(box, new Color(Art.LeatherDark, 0.95f), seat.IsCurrent ? Ui.Highlight : null));
+            var panel = Ui.PanelOf(box, new Color(Art.LeatherDark, 0.95f), seat.IsCurrent ? Ui.Highlight : null);
+            _seatPanels[seat.Player] = panel;
+            _seats.AddChild(panel);
         }
     }
 
@@ -290,7 +512,11 @@ public partial class TableScreen : Control
 
     private void RefreshPile(TableView view)
     {
-        _pileCard.Card = view.TopCard;
+        _pileTarget = view.TopCard;
+        if (_pileFlights == 0)
+        {
+            _pileCard.Card = view.TopCard;
+        }
         var suit = view.ChosenSuit is { } chosen ? $"Suit called: {CardText.SuitSymbol(chosen)}\n" : view.TopCard.IsWild ? "Any suit may be played\n" : "";
         var direction = view.Direction == Direction.Clockwise ? "clockwise ↻" : "counterclockwise ↺";
         var attack = view.PendingAttack is { Count: > 0 } pending
@@ -314,6 +540,7 @@ public partial class TableScreen : Control
             var card = slot.Card;
             button.Pressed += () => ToggleSelected(card);
             _hand.AddChild(button);
+            FlipIn(button, card);
         }
     }
 

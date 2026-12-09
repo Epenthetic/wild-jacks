@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Linq;
 using Godot;
@@ -11,9 +12,10 @@ namespace WildJacks.Game;
 /// Entry scene: switches between the setup screen and the table.
 /// Run with <c>-- --smoke</c> for a headless smoke test: a bot plays the human seat through the real UI, then the game quits.
 /// Run (windowed) with <c>-- --screenshot=path.png</c> to save a picture of the table after a few seconds;
-/// add <c>--smoke-players=N</c> (2-6) to change the table size, or <c>--shot-when-out --smoke-seed=N</c> to capture the screen just after the human seat is eliminated.
+/// add <c>--shot-at=0.4,1.2,6</c> for frames at those seconds (path-1.png, path-2.png, ...), <c>--smoke-players=N</c> (2-6) to change the table size, or <c>--shot-when-out --smoke-seed=N</c> to capture the screen just after the human seat is eliminated.
 /// Run (windowed) with <c>-- --setup-shot=path.png</c> to save a picture of the setup screen; add <c>--show=rules</c>,
 /// <c>--show=settings</c> or <c>--show=custom</c> to capture those instead.
+/// Run (windowed) with <c>-- --fx-sheet=path.png</c> to catch the table effects mid-way.
 /// Run (windowed) with <c>-- --card-sheet=path.png</c> to save every card design at hand and pile size, for art review.
 /// Run with <c>-- --drag-check</c> to check drag-to-reorder with simulated mouse input (see <see cref="DragCheck"/>).
 /// </summary>
@@ -26,6 +28,8 @@ public partial class Main : Control
     private string? _screenshotPath;
     private bool _reportedOut;
     private bool _shotWhenOut;
+    private readonly Queue<double> _shotTimes = new(new[] { 6.0 });
+    private int _shotNumber;
     private double _outSeconds;
 
     public override void _Ready()
@@ -40,6 +44,14 @@ public partial class Main : Control
         {
             GD.Print("Smoke test: a bot plays the human seat through the UI.");
             _shotWhenOut = args.Contains("--shot-when-out");
+            if (args.FirstOrDefault(a => a.StartsWith("--shot-at=")) is { } times)
+            {
+                _shotTimes.Clear();
+                foreach (var time in times["--shot-at=".Length..].Split(','))
+                {
+                    _shotTimes.Enqueue(double.Parse(time, System.Globalization.CultureInfo.InvariantCulture));
+                }
+            }
             var seedArg = args.FirstOrDefault(a => a.StartsWith("--smoke-seed="));
             var seed = seedArg is null ? 7 : int.Parse(seedArg["--smoke-seed=".Length..]);
             _smokeDriver = new SimpleAgent(new System.Random(seed));
@@ -74,6 +86,28 @@ public partial class Main : Control
             timer.Timeout += () =>
             {
                 GetViewport().GetTexture().GetImage().SavePng(setupShot["--setup-shot=".Length..]);
+                GD.Print("Screenshot saved.");
+                GetTree().Quit();
+            };
+            return;
+        }
+
+        if (args.FirstOrDefault(a => a.StartsWith("--fx-sheet=")) is { } fxShot)
+        {
+            // Effects review: a card flying to a pile, an announcement and the round-end flourish, caught mid-way.
+            var pile = new CardArt { Card = WildJacks.Core.Cards.Card.Of(WildJacks.Core.Cards.Rank.Jack, WildJacks.Core.Cards.Suit.Hearts), Position = new Vector2(660, 360), Size = new Vector2(124, 172) };
+            var seat = new Rect2(140, 80, 220, 120);
+            var fx = new TableFx();
+            AddChild(pile);
+            AddChild(fx);
+            fx.Fly(WildJacks.Core.Cards.Card.Of(WildJacks.Core.Cards.Rank.Seven, WildJacks.Core.Cards.Suit.Spades), () => seat, () => pile.GetGlobalRect(), 0.1f);
+            fx.Banner("Last card!", () => seat, Ui.Highlight, 26, 0.1f, 5);
+            fx.Banner("LOCK!", () => pile.GetGlobalRect(), Art.Brass, 84, 0.1f, 5);
+            fx.Shake(pile, 0.1f);
+            var timer = GetTree().CreateTimer(0.4);
+            timer.Timeout += () =>
+            {
+                GetViewport().GetTexture().GetImage().SavePng(fxShot["--fx-sheet=".Length..]);
                 GD.Print("Screenshot saved.");
                 GetTree().Quit();
             };
@@ -123,12 +157,18 @@ public partial class Main : Control
             }
         }
 
-        if (_screenshotPath is not null && !_shotWhenOut && _smokeSeconds > 6)
+        if (_screenshotPath is not null && !_shotWhenOut && _smokeSeconds > _shotTimes.Peek())
         {
-            // Saves what the window shows (needs a real window, not --headless), then quits.
-            GetViewport().GetTexture().GetImage().SavePng(_screenshotPath);
-            GD.Print($"Screenshot saved to {_screenshotPath}");
-            GetTree().Quit();
+            // Saves what the window shows (needs a real window, not --headless); quits after the last time in --shot-at.
+            _shotTimes.Dequeue();
+            var path = _shotTimes.Count == 0 && _shotNumber == 0 ? _screenshotPath : _screenshotPath.Replace(".png", $"-{++_shotNumber}.png");
+            GetViewport().GetTexture().GetImage().SavePng(path);
+            GD.Print($"Screenshot saved to {path}");
+            if (_shotTimes.Count == 0)
+            {
+                GetTree().Quit();
+            }
+
             return;
         }
 

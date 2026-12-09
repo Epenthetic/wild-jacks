@@ -48,12 +48,14 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 
 # Screenshot of the table after a few seconds (opens a window briefly)
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --screenshot=C:/temp/table.png
+# Add --shot-at=0.5,1.2,6 to save frames at those seconds (table-1.png, table-2.png, ...)
 # Add --shot-when-out to play 4 seats, lose the human seat on purpose and capture the elimination prompt
 
 # Art review (windowed): every card design, or the setup screen
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --card-sheet=C:/temp/cards.png
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --setup-shot=C:/temp/setup.png
 # Add --show=custom, --show=rules or --show=settings to capture those screens instead
+& "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --fx-sheet=C:/temp/fx.png
 
 # Drag-to-reorder check: simulated mouse drag in a real window (headless Godot doesn't route mouse input to the UI)
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --drag-check
