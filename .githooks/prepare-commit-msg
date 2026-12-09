@@ -1,0 +1,6 @@
+#!/bin/sh
+# Drafts a commit message with the local Ollama model (plain `git commit` only). Never blocks a commit.
+for PY in python python3 py; do "$PY" -c "" >/dev/null 2>&1 && break; PY=; done
+[ -n "$PY" ] || exit 0
+"$PY" "$(git rev-parse --show-toplevel)/tools/draft_commit_msg.py" "$@" || true
+exit 0

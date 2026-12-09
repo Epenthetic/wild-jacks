@@ -18,6 +18,7 @@ Stale guides derail agentic development, so docs change in the **same commit** a
 4. **Phases, actions, events, results or public Round/Game queries changed?** Update `docs/game-loop-state.md`.
 5. **Roadmap moved?** Update the status list in `CLAUDE.md`.
 6. Bump the `_Last updated:` line of each doc you touched.
+7. Run `python tools/check_docs.py` (the pre-commit hook runs it too). It catches missing actions, events, Round files, decision records and options, not prose that's gone stale.
 
 ## Rules for doc content
 

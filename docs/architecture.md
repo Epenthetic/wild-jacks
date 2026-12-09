@@ -37,6 +37,8 @@ wild-jacks/
 │   ├── game-loop-state.md       # engine phases, actions, events
 │   └── decisions/               # numbered decision records
 ├── .claude/skills/              # project skills for Claude Code
+├── .githooks/                   # pre-commit docs check, local-model commit drafts (ADR 0022)
+├── tools/                       # dev scripts: check_docs.py, draft_commit_msg.py
 ├── src/WildJacks.Core/
 │   ├── Cards/                   # Card (+ Parse "7H" / "JokerA"), Suit, Rank, JokerKind, Deck
 │   ├── Rules/

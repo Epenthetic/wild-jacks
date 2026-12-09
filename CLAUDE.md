@@ -40,7 +40,11 @@ Stale guides derail development. Any change that makes a decision or alters the 
 ```powershell
 dotnet build WildJacks.sln
 dotnet test  WildJacks.sln
+python tools/check_docs.py           # also runs as the pre-commit hook
+git config core.hooksPath .githooks  # once per clone
 ```
+
+Routine work (completion, commit drafts) can go to the author's local Ollama models; rules logic and design never do ([ADR 0022](docs/decisions/0022-local-model-for-routine-dev-work.md)).
 
 Godot paths and headless run: see [docs/tech-stack.md](docs/tech-stack.md). Godot projects don't enable implicit usings: add `using System.Linq;` and similar in `game/` scripts.
 

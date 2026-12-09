@@ -27,6 +27,7 @@ Use the template below. Keep records short and free of rule text (see 0003).
 | 0019 | [Hand display limits are a budget of turns](0019-hand-display-turn-budget.md) | Accepted |
 | 0020 | [Inspecting is public state; sneaks never end a round](0020-public-inspecting-and-sneak-hand-limits.md) | Accepted |
 | 0021 | [Stacked and Split have separate turn budgets](0021-separate-display-budgets.md) | Accepted |
+| 0022 | [A local model handles routine dev work; docs checks are deterministic](0022-local-model-for-routine-dev-work.md) | Accepted |
 
 ## Template
 

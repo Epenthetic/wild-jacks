@@ -10,17 +10,32 @@ _Last updated: 2026-12-09. Update when a tool, version or platform decision chan
 | Godot project | `game/WildJacks.Game.csproj`, `Godot.NET.Sdk/4.7.2`, `net8.0` | References Core. No implicit usings: add `using System.Linq;` etc. |
 | Tests         | xUnit (`WildJacks.Core.Tests`, `net8.0`)       | Internals visible to tests. |
 | .NET          | SDKs 9.0 / 10.0 installed; .NET 8 runtime      | Newer SDKs build `net8.0` fine. |
-| Source control| Git, private GitHub repo `Epenthetic/wild-jacks`, branch `main` | Line endings normalized to LF via `.gitattributes`. |
+| Source control| Git, private GitHub repo `Epenthetic/wild-jacks`, branch `main` | Line endings normalized to LF via `.gitattributes`. Hooks in `.githooks/`. |
+| Dev tooling   | Python 3 scripts in `tools/`; local Ollama models via the Continue extension | [ADR 0022](decisions/0022-local-model-for-routine-dev-work.md). |
 
 ## Local setup (author's machine)
 
 - Godot editor: `G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64.exe` (not on PATH). Use the `_console.exe` beside it for headless runs.
+- Ollama at `http://localhost:11434`, shared with other projects. Models: `qwen3.5:9b` (chat, commit drafts), `qwen3.5:4b` (autocomplete), `nomic-embed-text` (Continue codebase search).
+- Continue config: `~/.continue/config.yaml` (per machine, not in the repo).
+
+## Local AI tooling ([ADR 0022](decisions/0022-local-model-for-routine-dev-work.md))
+
+| Tool | What it does | Notes |
+| ---- | ------------ | ----- |
+| Continue (VS Code) | Chat, edit and autocomplete with local models | Pause autocomplete from the status bar when Ollama is busy with other work. If autocomplete quality is poor, a fill-in-the-middle coder model (for example a small `qwen2.5-coder`) usually does better. |
+| `.githooks/prepare-commit-msg` | Drafts a commit message from the staged diff (`tools/draft_commit_msg.py`) | Plain `git commit` only. Off: `WILDJACKS_AI_COMMIT=0`. Model: `WILDJACKS_AI_MODEL`. Never blocks. |
+| `.githooks/pre-commit` | Fails the commit when docs are stale (`tools/check_docs.py`) | No model. Bypass a false alarm with `--no-verify`. |
+
+Never use the local model for rules logic, rule interpretations or architecture decisions.
 
 ## Commands
 
 ```powershell
 dotnet build WildJacks.sln
 dotnet test  WildJacks.sln
+python tools/check_docs.py          # docs match the code
+git config core.hooksPath .githooks # once per clone: enable the hooks
 
 # Run the Godot project headless (prints to stdout)
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path game --quit-after 10
