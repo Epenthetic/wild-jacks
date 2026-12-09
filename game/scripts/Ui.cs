@@ -5,37 +5,97 @@ using WildJacks.Core.Play;
 
 namespace WildJacks.Game;
 
-/// <summary>Small helpers for building the placeholder UI in code (art direction is undecided).</summary>
+/// <summary>Helpers for building the UI in code, in the look set by <see cref="Art"/> (ADR 0028).</summary>
 public static class Ui
 {
-    public static readonly Color Felt = new(0.08f, 0.3f, 0.18f);
-    public static readonly Color Panel = new(0.1f, 0.12f, 0.14f, 0.92f);
-    public static readonly Color Highlight = new(0.95f, 0.8f, 0.2f);
-    public static readonly Color CardFace = new(0.97f, 0.96f, 0.92f);
-    public static readonly Color CardBack = new(0.2f, 0.25f, 0.55f);
-    public static readonly Color Red = new(0.8f, 0.1f, 0.1f);
-    public static readonly Color Black = new(0.08f, 0.08f, 0.1f);
+    public static readonly Color Panel = new(Art.Walnut, 0.94f);
+    public static readonly Color Highlight = Art.Brass;
+    public static readonly Color Warning = new("f0a080");
 
-    public static StyleBoxFlat Box(Color background, Color? border = null, int radius = 8, int margin = 8)
+    public static StyleBoxFlat Box(Color background, Color? border = null, int radius = 12, int margin = 10, int borderWidth = 3)
     {
-        var box = new StyleBoxFlat { BgColor = background };
+        var box = new StyleBoxFlat { BgColor = background, AntiAliasing = true };
         box.SetCornerRadiusAll(radius);
         box.SetContentMarginAll(margin);
         if (border is { } color)
         {
             box.BorderColor = color;
-            box.SetBorderWidthAll(3);
+            box.SetBorderWidthAll(borderWidth);
         }
 
         return box;
     }
 
+    /// <summary>A walnut panel with a faint rope-colored edge, or a brass one when <paramref name="border"/> is given.</summary>
     public static PanelContainer PanelOf(Control content, Color background, Color? border = null)
     {
         var panel = new PanelContainer();
-        panel.AddThemeStyleboxOverride("panel", Box(background, border));
+        var box = border is null ? Box(background, new Color(Art.Rope, 0.4f), borderWidth: 2) : Box(background, border);
+        box.ShadowColor = new Color(0, 0, 0, 0.35f);
+        box.ShadowSize = 6;
+        panel.AddThemeStyleboxOverride("panel", box);
         panel.AddChild(content);
         return panel;
+    }
+
+    /// <summary>The felt playing area, edged with rope.</summary>
+    public static PanelContainer FeltOf(Control content)
+    {
+        var panel = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var box = Box(Art.Felt, Art.Rope, radius: 36, margin: 18, borderWidth: 6);
+        box.ShadowColor = new Color(0, 0, 0, 0.5f);
+        box.ShadowSize = 14;
+        panel.AddThemeStyleboxOverride("panel", box);
+        panel.AddChild(content);
+        return panel;
+    }
+
+    /// <summary>The theme every screen inherits: leather buttons, cream text, walnut popups.</summary>
+    public static Theme CreateTheme()
+    {
+        var theme = new Theme { DefaultFontSize = 16 };
+        theme.SetColor("font_color", "Label", Art.Cream);
+        theme.SetColor("default_color", "RichTextLabel", Art.Cream);
+
+        foreach (var type in new[] { "Button", "OptionButton", "MenuButton" })
+        {
+            theme.SetStylebox("normal", type, Box(Art.Leather, Art.LeatherDark, radius: 10, margin: 8, borderWidth: 2));
+            theme.SetStylebox("hover", type, Box(Art.Leather.Lightened(0.12f), Art.Rope, radius: 10, margin: 8, borderWidth: 2));
+            theme.SetStylebox("pressed", type, Box(Art.LeatherDark, Art.Brass, radius: 10, margin: 8, borderWidth: 2));
+            theme.SetStylebox("disabled", type, Box(new Color(Art.Leather, 0.35f), new Color(Art.LeatherDark, 0.35f), radius: 10, margin: 8, borderWidth: 2));
+            theme.SetStylebox("focus", type, new StyleBoxEmpty());
+            theme.SetColor("font_color", type, Art.Cream);
+            theme.SetColor("font_hover_color", type, Art.Paper);
+            theme.SetColor("font_pressed_color", type, Art.Brass);
+            theme.SetColor("font_focus_color", type, Art.Cream);
+            theme.SetColor("font_disabled_color", type, new Color(Art.Cream, 0.4f));
+        }
+
+        foreach (var state in new[] { "normal", "hover", "pressed", "disabled", "focus", "hover_pressed" })
+        {
+            theme.SetStylebox(state, "CheckBox", new StyleBoxEmpty());
+        }
+
+        theme.SetColor("font_color", "CheckBox", Art.Cream);
+        theme.SetColor("font_hover_color", "CheckBox", Art.Paper);
+        theme.SetColor("font_pressed_color", "CheckBox", Art.Brass);
+        theme.SetColor("font_hover_pressed_color", "CheckBox", Art.Brass);
+
+        theme.SetStylebox("panel", "PopupMenu", Box(Art.Walnut, Art.Rope, radius: 8, margin: 6, borderWidth: 2));
+        theme.SetStylebox("hover", "PopupMenu", Box(Art.Leather, radius: 6, margin: 4));
+        theme.SetColor("font_color", "PopupMenu", Art.Cream);
+        theme.SetColor("font_hover_color", "PopupMenu", Art.Paper);
+        theme.SetStylebox("panel", "TooltipPanel", Box(Art.Walnut, Art.Rope, radius: 6, margin: 6, borderWidth: 1));
+        theme.SetColor("font_color", "TooltipLabel", Art.Cream);
+        return theme;
+    }
+
+    /// <summary>A heading in the slab serif.</summary>
+    public static Label Title(string text, int size, Color? color = null)
+    {
+        var label = Label(text, size, color ?? Art.Brass);
+        label.AddThemeFontOverride("font", Art.Slab);
+        return label;
     }
 
     public static Label Label(string text, int size = 16, Color? color = null)
@@ -62,30 +122,32 @@ public static class Ui
     public static Button CardButton(Card? card, string? badge = null, bool selected = false, int size = 26) =>
         StyleCard(new Button(), card, badge, selected, size);
 
-    /// <summary>Styles an existing button (such as a <see cref="HandCard"/>) as a card face, or a card back when <paramref name="card"/> is null.</summary>
-    public static T StyleCard<T>(T button, Card? card, string? badge = null, bool selected = false, int size = 26)
+    /// <summary>
+    /// Turns a button (such as a <see cref="HandCard"/>) into a drawn card: a face, or the back when <paramref name="card"/> is null.
+    /// The button keeps handling clicks; a <see cref="CardArt"/> child does the drawing and lifts on hover.
+    /// </summary>
+    public static T StyleCard<T>(T button, Card? card, string? badge = null, bool selected = false, int size = 26, string? caption = null)
         where T : Button
     {
-        var text = card is { } c ? CardText.Short(c) : "?";
-        button.Text = badge is null ? text : $"{text}\n{badge}";
-        button.CustomMinimumSize = new Vector2(card is { IsJoker: true } ? 92 : 68, 96);
+        button.Text = "";
+        button.TooltipText = button.TooltipText.Length > 0 ? button.TooltipText : card is { } c0 ? CardText.Short(c0) : "";
+        button.CustomMinimumSize = new Vector2(size * 2.8f, size * 3.9f);
         button.FocusMode = Control.FocusModeEnum.None;
-        button.AddThemeFontSizeOverride("font_size", card is { IsJoker: true } ? size - 6 : size);
-        var ink = card is { } face && CardText.IsRed(face) ? Red : card is null ? Colors.White : Black;
-        foreach (var state in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color" })
+        foreach (var state in new[] { "normal", "hover", "pressed", "disabled", "focus", "hover_pressed" })
         {
-            button.AddThemeColorOverride(state, ink);
+            button.AddThemeStyleboxOverride(state, new StyleBoxEmpty());
         }
 
-        var background = card is null ? CardBack : CardFace;
-        var border = selected ? Highlight : (Color?)null;
-        foreach (var state in new[] { "normal", "hover", "pressed", "focus", "disabled" })
-        {
-            button.AddThemeStyleboxOverride(state, Box(state == "hover" ? background.Lightened(0.1f) : background, border, radius: 6, margin: 4));
-        }
-
+        var art = new CardArt { Card = card, Badge = badge, Selected = selected, Caption = caption };
+        art.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        button.AddChild(art);
+        button.MouseEntered += () => art.Hovered = !button.Disabled;
+        button.MouseExited += () => art.Hovered = false;
         return button;
     }
+
+    /// <summary>The <see cref="CardArt"/> inside a button made by <see cref="StyleCard{T}"/>.</summary>
+    public static CardArt? ArtOf(Button button) => button.GetChildCount() > 0 ? button.GetChild(0) as CardArt : null;
 
     public static void Clear(Node node)
     {

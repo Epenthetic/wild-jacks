@@ -21,10 +21,10 @@ public partial class TableScreen : Control
     private IReadOnlyList<Card>? _awaitingSuitFor;
 
     private readonly HBoxContainer _seats = new();
-    private readonly Label _topCard = Ui.Label("", 40);
+    private readonly CardArt _pileCard = new() { CustomMinimumSize = new Vector2(124, 172), SizeFlagsVertical = SizeFlags.ShrinkCenter };
     private readonly Label _tableInfo = Ui.Label("", 16);
     private readonly Label _turnInfo = Ui.Label("", 20, Ui.Highlight);
-    private readonly Label _status = Ui.Label("", 16, new Color(1f, 0.6f, 0.5f));
+    private readonly Label _status = Ui.Label("", 16, Ui.Warning);
     private readonly HBoxContainer _hand = new();
     private readonly HBoxContainer _suitRow = new() { Visible = false };
     private readonly VBoxContainer _plays = new();
@@ -54,10 +54,6 @@ public partial class TableScreen : Control
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var background = new ColorRect { Color = Ui.Felt };
-        background.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(background);
-
         var margin = new MarginContainer();
         margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         foreach (var side in new[] { "left", "right", "top", "bottom" })
@@ -70,7 +66,7 @@ public partial class TableScreen : Control
         columns.AddThemeConstantOverride("separation", 16);
         margin.AddChild(columns);
 
-        columns.AddChild(BuildMain());
+        columns.AddChild(Ui.FeltOf(BuildMain()));
         columns.AddChild(BuildSide());
 
         _overlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -149,16 +145,11 @@ public partial class TableScreen : Control
 
         var center = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, SizeFlagsVertical = SizeFlags.ExpandFill };
         center.AddThemeConstantOverride("separation", 24);
-        _draw = Ui.Button("Draw", () => Send(new DrawCard(_table.HumanSeat)), 20);
-        _draw.CustomMinimumSize = new Vector2(110, 150);
+        _draw = Ui.StyleCard(new Button { TooltipText = "Draw a card" }, null, size: 40, caption: "Draw");
+        _draw.Pressed += () => Send(new DrawCard(_table.HumanSeat));
         _draw.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         center.AddChild(_draw);
-        _topCard.CustomMinimumSize = new Vector2(130, 150);
-        _topCard.HorizontalAlignment = HorizontalAlignment.Center;
-        _topCard.VerticalAlignment = VerticalAlignment.Center;
-        var pile = Ui.PanelOf(_topCard, Ui.CardFace);
-        pile.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        center.AddChild(pile);
+        center.AddChild(_pileCard);
         var info = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         info.AddChild(_tableInfo);
         info.AddChild(_turnInfo);
@@ -246,7 +237,8 @@ public partial class TableScreen : Control
         {
             var box = new VBoxContainer { CustomMinimumSize = new Vector2(170, 0) };
             var title = seat.Name + (seat.IsDealer ? "  (dealer)" : "");
-            box.AddChild(Ui.Label(title, 18, seat.IsCurrent ? Ui.Highlight : Colors.White));
+            var heading = Ui.Title(title, 19, seat.IsCurrent ? Ui.Highlight : Art.Cream);
+            box.AddChild(heading);
             box.AddChild(Ui.Label($"Life: {seat.LifePoints}", 15));
             if (!seat.InGame)
             {
@@ -267,21 +259,38 @@ public partial class TableScreen : Control
                 box.AddChild(Ui.Label("(inspecting a play)", 14, Ui.Highlight));
             }
 
-            _seats.AddChild(Ui.PanelOf(box, Ui.Panel, seat.IsCurrent ? Ui.Highlight : null));
+            if (seat.InGame && seat.Status is null or PlayerStatus.Active && !seat.IsViewer)
+            {
+                box.AddChild(MiniHand(seat.SpreadCards + (seat.HasStack ? 1 : 0)));
+            }
+
+            _seats.AddChild(Ui.PanelOf(box, new Color(Art.LeatherDark, 0.95f), seat.IsCurrent ? Ui.Highlight : null));
         }
+    }
+
+    /// <summary>A small fan of card backs showing how many cards an opponent holds.</summary>
+    private static Control MiniHand(int count)
+    {
+        var fan = new HBoxContainer();
+        fan.AddThemeConstantOverride("separation", -8);
+        for (var i = 0; i < Math.Min(count, 12); i++)
+        {
+            fan.AddChild(new CardArt { CustomMinimumSize = new Vector2(18, 26) });
+        }
+
+        return fan;
     }
 
     private void RefreshPile(TableView view)
     {
-        _topCard.Text = CardText.Short(view.TopCard);
-        _topCard.AddThemeColorOverride("font_color", CardText.IsRed(view.TopCard) ? Ui.Red : Ui.Black);
+        _pileCard.Card = view.TopCard;
         var suit = view.ChosenSuit is { } chosen ? $"Suit called: {CardText.SuitSymbol(chosen)}\n" : view.TopCard.IsWild ? "Any suit may be played\n" : "";
         var direction = view.Direction == Direction.Clockwise ? "clockwise ↻" : "counterclockwise ↺";
         var attack = view.PendingAttack is { Count: > 0 } pending
             ? $"\nAttack: {string.Join(", ", pending.Select(a => a.Kind == AttackKind.Draw ? $"draw {a.DrawCount}" : "skip"))}"
             : "";
         _tableInfo.Text = $"{suit}Play goes {direction}\nDraw pile: {view.DrawPileCount}{attack}";
-        _draw.Text = $"Draw\n({view.DrawPileCount})";
+        Ui.ArtOf(_draw)!.Caption = $"Draw ({view.DrawPileCount})";
     }
 
     private void RefreshHand(TableView view)
@@ -293,7 +302,7 @@ public partial class TableScreen : Control
             var button = Ui.StyleCard(
                 new HandCard { Card = slot.Card, FaceVisible = slot.Visible, Moved = MoveCard, TooltipText = "Click to select, drag to move" },
                 slot.Visible ? slot.Card : null,
-                order >= 0 ? $"#{order + 1}" : null,
+                order >= 0 ? $"{order + 1}" : null,
                 selected: order >= 0);
             var card = slot.Card;
             button.Pressed += () => ToggleSelected(card);
@@ -336,6 +345,7 @@ public partial class TableScreen : Control
         var myTurn = playing && view.IsMyTurn;
         _play.Disabled = !myTurn || _selected.Count == 0;
         _draw.Disabled = !myTurn || view.Phase != TurnPhase.AwaitingPlay || view.HasDrawnThisTurn;
+        _draw.Modulate = _draw.Disabled ? new Color(1, 1, 1, 0.55f) : Colors.White;
         _endTurn.Disabled = !myTurn || view.Phase != TurnPhase.AwaitingPlay || !view.HasDrawnThisTurn;
         _accept.Disabled = !myTurn || view.Phase != TurnPhase.AwaitingAnswer;
         _suitRow.Visible = _awaitingSuitFor is not null;

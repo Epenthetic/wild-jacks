@@ -33,6 +33,7 @@ Use the template below. Keep records short and free of rule text (see 0003).
 | 0025 | [The tactical agent weighs Lock risk and is tuned by measurement](0025-tactical-agent-tuned-by-measurement.md) | Accepted |
 | 0026 | [CI runs on GitHub Actions; environments and Terraform wait for the author](0026-ci-on-github-actions.md) | Accepted, extended by 0027 |
 | 0027 | [Releases go to GitHub Releases; Terraform manages repo settings](0027-releases-and-repo-settings-as-code.md) | Accepted |
+| 0028 | [Clean, modern, Southern art, drawn in code](0028-southern-modern-art-drawn-in-code.md) | Accepted |
 
 ## Template
 

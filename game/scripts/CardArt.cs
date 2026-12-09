@@ -1,0 +1,196 @@
+using Godot;
+using WildJacks.Core.Cards;
+using WildJacks.Core.Play;
+
+namespace WildJacks.Game;
+
+/// <summary>
+/// Draws one card at any size: a face, or the back when <see cref="Card"/> is null.
+/// Ignores the mouse, so it can sit inside a button (see <see cref="Ui.StyleCard{T}"/>).
+/// </summary>
+public partial class CardArt : Control
+{
+    private Card? _card;
+    private string? _badge;
+    private string? _caption;
+    private bool _selected;
+    private bool _hovered;
+
+    public CardArt()
+    {
+        MouseFilter = MouseFilterEnum.Ignore;
+    }
+
+    public Card? Card
+    {
+        get => _card;
+        set { _card = value; QueueRedraw(); }
+    }
+
+    /// <summary>Small brass tag in the top-right corner, such as the play order "1".</summary>
+    public string? Badge
+    {
+        get => _badge;
+        set { _badge = value; QueueRedraw(); }
+    }
+
+    /// <summary>Text across a card back, such as "Draw 41".</summary>
+    public string? Caption
+    {
+        get => _caption;
+        set { _caption = value; QueueRedraw(); }
+    }
+
+    public bool Selected
+    {
+        get => _selected;
+        set { _selected = value; QueueRedraw(); }
+    }
+
+    public bool Hovered
+    {
+        get => _hovered;
+        set { _hovered = value; QueueRedraw(); }
+    }
+
+    public override void _Draw()
+    {
+        var lift = Selected ? -Size.Y * 0.08f : Hovered ? -Size.Y * 0.03f : 0;
+        var body = new Rect2(new Vector2(0, lift), Size);
+        var radius = Size.X * 0.1f;
+
+        // Soft drop shadow.
+        DrawColoredPolygon(Art.RoundedRect(new Rect2(body.Position + new Vector2(2, 4), body.Size), radius), new Color(0, 0, 0, 0.35f));
+
+        if (Card is { } card)
+        {
+            DrawFace(card, body, radius);
+        }
+        else
+        {
+            DrawBack(body, radius);
+        }
+
+        if (Selected)
+        {
+            DrawPolyline(Close(Art.RoundedRect(body.Grow(1.5f), radius + 1.5f)), Art.Brass, 3, true);
+        }
+
+        if (Badge is { } badge)
+        {
+            var r = Mathf.Max(9, Size.X * 0.15f);
+            var c = body.Position + new Vector2(body.Size.X - r * 0.6f, r * 0.6f);
+            DrawCircle(c, r, Art.Brass);
+            DrawCircle(c, r, Art.LeatherDark, false, 1.5f, true);
+            DrawCentered(Art.Body, badge, c, (int)(r * 1.2f), Art.Ink);
+        }
+    }
+
+    private void DrawFace(Card card, Rect2 body, float radius)
+    {
+        DrawColoredPolygon(Art.RoundedRect(body, radius), Art.Paper);
+        DrawPolyline(Close(Art.RoundedRect(body, radius)), new Color(Art.Ink, 0.25f), 1, true);
+
+        var w = body.Size.X;
+        var h = body.Size.Y;
+        var ink = Art.SuitColor(card.Suit);
+        var indexSize = (int)(h * 0.2f);
+
+        if (card.IsJoker)
+        {
+            var art = new Rect2(body.Position + new Vector2(w * 0.08f, h * 0.2f), new Vector2(w * 0.84f, h * 0.6f));
+            Art.DrawJoker(this, art, card.Joker);
+            DrawCentered(Art.Slab, "JOKER", body.Position + new Vector2(w / 2, h * 0.1f), (int)(h * 0.12f), Art.BarnRed);
+            DrawCentered(Art.Slab, "JOKER", body.Position + new Vector2(w / 2, h * 0.9f), (int)(h * 0.12f), Art.BarnRed);
+            return;
+        }
+
+        var suit = card.Suit!.Value;
+        var rank = RankText(card.Rank);
+
+        // Corner indices: rank with a small suit beside it, top-left and (upside down) bottom-right.
+        DrawIndex(rank, suit, body.Position + new Vector2(w * 0.08f, h * 0.04f), indexSize, ink);
+        DrawSetTransform(body.Position + body.Size, Mathf.Pi, Vector2.One);
+        DrawIndex(rank, suit, new Vector2(w * 0.08f, h * 0.04f), indexSize, ink);
+        DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+
+        var center = new Rect2(body.Position + new Vector2(w * 0.1f, h * 0.24f), new Vector2(w * 0.8f, h * 0.52f));
+        switch (card.Rank)
+        {
+            case Rank.Jack:
+                Art.DrawWildJack(this, center, ink == Art.Ink ? Art.Felt : Art.BarnRed);
+                break;
+            case Rank.Queen or Rank.King:
+                DrawColoredPolygon(Art.RoundedRect(center, w * 0.08f), new Color(ink, 0.08f));
+                DrawCentered(Art.Slab, rank, center.GetCenter() + new Vector2(0, -h * 0.04f), (int)(h * 0.34f), ink);
+                Art.DrawSuit(this, suit, center.GetCenter() + new Vector2(0, h * 0.17f), h * 0.12f);
+                break;
+            default:
+                Art.DrawSuit(this, suit, center.GetCenter(), Mathf.Min(center.Size.X, center.Size.Y) * (card.Rank == Rank.Ace ? 0.95f : 0.7f));
+                break;
+        }
+    }
+
+    private void DrawBack(Rect2 body, float radius)
+    {
+        DrawColoredPolygon(Art.RoundedRect(body, radius), Art.Denim);
+        if (Size.X < 40)
+        {
+            DrawPolyline(Close(Art.RoundedRect(body.Grow(-1), radius)), Art.Rope, 1, true); // too small for detail
+            return;
+        }
+
+        var inner = body.Grow(-Size.X * 0.08f);
+        DrawColoredPolygon(Art.RoundedRect(inner, radius * 0.7f), Art.DenimLight);
+        Art.DrawStitches(this, inner.Grow(-Size.X * 0.04f), radius * 0.5f, Art.Rope, Mathf.Max(1, Size.X * 0.02f), Mathf.Max(3, Size.X * 0.05f));
+
+        // A horseshoe, points up for luck.
+        var c = body.GetCenter();
+        var r = Size.X * 0.22f;
+        DrawArc(c, r, Mathf.Pi * 0.15f + Mathf.Pi, Mathf.Pi * 0.85f + Mathf.Pi - Mathf.Tau, 24, Art.Rope, r * 0.38f, true);
+        for (var i = 0; i < 6; i++)
+        {
+            var angle = Mathf.Pi * (0.2f + (0.6f * i / 5f)); // nail holes along the shoe
+            DrawCircle(c + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * r, r * 0.06f, Art.Denim);
+        }
+        if (Caption is { } caption)
+        {
+            var band = new Rect2(body.Position + new Vector2(0, body.Size.Y * 0.72f), new Vector2(body.Size.X, body.Size.Y * 0.16f));
+            DrawRect(band, new Color(Art.Walnut, 0.75f));
+            DrawCentered(Art.Body, caption, band.GetCenter(), (int)(band.Size.Y * 0.62f), Art.Cream);
+        }
+    }
+
+    private void DrawIndex(string rank, Suit suit, Vector2 topLeft, int size, Color ink)
+    {
+        var font = Art.Slab;
+        var ascent = font.GetAscent(size);
+        DrawString(font, topLeft + new Vector2(0, ascent), rank, HorizontalAlignment.Left, -1, size, ink);
+        var width = font.GetStringSize(rank, HorizontalAlignment.Left, -1, size).X;
+        Art.DrawSuit(this, suit, topLeft + new Vector2(width + size * 0.4f, ascent * 0.6f), size * 0.55f);
+    }
+
+    private void DrawCentered(Font font, string text, Vector2 center, int size, Color color)
+    {
+        var extent = font.GetStringSize(text, HorizontalAlignment.Left, -1, size);
+        var baseline = center.Y + (font.GetAscent(size) - font.GetDescent(size)) / 2;
+        DrawString(font, new Vector2(center.X - extent.X / 2, baseline), text, HorizontalAlignment.Left, -1, size, color);
+    }
+
+    private static Vector2[] Close(Vector2[] points)
+    {
+        var closed = new Vector2[points.Length + 1];
+        points.CopyTo(closed, 0);
+        closed[^1] = points[0];
+        return closed;
+    }
+
+    private static string RankText(Rank rank) => rank switch
+    {
+        Rank.Ace => "A",
+        Rank.Jack => "J",
+        Rank.Queen => "Q",
+        Rank.King => "K",
+        _ => ((int)rank).ToString(),
+    };
+}

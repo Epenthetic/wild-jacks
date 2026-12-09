@@ -21,7 +21,7 @@ public partial class SetupScreen : CenterContainer
         var column = new VBoxContainer { CustomMinimumSize = new Vector2(380, 0) };
         column.AddThemeConstantOverride("separation", 14);
 
-        column.AddChild(Ui.Label("Wild Jacks", 48, Ui.Highlight));
+        column.AddChild(Ui.Title("Wild Jacks", 56));
         column.AddChild(Ui.Label("You against computer opponents", 18));
 
         foreach (var n in new[] { 2, 3, 4 })
@@ -50,7 +50,12 @@ public partial class SetupScreen : CenterContainer
 
         column.AddChild(_sneak);
         column.AddChild(Ui.Button("Start game", Start, 22));
-        AddChild(Ui.PanelOf(column, Ui.Panel));
+        var jack = new CardArt { Card = WildJacks.Core.Cards.Card.Of(WildJacks.Core.Cards.Rank.Jack, WildJacks.Core.Cards.Suit.Hearts), CustomMinimumSize = new Vector2(220, 308), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 36);
+        row.AddChild(jack);
+        row.AddChild(Ui.PanelOf(column, Ui.Panel));
+        AddChild(row);
     }
 
     private void Start()

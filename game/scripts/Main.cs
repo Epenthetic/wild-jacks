@@ -12,6 +12,8 @@ namespace WildJacks.Game;
 /// Run with <c>-- --smoke</c> for a headless smoke test: a bot plays the human seat through the real UI, then the game quits.
 /// Run (windowed) with <c>-- --screenshot=path.png</c> to save a picture of the table after a few seconds;
 /// add <c>--shot-when-out --smoke-seed=N</c> to capture the screen just after the human seat is eliminated.
+/// Run (windowed) with <c>-- --setup-shot=path.png</c> to save a picture of the setup screen.
+/// Run (windowed) with <c>-- --card-sheet=path.png</c> to save every card design at hand and pile size, for art review.
 /// Run with <c>-- --drag-check</c> to check drag-to-reorder with simulated mouse input (see <see cref="DragCheck"/>).
 /// </summary>
 public partial class Main : Control
@@ -28,6 +30,8 @@ public partial class Main : Control
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        Theme = Ui.CreateTheme();
+        AddChild(new WoodBackdrop()); // behind every screen
         var args = OS.GetCmdlineUserArgs();
         _smoke = args.Contains("--smoke") || args.Any(a => a.StartsWith("--screenshot="));
         _screenshotPath = args.FirstOrDefault(a => a.StartsWith("--screenshot="))?["--screenshot=".Length..];
@@ -39,6 +43,32 @@ public partial class Main : Control
             var seed = seedArg is null ? 7 : int.Parse(seedArg["--smoke-seed=".Length..]);
             _smokeDriver = new SimpleAgent(new System.Random(seed));
             StartGame(GameOptions.Quick with { SneakCardsAllowed = true }, _shotWhenOut ? 4 : 3, timeScale: _screenshotPath is null || _shotWhenOut ? 20 : 1, seed: seed);
+            return;
+        }
+
+        if (args.FirstOrDefault(a => a.StartsWith("--setup-shot=")) is { } setupShot)
+        {
+            ShowSetup();
+            var timer = GetTree().CreateTimer(1.5);
+            timer.Timeout += () =>
+            {
+                GetViewport().GetTexture().GetImage().SavePng(setupShot["--setup-shot=".Length..]);
+                GD.Print("Screenshot saved.");
+                GetTree().Quit();
+            };
+            return;
+        }
+
+        if (args.FirstOrDefault(a => a.StartsWith("--card-sheet=")) is { } sheet)
+        {
+            AddChild(CardSheet());
+            var timer = GetTree().CreateTimer(1.0);
+            timer.Timeout += () =>
+            {
+                GetViewport().GetTexture().GetImage().SavePng(sheet["--card-sheet=".Length..]);
+                GD.Print("Screenshot saved.");
+                GetTree().Quit();
+            };
             return;
         }
 
@@ -87,6 +117,45 @@ public partial class Main : Control
         }
 
         DriveSmoke(screen);
+    }
+
+    /// <summary>Every kind of card design, at hand size and at pile size.</summary>
+    private static Control CardSheet()
+    {
+        var cards = new WildJacks.Core.Cards.Card?[]
+        {
+            WildJacks.Core.Cards.Card.Of(WildJacks.Core.Cards.Rank.Jack, WildJacks.Core.Cards.Suit.Hearts),
+            WildJacks.Core.Cards.Card.Of(WildJacks.Core.Cards.Rank.Jack, WildJacks.Core.Cards.Suit.Spades),
+            WildJacks.Core.Cards.Card.Of(WildJacks.Core.Cards.Rank.Queen, WildJacks.Core.Cards.Suit.Diamonds),
+            WildJacks.Core.Cards.Card.Of(WildJacks.Core.Cards.Rank.King, WildJacks.Core.Cards.Suit.Clubs),
+            WildJacks.Core.Cards.Card.Of(WildJacks.Core.Cards.Rank.Ace, WildJacks.Core.Cards.Suit.Spades),
+            WildJacks.Core.Cards.Card.Of(WildJacks.Core.Cards.Rank.Ten, WildJacks.Core.Cards.Suit.Hearts),
+            WildJacks.Core.Cards.Card.Of(WildJacks.Core.Cards.Rank.Seven, WildJacks.Core.Cards.Suit.Clubs),
+            WildJacks.Core.Cards.Card.JokerCard(WildJacks.Core.Cards.JokerKind.Adult),
+            WildJacks.Core.Cards.Card.JokerCard(WildJacks.Core.Cards.JokerKind.Baby),
+            null,
+        };
+        var column = new VBoxContainer();
+        column.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        column.AddThemeConstantOverride("separation", 30);
+        foreach (var size in new[] { new Vector2(73, 101), new Vector2(124, 172) })
+        {
+            var row = new HBoxContainer();
+            row.AddThemeConstantOverride("separation", 14);
+            foreach (var card in cards)
+            {
+                row.AddChild(new CardArt { Card = card, CustomMinimumSize = size, Selected = card is { Rank: WildJacks.Core.Cards.Rank.Ace }, Badge = card is { Rank: WildJacks.Core.Cards.Rank.Ace } ? "1" : null });
+            }
+
+            column.AddChild(row);
+        }
+
+        var margin = new MarginContainer();
+        margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        margin.AddThemeConstantOverride("margin_left", 24);
+        margin.AddThemeConstantOverride("margin_top", 40);
+        margin.AddChild(column);
+        return margin;
     }
 
     private void ShowSetup()

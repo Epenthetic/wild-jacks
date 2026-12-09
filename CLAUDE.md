@@ -64,9 +64,9 @@ Godot paths and headless run: see [docs/tech-stack.md](docs/tech-stack.md). Godo
 4. ~~Core: dealing, turns, power cards, answers, stacking, limits, scoring, elimination, next dealer~~
 5. ~~Announcements, callouts, Lock claims, cooldown, hand order and displays (with limits and Overflow), play review, reaction delay, sneak cards, inspecting and challenges (option); `IAgent` + `SimpleAgent`~~
 6. ~~Docs structure: architecture, tech stack, game loop, decision records, skills~~
-7. Godot UI for local play: first playable table done (`LocalTable`, `TableView`, code-built placeholder UI, smoke test, `TacticalAgent` opponents, 3-10 s pause setting, watching after elimination, measured agent tuning, drag-to-reorder; 159 tests); still to do: art, animation
+7. Godot UI for local play: first playable table done (`LocalTable`, `TableView`, code-built UI in a clean modern Southern style with the Wild Jack (ADR 0028), smoke test, `TacticalAgent` opponents, 3-10 s pause setting, watching after elimination, measured agent tuning, drag-to-reorder; 159 tests); still to do: animation, Joker design
 8. Settings menus (game length, custom options, assisted mode)
 9. ~~Git repo~~ (private GitHub repo `Epenthetic/wild-jacks`, branch `main`); CI on GitHub Actions (build, tests, smoke test, Windows/Linux exports), tag-based stage/publish releases, Terraform for repo settings; still to do: branch protection (needs GitHub Pro or a public repo)
 10. Online multiplayer (to be scoped)
 
-Undecided: target platforms (Windows/macOS/Linux/mobile), whether online play is in v1, art direction, ideas under consideration in `RULES.md`.
+Undecided: target platforms (Windows/macOS/Linux/mobile), whether online play is in v1, ideas under consideration in `RULES.md`.

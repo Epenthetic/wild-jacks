@@ -79,12 +79,15 @@ wild-jacks/
     ├── project.godot
     ├── scenes/Main.tscn         # entry scene (script only; UI is built in code)
     └── scripts/
-        ├── Main.cs              # switches screens; --smoke, --screenshot and --drag-check modes
+        ├── Main.cs              # switches screens; theme and backdrop; --smoke, --screenshot, --setup-shot, --card-sheet, --drag-check
+        ├── Art.cs               # palette, fonts, vector suits, the Wild Jack portrait (ADR 0028)
+        ├── CardArt.cs           # draws one card (face or back) at any size
+        ├── WoodBackdrop.cs      # walnut planks behind every screen
         ├── DragCheck.cs         # --drag-check: simulated mouse drag to test hand reordering (needs a window)
         ├── HandCard.cs          # a hand card: click to select, drag onto another card to reorder
         ├── SetupScreen.cs       # players, game length, sneak option
         ├── TableScreen.cs       # the table: seats, pile, hand, actions, last plays, log
-        └── Ui.cs                # placeholder styling helpers
+        └── Ui.cs                # theme, panels, felt, card buttons
 ```
 
 ## Key flows
@@ -112,7 +115,7 @@ Details of phases, actions and events: [game-loop-state.md](game-loop-state.md).
 
 ## Not built yet
 
-- Final art and animation (the table uses placeholder styling).
+- Animation; painted art to replace the vector placeholders where wanted (ADR 0028).
 - Settings menus, assisted mode UI.
 - Branch protection is ready in Terraform but needs GitHub Pro or a public repo (see [tech-stack.md](tech-stack.md)).
 - Online multiplayer (needs a per-player event filter and an authoritative host).

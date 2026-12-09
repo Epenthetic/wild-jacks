@@ -85,7 +85,7 @@ public partial class DragCheck(LocalTable table) : Node
             return;
         }
 
-        if (Cards().Any(c => c.Text.Contains('#')))
+        if (Cards().Any(c => Ui.ArtOf(c)?.Selected == true))
         {
             Fail("the dragged card was also selected");
             return;
