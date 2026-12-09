@@ -168,4 +168,18 @@ public class HoardingTests
         var draw = r.Ok(new DrawCard(0));
         Assert.DoesNotContain(draw.Events, e => e is HoardingWarningIssued);
     }
+
+    [Fact]
+    public void A_forfeited_hand_goes_under_the_pile_and_joins_the_next_reshuffle()
+    {
+        var r = Layout("5H", "2C", "3C 4C", "KD QD", "6S 9S");
+        r.Ok(new Announce(2, Announcement.Lock)); // a false call: player 2 forfeits
+        Assert.Equal(0, r.HandSize(2));
+
+        r.DrawAndPass(0); // takes the last card of the draw pile
+        var drew = r.Ok(new DrawCard(1));
+
+        Assert.Contains(drew.Events, e => e is DiscardReshuffled { CardCount: 2 });
+        Assert.Contains(drew.Events, e => e is CardDrawn { Player: 1, Card: var c } && (c == C("6S") || c == C("9S")));
+    }
 }

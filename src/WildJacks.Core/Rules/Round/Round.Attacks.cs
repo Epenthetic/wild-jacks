@@ -92,20 +92,20 @@ public sealed partial class Round
 
         if (Result is null)
         {
-            BeginAttack(new List<AttackEffect> { next });
+            BeginAttack(seat.Id, new List<AttackEffect> { next });
         }
 
         return null;
     }
 
-    /// <summary>One effect per 7, 8 or Joker in the play, hitting successive opponents in order.</summary>
+    /// <summary>One effect per power card in the play, for successive players in turn order (ADR 0029).</summary>
     private List<AttackEffect> BuildEffects(int attacker, IReadOnlyList<Card> cards)
     {
         var effects = new List<AttackEffect>();
         var cursor = attacker;
         foreach (var card in cards)
         {
-            var target = NextOpponent(cursor, attacker);
+            var target = NextActive(cursor);
             var effect = EffectOf(card, target);
             if (effect is not null)
             {
@@ -125,10 +125,15 @@ public sealed partial class Round
         _ => null,
     };
 
+    /// <summary>Effects of a play that empties the attacker's hand. Engine choice awaiting the author (RULES.md open questions; ADR 0029).</summary>
+    private static List<AttackEffect> EffectsOnGoingOut(int attacker, IEnumerable<AttackEffect> effects) =>
+        effects.Where(e => e.Target != attacker).ToList();
+
     /// <summary>Answerable attacks wait for the last target to answer or accept; the others resolve at once (RULES.md).</summary>
-    private void BeginAttack(List<AttackEffect> effects)
+    private void BeginAttack(int attacker, List<AttackEffect> effects)
     {
-        if (effects[^1].Kind == AttackKind.Skip)
+        var selfHit = effects[^1].Target == attacker && !_options.AttackerCanAnswerOwnAttack;
+        if (effects[^1].Kind == AttackKind.Skip || selfHit)
         {
             ApplyEffects(effects);
             StartTurn(NextActive(effects[^1].Target));

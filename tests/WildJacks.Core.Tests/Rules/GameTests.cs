@@ -35,9 +35,19 @@ public class GameTests
     }
 
     [Fact]
-    public void Five_players_need_custom_limits()
+    public void Five_or_more_players_wait_for_hoarding_limits()
     {
-        Assert.ThrowsAny<ArgumentException>(() => new Game(GameOptions.Standard, 5, new Random(0)));
+        // Deal limits for 5-7 players are settled; hoarding limits are still an open question, so the game fails loudly.
+        Assert.Throws<InvalidOperationException>(() => new Game(GameOptions.Standard, 5, new Random(0)));
+    }
+
+    [Theory]
+    [InlineData(5, 8)]
+    [InlineData(6, 6)]
+    [InlineData(7, 6)]
+    public void Deal_limits_for_five_to_seven_players(int players, int largest)
+    {
+        Assert.Equal(largest, DealSizes.Allowed(GameOptions.Standard, players).Max());
     }
 
     [Fact]

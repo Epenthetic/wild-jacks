@@ -19,6 +19,7 @@ public sealed partial class Round
     private readonly Dictionary<int, Seat> _seats;
     private readonly List<Card> _drawPile; // index 0 is the next card drawn
     private readonly List<Card> _discard; // last element is the face-up card
+    private readonly List<Card> _returnedCards = new(); // forfeited cards awaiting the next reshuffle (ADR 0029)
     private readonly List<GameEvent> _log = new();
 
     private Round(
@@ -99,7 +100,7 @@ public sealed partial class Round
 
     private int ActiveCount => _seats.Values.Count(s => s.Status == PlayerStatus.Active);
 
-    private bool PileHasCards => _drawPile.Count > 0 || _discard.Count > 1;
+    private bool PileHasCards => _drawPile.Count > 0 || _discard.Count > 1 || _returnedCards.Count > 0;
 
     /// <summary>Shuffles a full deck and deals <paramref name="dealSize"/> cards to each player, one at a time, clockwise from the dealer's left.</summary>
     public static Round Deal(GameOptions options, IReadOnlyList<int> players, int dealer, int dealSize, Random rng)
@@ -214,14 +215,15 @@ public sealed partial class Round
     {
         if (_drawPile.Count == 0)
         {
-            if (_discard.Count <= 1)
+            if (_discard.Count <= 1 && _returnedCards.Count == 0)
             {
                 return false;
             }
 
             // Only the cards beneath the face-up card are reshuffled.
             var top = _discard[^1];
-            var reshuffled = Deck.Shuffled(_discard.Take(_discard.Count - 1), _rng);
+            var reshuffled = Deck.Shuffled(_discard.Take(_discard.Count - 1).Concat(_returnedCards), _rng);
+            _returnedCards.Clear();
             _discard.Clear();
             _discard.Add(top);
             _drawPile.AddRange(reshuffled);
@@ -276,12 +278,6 @@ public sealed partial class Round
     }
 
     /// <summary>Like <see cref="NextActive"/>, but stacked attacks never land on the attacker.</summary>
-    private int NextOpponent(int from, int attacker)
-    {
-        var next = NextActive(from);
-        return next == attacker ? NextActive(next) : next;
-    }
-
     private void Emit(GameEvent e) => _log.Add(e);
 
     private sealed class Seat(int id, List<Card> hand)

@@ -15,6 +15,9 @@ public sealed record GameOptions
         [2] = 16,
         [3] = 12,
         [4] = 10,
+        [5] = 8,
+        [6] = 6,
+        [7] = 6,
     };
 
     /// <summary>Chosen passes (drawing while holding a legal play) allowed in a row before a forfeit.</summary>
@@ -22,6 +25,9 @@ public sealed record GameOptions
 
     /// <summary>Extra points lost per card in hand when a player forfeits.</summary>
     public int ForfeitPenaltyPerCard { get; init; } = 1;
+
+    /// <summary>Open question in RULES.md (ADR 0029). Off by default.</summary>
+    public bool AttackerCanAnswerOwnAttack { get; init; }
 
     /// <summary>Allow mixed power-card stacks (which mixes: see RULES.md). Can be turned off in custom games.</summary>
     public bool AllowMixedPowerStacks { get; init; } = true;

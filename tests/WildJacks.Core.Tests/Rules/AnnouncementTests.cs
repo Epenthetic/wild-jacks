@@ -115,6 +115,17 @@ public class LockTests
     }
 
     [Fact]
+    public void Going_out_with_a_stack_needs_no_last_card()
+    {
+        var r = Layout("5H", NeverLegalOn5H(), "3H 3C", "KD", "QD");
+        r.Play(0, "3H 3C"); // straight from two cards to none, without announcing
+
+        Assert.Equal(TurnPhase.Cooldown, r.Phase);
+        Assert.False(r.CanCallOut(0));
+        r.Fails(new CallOut(1, 0));
+    }
+
+    [Fact]
     public void A_false_lock_call_forfeits_and_the_round_continues()
     {
         var r = Layout("5H", Pile, "QH 2D", "3D", "4D 6S");

@@ -198,7 +198,7 @@ public sealed partial class Round
         var effects = BuildEffects(seat.Id, cards);
         if (wentOut)
         {
-            ApplyEffects(effects); // going out on a power card: it still hits, and can't be answered
+            ApplyEffects(EffectsOnGoingOut(seat.Id, effects)); // going out on a power card: it still hits, and can't be answered
             GoOut(seat);
         }
         else if (effects.Count == 0)
@@ -207,7 +207,7 @@ public sealed partial class Round
         }
         else
         {
-            BeginAttack(effects);
+            BeginAttack(seat.Id, effects);
         }
     }
 

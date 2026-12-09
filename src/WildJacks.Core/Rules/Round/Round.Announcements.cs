@@ -116,7 +116,7 @@ public sealed partial class Round
         {
             if (seat.Hand.Count == 0)
             {
-                ApplyEffects(effects); // a Slam on a power card still hits before the tally
+                ApplyEffects(EffectsOnGoingOut(seat.Id, effects)); // a Slam on a power card still hits before the tally
                 EndRound(seat.Id, RoundEndReason.Slam, _options.SlamPenalty);
             }
             else

@@ -176,7 +176,7 @@ public sealed partial class Round
         foreach (var card in window.Cards)
         {
             // The face-up card stays if it's the only card left on the discard pile.
-            if ((_discard.Count > 1 && _discard.Remove(card)) || _drawPile.Remove(card))
+            if ((_discard.Count > 1 && _discard.Remove(card)) || _drawPile.Remove(card) || _returnedCards.Remove(card))
             {
                 AddToHand(seat, card);
                 taken.Add(card);
@@ -240,6 +240,7 @@ public sealed partial class Round
     private Snapshot Capture() => new(
         _drawPile.ToList(),
         _discard.ToList(),
+        _returnedCards.ToList(),
         Direction,
         CurrentPlayer,
         Phase,
@@ -259,6 +260,7 @@ public sealed partial class Round
     {
         Replace(_drawPile, s.DrawPile);
         Replace(_discard, s.Discard);
+        Replace(_returnedCards, s.ReturnedCards);
         Direction = s.Direction;
         CurrentPlayer = s.CurrentPlayer;
         Phase = s.Phase;
@@ -314,6 +316,7 @@ public sealed partial class Round
     private sealed record Snapshot(
         List<Card> DrawPile,
         List<Card> Discard,
+        List<Card> ReturnedCards,
         Direction Direction,
         int CurrentPlayer,
         TurnPhase Phase,

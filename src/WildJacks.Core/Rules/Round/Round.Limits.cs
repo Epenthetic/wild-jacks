@@ -99,6 +99,11 @@ public sealed partial class Round
         seat.Status = PlayerStatus.Forfeited;
         seat.Hoarding = null;
         seat.PointsLost = seat.Hand.Sum(c => c.Points) + (seat.Hand.Count * _options.ForfeitPenaltyPerCard);
+
+        // Forfeited cards go back into play (RULES.md; ADR 0029).
+        _returnedCards.AddRange(seat.Hand);
+        seat.Hand.Clear();
+
         if (reason == ForfeitReason.Hoarding)
         {
             _hoardingForfeits.Add(seat.Id);

@@ -149,7 +149,13 @@ public sealed class TacticalAgent(Random rng, double attentiveness = 0.3, Tactic
         var value = 0.0;
         foreach (var card in cards.Where(c => c.Rank is Rank.Seven or Rank.Eight or Rank.Joker))
         {
-            target = NextOpponent(round, target, player);
+            target = NextActive(round, target);
+            if (target == player)
+            {
+                value -= card.Rank == Rank.Eight ? t.SkipThreatWeight : t.DrawThreatWeight * 2; // the stack comes back around to us
+                continue;
+            }
+
             var count = round.HandOf(target).Count;
             var threat = count <= 2 ? 1.0 : count <= 4 ? 0.4 : 0.0;
             if (count == fewest)
@@ -266,6 +272,9 @@ public sealed class TacticalAgent(Random rng, double attentiveness = 0.3, Tactic
             ? run + round.TopRunLength
             : run;
     }
+
+    /// <summary>The next player still in the round, including the one asking: stack effects can come back around.</summary>
+    private static int NextActive(Round round, int from) => NextOpponent(round, from, attacker: -1);
 
     private static int NextOpponent(Round round, int from, int attacker)
     {

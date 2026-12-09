@@ -233,4 +233,50 @@ public class GoingOutTests
         Assert.Equal(1, r.Result!.Winner);
         Assert.Equal(5, r.HandSize(2));
     }
+
+    [Fact]
+    public void Stack_effects_come_back_around_to_the_player_who_played_them()
+    {
+        // Two players: the second 8 skips the player who played it, so the opponent plays next.
+        var r = Layout("5H", Pile, "8H 8C 2D", "3D");
+        r.Play(0, "8H 8C");
+        Assert.Equal(TurnPhase.AwaitingPlay, r.Phase);
+        Assert.Equal(1, r.CurrentPlayer);
+        Assert.Contains(r.Log, e => e is PlayerSkipped { Player: 0, Reason: SkipReason.SkipCard });
+    }
+
+    [Fact]
+    public void A_draw_that_comes_back_to_the_attacker_takes_effect_at_once()
+    {
+        var r = Layout("5H", Pile, "7H 7C 7D 2D", "3D", "4S");
+        r.Play(0, "7H 7C 7D");
+
+        Assert.Equal(3, r.HandSize(1));
+        Assert.Equal(3, r.HandSize(2));
+        Assert.Equal(3, r.HandSize(0)); // 2D plus the 2 they drew from their own 7
+        Assert.Equal(TurnPhase.AwaitingPlay, r.Phase);
+        Assert.Equal(1, r.CurrentPlayer);
+    }
+
+    [Fact]
+    public void Option_lets_the_attacker_answer_their_own_attack()
+    {
+        var options = Instant with { AttackerCanAnswerOwnAttack = true };
+        var r = Layout(options, "5H", Pile, "7H 7C 7D 2D", "3D", "4S");
+        r.Play(0, "7H 7C 7D");
+
+        Assert.Equal(TurnPhase.AwaitingAnswer, r.Phase);
+        Assert.Equal(0, r.CurrentPlayer);
+    }
+
+    [Fact]
+    public void Going_out_on_a_stack_that_comes_back_around_spares_the_player_going_out()
+    {
+        var r = Layout("5H", Pile, "7H 7C", "3D");
+        r.Play(0, "7H 7C");
+
+        Assert.Equal(0, r.HandSize(0));
+        Assert.Equal(3, r.HandSize(1));
+        Assert.Equal(TurnPhase.Cooldown, r.Phase);
+    }
 }
