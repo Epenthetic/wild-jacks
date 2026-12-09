@@ -88,11 +88,11 @@ Private data in events (drawn cards, hand order, the cards in `PlayInspected`) m
 
 ### Queries for UI and agents
 
-`HandOf`, `StatusOf`, `TopCard`, `ChosenSuit`, `Direction`, `DrawPileCount`, `PendingAttack`, `HasDrawnThisTurn`, `IsLegalSingle`, `HasLegalPlay`, `CheckStack`, `CheckAnswer`, `CanCallOut`, `IsLockOnPile`, `Reminders`, `PlayHistory`, `ReviewablePlays`, `DisplayOf` (returns Overflow when forced), `CanChallenge`, `InspectingOf` (public indicator), `OpenSneakPlaysBack`, `Log`.
+`HandOf`, `StatusOf`, `TopCard`, `ChosenSuit`, `Direction`, `DrawPileCount`, `PendingAttack`, `HasDrawnThisTurn`, `IsLegalSingle`, `HasLegalPlay`, `CheckStack`, `CheckAnswer`, `CanCallOut`, `IsLockOnPile`, `Reminders`, `PlayHistory`, `ReviewablePlays`, `DisplayOf` (returns Overflow when forced), `CanChallenge`, `InspectingOf` (public indicator), `OpenSneakPlaysBack`, `CooldownEndsAt`, `Log`. On `Game`: `UpcomingDealer` (fixes the random first dealer so they can choose the deal size).
 
 `IsLockOnPile`, `OpenSneakPlaysBack` and `CanCallOut` are for agents and assisted mode; standard play must not show them to players. Players may only review `ReviewablePlays`, not the full `PlayHistory` ([ADR 0014](decisions/0014-limited-play-review.md)).
 
 ## Driving a round
 
-- **UI:** apply the player's actions, let `IAgent`s act for computer seats, and call `Tick` every frame.
+- **UI:** use `LocalTable` (ADR 0023). It ticks the round, lets bots think and react on a timer, settles finished rounds with `Game.FinishRound`, and moves through its stages: `ChoosingDealSize` (human dealer), `Playing`, `RoundOver`, `GameOver`. Draw from `TableView`, never from `Round` directly.
 - **Simulations/tests:** `RoundRunner.Step` / `PlayOut` give each agent a chance to react, then let the current player move, ticking through delays and the cooldown.

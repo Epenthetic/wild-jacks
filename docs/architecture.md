@@ -8,9 +8,9 @@ Wild Jacks is split into a pure C# rules engine and a Godot presentation layer. 
 
 ```text
 ┌──────────────────────────────┐
-│ game/  (Godot 4 .NET, C#)    │  scenes, input, animation, per-player view
-│  sends PlayerActions,        │
-│  renders GameEvents          │
+│ game/  (Godot 4 .NET, C#)    │  setup screen, table screen, input
+│  sends the human's actions,  │
+│  draws TableView + log text  │
 └──────────────┬───────────────┘
                │ project reference
 ┌──────────────▼───────────────┐
@@ -20,6 +20,9 @@ Wild Jacks is split into a pure C# rules engine and a Godot presentation layer. 
 │           GameOptions, model │
 │  AI/      IAgent, agents,    │
 │           RoundRunner        │
+│  Play/    LocalTable,        │  live table: bots, timing, round flow
+│           TableView,         │  per-viewer hidden information
+│           EventText          │  per-viewer log lines
 └──────────────────────────────┘
 tests/WildJacks.Core.Tests     xUnit, exact layouts + agent simulations
 ```
@@ -59,15 +62,29 @@ wild-jacks/
 │       ├── IAgent.cs            # ChooseAction + React
 │       ├── SimpleAgent.cs       # baseline opponent
 │       └── RoundRunner.cs       # drives a round with agents
+│   └── Play/
+│       ├── LocalTable.cs        # one human vs agents, real time; stages: deal size, playing, round over, game over
+│       ├── TableView.cs         # what one viewer may see (ADR 0023)
+│       ├── EventText.cs         # log lines for one viewer
+│       └── CardText.cs          # short card labels ("7♥")
 ├── tests/WildJacks.Core.Tests/
 │   ├── Cards/                   # deck and card tests
-│   └── Rules/                   # one test class per concern; TestKit builds exact layouts
-└── game/                        # Godot project: project.godot, scenes/, scripts/
+│   ├── Rules/                   # one test class per concern; TestKit builds exact layouts
+│   └── Play/                    # table, view and log text tests, whole bot-driven games
+└── game/                        # Godot project
+    ├── project.godot
+    ├── scenes/Main.tscn         # entry scene (script only; UI is built in code)
+    └── scripts/
+        ├── Main.cs              # switches screens; --smoke and --screenshot modes
+        ├── SetupScreen.cs       # players, game length, sneak option
+        ├── TableScreen.cs       # the table: seats, pile, hand, actions, last plays, log
+        └── Ui.cs                # placeholder styling helpers
 ```
 
 ## Key flows
 
-- **Starting a game:** `new Game(options, players, rng)` → `game.StartRound(dealSize)` returns a `Round`.
+- **Local play:** `new LocalTable(options, players, humanSeat, rng)`; the UI calls `Update(elapsed)` every frame, sends the human's actions with `Apply`, and draws `View()` and `ReadNewLines()`.
+- **Starting a game (engine level):** `new Game(options, players, rng)`; `game.UpcomingDealer` chooses the deal size; `game.StartRound(dealSize)` returns a `Round`.
 - **Playing:** the UI or an agent sends `round.Apply(action)`; on success it renders the returned events. The host calls `round.Tick(elapsed)` every frame.
 - **Ending a round:** when `round.Result` is set, call `game.FinishRound()` to apply points, eliminations and choose the next dealer.
 
@@ -83,13 +100,13 @@ Details of phases, actions and events: [game-loop-state.md](game-loop-state.md).
 | Time only passes through `Tick` | [0006](decisions/0006-explicit-game-clock.md) |
 | Modular by concern; swap pieces on demand | [0008](decisions/0008-round-partial-classes-by-concern.md), [0009](decisions/0009-agents-behind-iagent.md) |
 | Unsettled rules stay switchable via `GameOptions` | [0010](decisions/0010-open-questions-behind-options.md) |
-| Hiding information is the presentation layer's job | [0011](decisions/0011-hidden-information-in-presentation.md), [0014](decisions/0014-limited-play-review.md) |
+| Hiding information happens per viewer, through `TableView` and `EventText` | [0011](decisions/0011-hidden-information-in-presentation.md), [0014](decisions/0014-limited-play-review.md), [0023](decisions/0023-play-layer-and-code-built-ui.md) |
 | Hand order and display are Core state | [0012](decisions/0012-hand-order-in-core.md), [0015](decisions/0015-hand-display-state.md), [0017](decisions/0017-display-limits-and-overflow-in-core.md), [0019](decisions/0019-hand-display-turn-budget.md), [0021](decisions/0021-separate-display-budgets.md) |
 | Sneak challenges: early catches undo, late catches penalize | [0018](decisions/0018-challenge-windows-early-and-late-catches.md), [0020](decisions/0020-public-inspecting-and-sneak-hand-limits.md) |
 
 ## Not built yet
 
-- Godot table UI (local play against `SimpleAgent`).
+- Final art and animation (the table uses placeholder styling), drag-and-drop hand ordering.
 - Settings menus, assisted mode UI.
 - CI pipeline, environments, branch protection (see [tech-stack.md](tech-stack.md)).
 - Online multiplayer (needs a per-player event filter and an authoritative host).

@@ -1,6 +1,6 @@
 # 0011. Hiding information is the presentation layer's job
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by [0023](0023-play-layer-and-code-built-ui.md)
 - **Date:** 2026-12-09
 
 ## Context

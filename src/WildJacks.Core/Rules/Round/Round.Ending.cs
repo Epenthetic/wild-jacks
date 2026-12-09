@@ -5,6 +5,9 @@ public sealed partial class Round
 {
     private WentOutState? _wentOut;
 
+    /// <summary>When the between-rounds window closes, while the round is in <see cref="TurnPhase.Cooldown"/>.</summary>
+    public TimeSpan? CooldownEndsAt => Phase == TurnPhase.Cooldown ? _wentOut?.Deadline : null;
+
     /// <summary>A player emptied their hand. Open the between-rounds window, when a missed Slam can still be called.</summary>
     private void GoOut(Seat seat)
     {

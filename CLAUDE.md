@@ -62,9 +62,9 @@ Godot paths and headless run: see [docs/tech-stack.md](docs/tech-stack.md). Godo
 2. Settle the open questions in `RULES.md` (in progress)
 3. ~~Scaffold solution, Core, tests and Godot project~~
 4. ~~Core: dealing, turns, power cards, answers, stacking, limits, scoring, elimination, next dealer~~
-5. ~~Announcements, callouts, Lock claims, cooldown, hand order and displays (with limits and Overflow), play review, reaction delay, sneak cards, inspecting and challenges (option); `IAgent` + `SimpleAgent`~~ (133 tests)
+5. ~~Announcements, callouts, Lock claims, cooldown, hand order and displays (with limits and Overflow), play review, reaction delay, sneak cards, inspecting and challenges (option); `IAgent` + `SimpleAgent`~~ (143 tests with the table)
 6. ~~Docs structure: architecture, tech stack, game loop, decision records, skills~~
-7. Godot UI for local play against `SimpleAgent` opponents; smarter agents later
+7. Godot UI for local play against `SimpleAgent` opponents: first playable table done (`LocalTable`, `TableView`, code-built placeholder UI, smoke test); still to do: art, animation, drag-to-reorder, smarter agents
 8. Settings menus (game length, custom options, assisted mode)
 9. ~~Git repo~~ (private GitHub repo `Epenthetic/wild-jacks`, branch `main`); still to do: CI pipeline, environments, branch protection
 10. Online multiplayer (to be scoped)

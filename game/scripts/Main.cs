@@ -1,17 +1,137 @@
+using System;
 using System.Linq;
 using Godot;
-using WildJacks.Core.Cards;
+using WildJacks.Core.AI;
+using WildJacks.Core.Play;
+using WildJacks.Core.Rules;
 
 namespace WildJacks.Game;
 
-/// <summary>Placeholder entry scene: proves the Godot project can load the Core rules library.</summary>
+/// <summary>
+/// Entry scene: switches between the setup screen and the table.
+/// Run with <c>-- --smoke</c> for a headless smoke test: a bot plays the human seat through the real UI, then the game quits.
+/// Run (windowed) with <c>-- --screenshot=path.png</c> to save a picture of the table after a few seconds.
+/// </summary>
 public partial class Main : Control
 {
+    private Control? _screen;
+    private bool _smoke;
+    private SimpleAgent? _smokeDriver;
+    private double _smokeSeconds;
+    private string? _screenshotPath;
+
     public override void _Ready()
     {
-        var deck = Deck.CreateStandard();
-        var label = GetNode<Label>("Status");
-        label.Text = $"Wild Jacks\nCore loaded: {deck.Count} cards, {deck.Sum(c => c.Points)} points";
-        GD.Print(label.Text.Replace('\n', ' '));
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        var args = OS.GetCmdlineUserArgs();
+        _smoke = args.Contains("--smoke") || args.Any(a => a.StartsWith("--screenshot="));
+        _screenshotPath = args.FirstOrDefault(a => a.StartsWith("--screenshot="))?["--screenshot=".Length..];
+        if (_smoke)
+        {
+            GD.Print("Smoke test: a bot plays the human seat through the UI.");
+            _smokeDriver = new SimpleAgent(new System.Random(7));
+            StartGame(GameOptions.Quick with { SneakCardsAllowed = true }, 3, timeScale: _screenshotPath is null ? 20 : 1, seed: 7);
+            return;
+        }
+
+        ShowSetup();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!_smoke || _screen is not TableScreen screen)
+        {
+            return;
+        }
+
+        _smokeSeconds += delta;
+        if (_screenshotPath is not null && _smokeSeconds > 6)
+        {
+            // Saves what the window shows (needs a real window, not --headless), then quits.
+            GetViewport().GetTexture().GetImage().SavePng(_screenshotPath);
+            GD.Print($"Screenshot saved to {_screenshotPath}");
+            GetTree().Quit();
+            return;
+        }
+
+        if (_screenshotPath is not null && _smokeSeconds < 3)
+        {
+            return; // leave the human's first turn on screen
+        }
+
+        DriveSmoke(screen);
+    }
+
+    private void ShowSetup()
+    {
+        var setup = new SetupScreen();
+        setup.StartRequested += (options, players) => StartGame(options, players, timeScale: 1, seed: null);
+        Swap(setup);
+    }
+
+    private LocalTable? _smokeTable;
+
+    private void StartGame(GameOptions options, int players, double timeScale, int? seed)
+    {
+        var rng = seed is { } s ? new System.Random(s) : new System.Random();
+        var table = new LocalTable(options, players, humanSeat: 0, rng);
+        var screen = new TableScreen(table) { TimeScale = timeScale };
+        screen.BackToMenu += ShowSetup;
+        _smokeTable = table;
+        Swap(screen);
+    }
+
+    private void Swap(Control next)
+    {
+        if (_screen is not null)
+        {
+            RemoveChild(_screen);
+            _screen.QueueFree();
+        }
+
+        _screen = next;
+        AddChild(next);
+    }
+
+    /// <summary>Plays the human seat with a bot, using the same table calls as the buttons, until the game ends.</summary>
+    private void DriveSmoke(TableScreen screen)
+    {
+        var table = _smokeTable!;
+        switch (table.Stage)
+        {
+            case TableStage.ChoosingDealSize:
+                table.ChooseDealSize(DealSizes.Default);
+                return;
+            case TableStage.RoundOver:
+                GD.Print($"Round over: {table.LastSummary!.Result.Reason}, life {string.Join("/", table.Game.LifePoints)}");
+                table.NextRound();
+                return;
+            case TableStage.GameOver:
+                GD.Print($"Smoke test passed: {table.NameOf(table.Game.Winner!.Value)} won after {_smokeSeconds:0.0}s.");
+                GetTree().Quit();
+                return;
+        }
+
+        if (_smokeSeconds > 300)
+        {
+            GD.PrintErr("Smoke test failed: the game didn't finish in time.");
+            GetTree().Quit(1);
+            return;
+        }
+
+        var round = table.Round!;
+        if (_smokeDriver!.React(round, table.HumanSeat) is { } reaction)
+        {
+            table.Apply(reaction);
+        }
+
+        if (table.View() is { IsMyTurn: true } view && view.WaitRemaining == System.TimeSpan.Zero)
+        {
+            var result = table.Apply(_smokeDriver.ChooseAction(round, table.HumanSeat));
+            if (!result.Succeeded)
+            {
+                GD.PrintErr($"Smoke test: the bot's move was rejected: {result.Error}");
+            }
+        }
     }
 }

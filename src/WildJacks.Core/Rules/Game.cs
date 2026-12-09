@@ -59,6 +59,21 @@ public sealed class Game
     /// <summary>Who deals the next round, once known (null before the first round: it's chosen at random).</summary>
     public int? NextDealer => _nextDealer;
 
+    /// <summary>Who deals the next round. Before the first round this picks the random first dealer (once), so they can choose the deal size.</summary>
+    public int UpcomingDealer
+    {
+        get
+        {
+            if (Winner is not null)
+            {
+                throw new InvalidOperationException("The game is over.");
+            }
+
+            var players = PlayersInGame;
+            return _nextDealer ??= players[_rng.Next(players.Count)];
+        }
+    }
+
     public IReadOnlyList<int> PlayersInGame => Enumerable.Range(0, PlayerCount).Where(p => !_out[p]).ToList();
 
     public IReadOnlyList<int> AllowedDealSizes => DealSizes.Allowed(_options, PlayersInGame.Count);
@@ -82,9 +97,8 @@ public sealed class Game
             throw new ArgumentOutOfRangeException(nameof(dealSize), $"{dealSize} cards isn't allowed with {PlayersInGame.Count} players.");
         }
 
-        var players = PlayersInGame;
-        Dealer = _nextDealer ?? players[_rng.Next(players.Count)];
-        CurrentRound = Round.Deal(_options, players, Dealer.Value, dealSize, _rng);
+        Dealer = UpcomingDealer;
+        CurrentRound = Round.Deal(_options, PlayersInGame, Dealer.Value, dealSize, _rng);
         _roundSettled = false;
         return CurrentRound;
     }

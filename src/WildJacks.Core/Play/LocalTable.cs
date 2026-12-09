@@ -1,0 +1,246 @@
+using WildJacks.Core.AI;
+using WildJacks.Core.Rules;
+
+namespace WildJacks.Core.Play;
+
+public enum TableStage
+{
+    /// <summary>The human deals next and must choose a deal size.</summary>
+    ChoosingDealSize,
+    Playing,
+    RoundOver,
+    GameOver,
+}
+
+/// <summary>How quickly computer players act at a live table.</summary>
+public sealed record TableTiming(TimeSpan Think, TimeSpan ReactMin, TimeSpan ReactMax)
+{
+    public static readonly TableTiming Default = new(TimeSpan.FromSeconds(0.9), TimeSpan.FromSeconds(0.8), TimeSpan.FromSeconds(2.5));
+
+    /// <summary>No waiting: for tests and simulations.</summary>
+    public static readonly TableTiming Instant = new(TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero);
+}
+
+/// <summary>
+/// A live game for one human seat against computer agents, driven by real time through <see cref="Update"/>.
+/// The presentation layer calls <see cref="Update"/> every frame, sends the human's actions through <see cref="Apply"/>,
+/// and draws <see cref="View"/>. Engine-agnostic, so it's tested without Godot.
+/// </summary>
+public sealed class LocalTable
+{
+    private readonly Random _rng;
+    private readonly TableTiming _timing;
+    private readonly Dictionary<int, IAgent> _agents;
+    private readonly Dictionary<int, TimeSpan> _nextReactAt = new();
+    private (int Player, TurnPhase Phase, bool Drew, TimeSpan Ready)? _moveKey;
+    private TimeSpan _moveAt;
+    private int _eventsRead;
+
+    public LocalTable(GameOptions options, int playerCount, int humanSeat, Random rng, Func<int, IAgent>? makeAgent = null, TableTiming? timing = null)
+    {
+        if (humanSeat < 0 || humanSeat >= playerCount)
+        {
+            throw new ArgumentOutOfRangeException(nameof(humanSeat));
+        }
+
+        Options = options;
+        HumanSeat = humanSeat;
+        _rng = rng;
+        _timing = timing ?? TableTiming.Default;
+        Game = new Game(options, playerCount, rng);
+        makeAgent ??= _ => new SimpleAgent(rng, attentiveness: 0.3);
+        _agents = Enumerable.Range(0, playerCount).Where(p => p != humanSeat).ToDictionary(p => p, makeAgent);
+        BeginNextRound();
+    }
+
+    public GameOptions Options { get; }
+
+    public Game Game { get; }
+
+    public int HumanSeat { get; }
+
+    public TableStage Stage { get; private set; }
+
+    /// <summary>The round in play, or the one that just ended (between rounds).</summary>
+    public Round? Round => Game.CurrentRound;
+
+    public RoundSummary? LastSummary { get; private set; }
+
+    public string NameOf(int player) => player == HumanSeat ? "You" : $"Bot {(player < HumanSeat ? player + 1 : player)}";
+
+    public TableView? View() => Round is { } round ? TableView.For(Game, round, Options, HumanSeat, NameOf) : null;
+
+    /// <summary>Log lines for the human for events since the last call.</summary>
+    public IReadOnlyList<string> ReadNewLines()
+    {
+        if (Round is not { } round)
+        {
+            return Array.Empty<string>();
+        }
+
+        var text = new EventText(HumanSeat, NameOf, showOthersStacks: !Options.SneakCardsAllowed);
+        var lines = round.Log.Skip(_eventsRead).Select(text.Describe).OfType<string>().ToList();
+        _eventsRead = round.Log.Count;
+        return lines;
+    }
+
+    /// <summary>The human's action. Fails (without changing anything) when it isn't allowed.</summary>
+    public ApplyResult Apply(PlayerAction action)
+    {
+        if (Stage != TableStage.Playing || Round is null)
+        {
+            return ApplyResult.Fail("There's no round in play.");
+        }
+
+        if (action.Player != HumanSeat)
+        {
+            return ApplyResult.Fail("You can only act for your own seat.");
+        }
+
+        var result = Round.Apply(action);
+        SettleIfOver();
+        return result;
+    }
+
+    /// <summary>The human, as dealer, chooses the deal size.</summary>
+    public void ChooseDealSize(int dealSize)
+    {
+        if (Stage != TableStage.ChoosingDealSize)
+        {
+            throw new InvalidOperationException("It's not your deal.");
+        }
+
+        Start(dealSize);
+    }
+
+    /// <summary>From the round-over screen: go on to the next round.</summary>
+    public void NextRound()
+    {
+        if (Stage != TableStage.RoundOver)
+        {
+            throw new InvalidOperationException("The round isn't over.");
+        }
+
+        BeginNextRound();
+    }
+
+    /// <summary>Advances time: the round clock, computer reactions and computer moves.</summary>
+    public void Update(TimeSpan elapsed)
+    {
+        if (Stage != TableStage.Playing || Round is not { } round)
+        {
+            return;
+        }
+
+        round.Tick(elapsed);
+        if (SettleIfOver())
+        {
+            return;
+        }
+
+        foreach (var (player, agent) in _agents)
+        {
+            if (!round.Players.Contains(player) || round.StatusOf(player) != PlayerStatus.Active)
+            {
+                continue;
+            }
+
+            if (!_nextReactAt.TryGetValue(player, out var at) || round.Now >= at)
+            {
+                if (agent.React(round, player) is { } reaction)
+                {
+                    round.Apply(reaction);
+                    if (SettleIfOver())
+                    {
+                        return;
+                    }
+                }
+
+                _nextReactAt[player] = round.Now + Between(_timing.ReactMin, _timing.ReactMax);
+            }
+        }
+
+        MoveAgent(round);
+        SettleIfOver();
+    }
+
+    private void MoveAgent(Round round)
+    {
+        var current = round.CurrentPlayer;
+        if (round.Phase is not (TurnPhase.AwaitingPlay or TurnPhase.AwaitingAnswer) || !_agents.TryGetValue(current, out var agent))
+        {
+            _moveKey = null;
+            return;
+        }
+
+        // Think for a moment after the turn's situation changes, and never act during the pause between turns.
+        var key = (current, round.Phase, round.HasDrawnThisTurn, round.NextTurnActionAt);
+        if (_moveKey != key)
+        {
+            _moveKey = key;
+            _moveAt = (round.Now > round.NextTurnActionAt ? round.Now : round.NextTurnActionAt) + _timing.Think;
+        }
+
+        if (round.Now < _moveAt)
+        {
+            return;
+        }
+
+        var result = round.Apply(agent.ChooseAction(round, current));
+        if (!result.Succeeded)
+        {
+            // An agent bug shouldn't freeze the table: fall back to the simplest legal move.
+            Fallback(round, current);
+        }
+    }
+
+    private static void Fallback(Round round, int player)
+    {
+        PlayerAction[] options = round.Phase == TurnPhase.AwaitingAnswer
+            ? new PlayerAction[] { new AcceptAttack(player) }
+            : new PlayerAction[] { new DrawCard(player), new EndTurn(player) };
+        foreach (var action in options)
+        {
+            if (round.Apply(action).Succeeded)
+            {
+                return;
+            }
+        }
+    }
+
+    private bool SettleIfOver()
+    {
+        if (Stage != TableStage.Playing || Round?.Result is null)
+        {
+            return false;
+        }
+
+        LastSummary = Game.FinishRound();
+        Stage = LastSummary.GameWinner is null ? TableStage.RoundOver : TableStage.GameOver;
+        return true;
+    }
+
+    private void BeginNextRound()
+    {
+        if (Game.UpcomingDealer == HumanSeat)
+        {
+            Stage = TableStage.ChoosingDealSize;
+            return;
+        }
+
+        var allowed = Game.AllowedDealSizes;
+        Start(allowed.Contains(DealSizes.Default) ? DealSizes.Default : allowed[0]);
+    }
+
+    private void Start(int dealSize)
+    {
+        Game.StartRound(dealSize);
+        Stage = TableStage.Playing;
+        LastSummary = null;
+        _eventsRead = 0;
+        _moveKey = null;
+        _nextReactAt.Clear();
+    }
+
+    private TimeSpan Between(TimeSpan min, TimeSpan max) => min + ((max - min) * _rng.NextDouble());
+}

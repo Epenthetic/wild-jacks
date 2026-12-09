@@ -39,6 +39,12 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 
 # Run the Godot project headless (prints to stdout)
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path game --quit-after 10
+
+# Smoke test: a bot plays the human seat through the real UI at 20x speed until the game ends
+& "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path game -- --smoke
+
+# Screenshot of the table after a few seconds (opens a window briefly)
+& "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --screenshot=C:/temp/table.png
 ```
 
 ## Platforms
