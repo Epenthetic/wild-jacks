@@ -34,6 +34,9 @@ public partial class TableScreen : Control
     private readonly MenuButton _callOut = new() { Text = "Call out ▾", Flat = false };
     private readonly MenuButton _display = new() { Text = "Hand display ▾", Flat = false };
     private readonly CenterContainer _overlay = new() { Visible = false };
+    private readonly CenterContainer _outPrompt = new() { Visible = false };
+    private readonly Label _nextRound = Ui.Label("", 16, Ui.Highlight);
+    private bool _keepWatching;
     private Button _play = null!, _draw = null!, _endTurn = null!, _accept = null!;
 
     public TableScreen()
@@ -72,10 +75,19 @@ public partial class TableScreen : Control
 
         _overlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(_overlay);
+        AddChild(BuildOutPrompt());
 
         _callOut.GetPopup().IdPressed += id => Send(new CallOut(_table.HumanSeat, (int)id));
         _display.GetPopup().IdPressed += OnDisplayChosen;
         Refresh();
+    }
+
+    public override void _ExitTree()
+    {
+        if (_nextRound.GetParent() is null)
+        {
+            _nextRound.QueueFree();
+        }
     }
 
     public override void _Process(double delta)
@@ -94,6 +106,28 @@ public partial class TableScreen : Control
         }
 
         UpdateTurnInfo();
+        _outPrompt.Visible = _table.HumanEliminated && !_keepWatching && _table.Stage != TableStage.GameOver;
+        _nextRound.Text = _table.NextRoundIn is { } wait ? $"Next round starts in {Math.Max(0, wait.TotalSeconds):0}s" : "";
+    }
+
+    /// <summary>Shown once the human is eliminated: watching has already started; they can keep watching or end the game.</summary>
+    private Control BuildOutPrompt()
+    {
+        _outPrompt.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
+        _outPrompt.OffsetTop = 130;
+        _outPrompt.OffsetBottom = 290;
+        _outPrompt.OffsetRight = -360; // centered over the table, clear of the side panel
+        var column = new VBoxContainer();
+        column.AddThemeConstantOverride("separation", 10);
+        column.AddChild(Ui.Label("You're out of the game and can't rejoin.", 22, Ui.Highlight));
+        column.AddChild(Ui.Label("The game goes on without you. Keep watching, or end the game?", 16));
+        var buttons = new HBoxContainer();
+        buttons.AddThemeConstantOverride("separation", 12);
+        buttons.AddChild(Ui.Button("Keep watching", () => _keepWatching = true, 18));
+        buttons.AddChild(Ui.Button("End game", () => BackToMenu?.Invoke(), 18));
+        column.AddChild(buttons);
+        _outPrompt.AddChild(Ui.PanelOf(column, Ui.Panel, Ui.Highlight));
+        return _outPrompt;
     }
 
     // ------------------------------------------------------------------ layout
@@ -315,6 +349,7 @@ public partial class TableScreen : Control
 
     private void RefreshOverlay()
     {
+        _nextRound.GetParent()?.RemoveChild(_nextRound); // keep the reusable label alive
         Ui.Clear(_overlay);
         if (_table.Stage == TableStage.Playing)
         {
@@ -338,9 +373,18 @@ public partial class TableScreen : Control
             case TableStage.RoundOver:
             case TableStage.GameOver:
                 column.AddChild(Ui.Label(Summary(), 18));
-                column.AddChild(_table.Stage == TableStage.RoundOver
-                    ? Ui.Button("Next round", () => { _log.AddText("\n— next round —\n"); _table.NextRound(); }, 20)
-                    : Ui.Button("Back to menu", () => BackToMenu?.Invoke(), 20));
+                if (_table.Stage == TableStage.GameOver)
+                {
+                    column.AddChild(Ui.Button("Back to menu", () => BackToMenu?.Invoke(), 20));
+                }
+                else if (_table.HumanEliminated)
+                {
+                    column.AddChild(_nextRound); // rounds start by themselves while watching
+                }
+                else
+                {
+                    column.AddChild(Ui.Button("Next round", () => { _log.AddText("\n— next round —\n"); _table.NextRound(); }, 20));
+                }
                 break;
             default:
                 _overlay.Visible = false;

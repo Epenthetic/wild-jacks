@@ -132,9 +132,8 @@ public class StackingTests
     }
 
     [Fact]
-    public void A_joker_between_a_7_and_an_8_is_allowed_for_now()
+    public void A_joker_between_a_7_and_an_8_is_allowed()
     {
-        // Engine choice awaiting the author (RULES.md open questions).
         var r = Layout("5H", NeverLegalOn5H(), "8H JokerA 7C 2D", "QC", "QD", "KD");
         r.Play(0, "8H JokerA 7C");
         Assert.Equal(3, r.CurrentPlayer);

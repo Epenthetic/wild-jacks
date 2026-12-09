@@ -21,7 +21,7 @@ public sealed class EventText(int viewer, Func<int, string> name, bool showOther
         AttackPending a when a.Kind == AttackKind.Draw => $"{name(a.Target)} must draw {a.DrawCount}, or answer.",
         AttackPending a => $"{name(a.Target)} is skipped, unless they answer.",
         PlayerSkipped s => $"{name(s.Player)} is skipped ({Reason(s.Reason)}).",
-        PlayerForfeited f => $"{name(f.Player)} forfeited the round ({Reason(f.Reason)}) and loses {f.PointsLost} points.",
+        PlayerForfeited f => $"{name(f.Player)} forfeited the round ({Reason(f.Reason)}) and {(f.Player == viewer ? "lose" : "loses")} {f.PointsLost} points.",
         HoardingWarningIssued h => $"{name(h.Player)} is warned for hoarding: play {h.CardsToPlay} cards within {h.Turns} turns.",
         HoardingWarningCleared h => $"{Possessive(h.Player)} hoarding warning is cleared.",
         Announced a => $"{name(a.Player)}: \"{(a.Kind == Announcement.Lock ? "Lock" : "Last card")}!\"",

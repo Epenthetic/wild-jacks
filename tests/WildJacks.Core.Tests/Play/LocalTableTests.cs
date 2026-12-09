@@ -43,6 +43,47 @@ public class LocalTableTests
     }
 
     [Fact]
+    public void Once_the_human_is_eliminated_rounds_start_by_themselves()
+    {
+        var timing = TableTiming.Instant with { WatchRoundBreak = TimeSpan.FromSeconds(6) };
+        for (var seed = 0; seed < 200; seed++)
+        {
+            var table = new LocalTable(GameOptions.Custom(60), 4, humanSeat: 0, new Random(seed), timing: timing);
+            var human = new SimpleAgent(new Random(seed));
+            for (var frames = 0; frames < 100_000 && table.Stage != TableStage.GameOver; frames++)
+            {
+                if (table.Stage == TableStage.RoundOver && table.HumanEliminated)
+                {
+                    Assert.Equal(TimeSpan.FromSeconds(6), table.NextRoundIn);
+                    table.Update(TimeSpan.FromSeconds(5));
+                    Assert.Equal(TableStage.RoundOver, table.Stage);
+                    table.Update(TimeSpan.FromSeconds(1));
+                    Assert.Equal(TableStage.Playing, table.Stage);
+                    Assert.False(table.HumanInRound);
+                    Assert.Null(table.View()!.MyHand.FirstOrDefault());
+                    return;
+                }
+
+                switch (table.Stage)
+                {
+                    case TableStage.ChoosingDealSize:
+                        table.ChooseDealSize(DealSizes.Default);
+                        break;
+                    case TableStage.RoundOver:
+                        table.NextRound();
+                        break;
+                    default:
+                        ActAsHuman(table, human);
+                        table.Update(Frame);
+                        break;
+                }
+            }
+        }
+
+        Assert.Fail("No game had the human eliminated while bots played on.");
+    }
+
+    [Fact]
     public void Bots_think_before_moving()
     {
         var table = BotTurnTable(out var bot);

@@ -13,12 +13,14 @@ public enum TableStage
 }
 
 /// <summary>How quickly computer players act at a live table.</summary>
-public sealed record TableTiming(TimeSpan Think, TimeSpan ReactMin, TimeSpan ReactMax)
+/// <param name="WatchRoundBreak">Between rounds, once the human is out, how long the summary shows before the next round starts by itself.</param>
+public sealed record TableTiming(TimeSpan Think, TimeSpan ReactMin, TimeSpan ReactMax, TimeSpan WatchRoundBreak)
 {
-    public static readonly TableTiming Default = new(TimeSpan.FromSeconds(0.9), TimeSpan.FromSeconds(0.8), TimeSpan.FromSeconds(2.5));
+    public static readonly TableTiming Default = new(
+        TimeSpan.FromSeconds(0.9), TimeSpan.FromSeconds(0.8), TimeSpan.FromSeconds(2.5), TimeSpan.FromSeconds(6));
 
     /// <summary>No waiting: for tests and simulations.</summary>
-    public static readonly TableTiming Instant = new(TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero);
+    public static readonly TableTiming Instant = new(TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero);
 }
 
 /// <summary>
@@ -35,6 +37,7 @@ public sealed class LocalTable
     private (int Player, TurnPhase Phase, bool Drew, TimeSpan Ready)? _moveKey;
     private TimeSpan _moveAt;
     private int _eventsRead;
+    private TimeSpan _roundBreak;
 
     public LocalTable(GameOptions options, int playerCount, int humanSeat, Random rng, Func<int, IAgent>? makeAgent = null, TableTiming? timing = null)
     {
@@ -68,6 +71,12 @@ public sealed class LocalTable
 
     /// <summary>False once the human is out of the game: they watch the bots finish.</summary>
     public bool HumanInRound => Round?.Players.Contains(HumanSeat) == true;
+
+    /// <summary>True once the human has lost all their life points (or been expelled). They can't rejoin; rounds then start by themselves.</summary>
+    public bool HumanEliminated => Game.IsOut(HumanSeat);
+
+    /// <summary>While watching, how long until the next round starts by itself.</summary>
+    public TimeSpan? NextRoundIn => Stage == TableStage.RoundOver && HumanEliminated ? _timing.WatchRoundBreak - _roundBreak : null;
 
     public string NameOf(int player) => player == HumanSeat ? "You" : $"Bot {(player < HumanSeat ? player + 1 : player)}";
 
@@ -130,6 +139,18 @@ public sealed class LocalTable
     /// <summary>Advances time: the round clock, computer reactions and computer moves.</summary>
     public void Update(TimeSpan elapsed)
     {
+        if (Stage == TableStage.RoundOver && HumanEliminated)
+        {
+            // Nobody at the table needs to press "Next round" any more.
+            _roundBreak += elapsed;
+            if (_roundBreak >= _timing.WatchRoundBreak)
+            {
+                NextRound();
+            }
+
+            return;
+        }
+
         if (Stage != TableStage.Playing || Round is not { } round)
         {
             return;
@@ -219,6 +240,7 @@ public sealed class LocalTable
         }
 
         LastSummary = Game.FinishRound();
+        _roundBreak = TimeSpan.Zero;
         Stage = LastSummary.GameWinner is null ? TableStage.RoundOver : TableStage.GameOver;
         return true;
     }

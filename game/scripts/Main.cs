@@ -10,7 +10,8 @@ namespace WildJacks.Game;
 /// <summary>
 /// Entry scene: switches between the setup screen and the table.
 /// Run with <c>-- --smoke</c> for a headless smoke test: a bot plays the human seat through the real UI, then the game quits.
-/// Run (windowed) with <c>-- --screenshot=path.png</c> to save a picture of the table after a few seconds.
+/// Run (windowed) with <c>-- --screenshot=path.png</c> to save a picture of the table after a few seconds;
+/// add <c>--shot-when-out --smoke-seed=N</c> to capture the screen just after the human seat is eliminated.
 /// </summary>
 public partial class Main : Control
 {
@@ -19,6 +20,9 @@ public partial class Main : Control
     private SimpleAgent? _smokeDriver;
     private double _smokeSeconds;
     private string? _screenshotPath;
+    private bool _reportedOut;
+    private bool _shotWhenOut;
+    private double _outSeconds;
 
     public override void _Ready()
     {
@@ -29,8 +33,11 @@ public partial class Main : Control
         if (_smoke)
         {
             GD.Print("Smoke test: a bot plays the human seat through the UI.");
-            _smokeDriver = new SimpleAgent(new System.Random(7));
-            StartGame(GameOptions.Quick with { SneakCardsAllowed = true }, 3, timeScale: _screenshotPath is null ? 20 : 1, seed: 7);
+            _shotWhenOut = args.Contains("--shot-when-out");
+            var seedArg = args.FirstOrDefault(a => a.StartsWith("--smoke-seed="));
+            var seed = seedArg is null ? 7 : int.Parse(seedArg["--smoke-seed=".Length..]);
+            _smokeDriver = new SimpleAgent(new System.Random(seed));
+            StartGame(GameOptions.Quick with { SneakCardsAllowed = true }, _shotWhenOut ? 4 : 3, timeScale: _screenshotPath is null || _shotWhenOut ? 20 : 1, seed: seed);
             return;
         }
 
@@ -45,7 +52,19 @@ public partial class Main : Control
         }
 
         _smokeSeconds += delta;
-        if (_screenshotPath is not null && _smokeSeconds > 6)
+        if (_shotWhenOut && _smokeTable!.HumanEliminated)
+        {
+            _outSeconds += delta;
+            if (_outSeconds > 1)
+            {
+                GetViewport().GetTexture().GetImage().SavePng(_screenshotPath);
+                GD.Print($"Screenshot saved to {_screenshotPath}");
+                GetTree().Quit();
+                return;
+            }
+        }
+
+        if (_screenshotPath is not null && !_shotWhenOut && _smokeSeconds > 6)
         {
             // Saves what the window shows (needs a real window, not --headless), then quits.
             GetViewport().GetTexture().GetImage().SavePng(_screenshotPath);
@@ -54,7 +73,7 @@ public partial class Main : Control
             return;
         }
 
-        if (_screenshotPath is not null && _smokeSeconds < 3)
+        if (_screenshotPath is not null && !_shotWhenOut && _smokeSeconds < 3)
         {
             return; // leave the human's first turn on screen
         }
@@ -102,6 +121,8 @@ public partial class Main : Control
             case TableStage.ChoosingDealSize:
                 table.ChooseDealSize(DealSizes.Default);
                 return;
+            case TableStage.RoundOver when table.HumanEliminated:
+                return; // while watching, rounds start by themselves
             case TableStage.RoundOver:
                 GD.Print($"Round over: {table.LastSummary!.Result.Reason}, life {string.Join("/", table.Game.LifePoints)}");
                 table.NextRound();
@@ -122,6 +143,12 @@ public partial class Main : Control
         var round = table.Round!;
         if (!table.HumanInRound)
         {
+            if (!_reportedOut)
+            {
+                _reportedOut = true;
+                GD.Print("Smoke: the human seat is out; watching the bots finish.");
+            }
+
             return; // eliminated: watch the bots finish
         }
 
@@ -132,7 +159,12 @@ public partial class Main : Control
 
         if (table.View() is { IsMyTurn: true } view && view.WaitRemaining == System.TimeSpan.Zero)
         {
-            var result = table.Apply(_smokeDriver.ChooseAction(round, table.HumanSeat));
+            // For the elimination screenshot, the human seat never plays, so it's knocked out quickly.
+            PlayerAction move = _shotWhenOut
+                ? view.Phase == TurnPhase.AwaitingAnswer ? new AcceptAttack(table.HumanSeat)
+                : view.HasDrawnThisTurn || view.DrawPileCount == 0 ? new EndTurn(table.HumanSeat) : new DrawCard(table.HumanSeat)
+                : _smokeDriver.ChooseAction(round, table.HumanSeat);
+            var result = table.Apply(move);
             if (!result.Succeeded)
             {
                 GD.PrintErr($"Smoke test: the bot's move was rejected: {result.Error}");

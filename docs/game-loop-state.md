@@ -96,4 +96,5 @@ Private data in events (drawn cards, hand order, the cards in `PlayInspected`) m
 ## Driving a round
 
 - **UI:** use `LocalTable` (ADR 0023). It ticks the round, lets bots think and react on a timer, settles finished rounds with `Game.FinishRound`, and moves through its stages: `ChoosingDealSize` (human dealer), `Playing`, `RoundOver`, `GameOver`. Draw from `TableView`, never from `Round` directly.
+- **Eliminated human:** `HumanEliminated` turns true and the human watches; while watching, `RoundOver` advances by itself after `TableTiming.WatchRoundBreak` (`NextRoundIn` gives the countdown). The UI offers "Keep watching" or "End game".
 - **Simulations/tests:** `RoundRunner.Step` / `PlayOut` give each agent a chance to react, then let the current player move, ticking through delays and the cooldown.

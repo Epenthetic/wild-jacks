@@ -42,9 +42,11 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 
 # Smoke test: a bot plays the human seat through the real UI at 20x speed until the game ends
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path game -- --smoke
+# Add --smoke-seed=N for a repeatable deal
 
 # Screenshot of the table after a few seconds (opens a window briefly)
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --screenshot=C:/temp/table.png
+# Add --shot-when-out to play 4 seats, lose the human seat on purpose and capture the elimination prompt
 ```
 
 ## Platforms
