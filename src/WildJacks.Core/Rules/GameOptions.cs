@@ -55,9 +55,18 @@ public sealed record GameOptions
 
     /// <summary>
     /// Pause after a card is played before the next turn action is accepted, so players can react (e.g. call a Lock)
-    /// before it's covered. Length not decided yet: 0 for now.
+    /// before it's covered. Provisional value, to be tuned in playtesting.
     /// </summary>
-    public TimeSpan TurnReactionDelay { get; init; } = TimeSpan.Zero;
+    public TimeSpan TurnReactionDelay { get; init; } = TimeSpan.FromSeconds(3);
+
+    /// <summary>How many of the most recent plays players may review.</summary>
+    public int ReviewablePlays { get; init; } = 4;
+
+    /// <summary>Players may choose how their hand is displayed to everyone (draft mechanic).</summary>
+    public bool HandDisplaysEnabled { get; init; } = true;
+
+    /// <summary>Display changes allowed per player per round; null means unlimited. Limits not decided yet.</summary>
+    public int? HandDisplayChangesPerRound { get; init; }
 
     /// <summary>Extra points every losing player loses when a round ends in a Slam or Slam reversal.</summary>
     public int SlamPenalty { get; init; } = 25;

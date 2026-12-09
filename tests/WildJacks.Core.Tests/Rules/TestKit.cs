@@ -12,8 +12,11 @@ internal static class TestKit
     public static List<Card> Cs(string text) =>
         text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(Card.Parse).ToList();
 
+    /// <summary>Standard rules without the pause between turns, so scripts can play back to back.</summary>
+    public static readonly GameOptions Instant = GameOptions.Standard with { TurnReactionDelay = TimeSpan.Zero };
+
     public static Round Layout(string start, string drawPile, params string[] hands) =>
-        Layout(GameOptions.Standard, start, drawPile, hands);
+        Layout(Instant, start, drawPile, hands);
 
     public static Round Layout(GameOptions options, string start, string drawPile, params string[] hands)
     {

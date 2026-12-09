@@ -246,7 +246,7 @@ public class ReminderTests
     [Fact]
     public void Assisted_mode_reminds_about_locks_and_last_card()
     {
-        var options = GameOptions.Standard with { AnnouncementReminders = true };
+        var options = Instant with { AnnouncementReminders = true };
         var r = Layout(options, "6H", NeverLegalOn5H(), "6C 6D 2C", "6S 3D", "4S 2S");
         Assert.Equal(Announcement.None, r.Reminders(0));
 
@@ -327,7 +327,7 @@ public class HandAndTableTests
     [Fact]
     public void Reaction_delay_holds_the_next_turn_action_but_not_lock_calls()
     {
-        var options = GameOptions.Standard with { TurnReactionDelay = TimeSpan.FromSeconds(2) };
+        var options = Instant with { TurnReactionDelay = TimeSpan.FromSeconds(2) };
         var r = Layout(options, "6H", NeverLegalOn5H(), "6C 6D 2C", "6S 3D", "4S 2S");
         r.Play(0, "6C 6D");
         r.PlayFails(1, "6S");
@@ -342,10 +342,58 @@ public class HandAndTableTests
     [Fact]
     public void Agents_cope_with_a_reaction_delay()
     {
-        var options = GameOptions.Standard with { TurnReactionDelay = TimeSpan.FromSeconds(1.5) };
+        var options = Instant with { TurnReactionDelay = TimeSpan.FromSeconds(1.5) };
         var rng = new Random(3);
         var round = Round.Deal(options, new[] { 0, 1, 2 }, dealer: 0, dealSize: 6, rng);
         RoundRunner.PlayOut(round, round.Bots());
         Assert.NotNull(round.Result);
+    }
+}
+
+public class ReviewAndDisplayTests
+{
+    [Fact]
+    public void Standard_pause_between_turns_is_3_seconds_and_review_is_the_last_4_plays()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(3), GameOptions.Standard.TurnReactionDelay);
+        Assert.Equal(4, GameOptions.Standard.ReviewablePlays);
+    }
+
+    [Fact]
+    public void Players_can_review_only_the_last_4_plays()
+    {
+        // Hearts back and forth: QH, 4H, KH, 6H, AH.
+        var r = Layout("5H", NeverLegalOn5H(), "QH KH AH 2D", "4H 6H 3D");
+        r.Play(0, "QH");
+        r.Play(1, "4H");
+        r.Play(0, "KH");
+        r.Play(1, "6H");
+        r.Play(0, "AH");
+
+        Assert.Equal(5, r.PlayHistory.Count());
+        Assert.Equal(Cs("4H KH 6H AH"), r.ReviewablePlays.Select(p => p.Cards[0]));
+    }
+
+    [Fact]
+    public void Hand_display_is_public_and_can_be_changed_any_time()
+    {
+        var r = Layout("5H", NeverLegalOn5H(), "QH 2D", "3D 4D 6S", "KS");
+        var result = r.Ok(new SetHandDisplay(1, HandDisplay.Split, 2));
+
+        Assert.Contains(new HandDisplayChanged(1, HandDisplay.Split, 2), result.Events);
+        Assert.Equal((HandDisplay.Split, 2), r.DisplayOf(1));
+        r.Fails(new SetHandDisplay(1, HandDisplay.Split, 0));
+        r.Fails(new SetHandDisplay(1, HandDisplay.Stacked, 2));
+    }
+
+    [Fact]
+    public void Hand_display_changes_can_be_limited_or_turned_off()
+    {
+        var limited = Layout(Instant with { HandDisplayChangesPerRound = 1 }, "5H", NeverLegalOn5H(), "QH 2D", "3D");
+        limited.Ok(new SetHandDisplay(0, HandDisplay.Stacked));
+        limited.Fails(new SetHandDisplay(0, HandDisplay.Standard));
+
+        var off = Layout(Instant with { HandDisplaysEnabled = false }, "5H", NeverLegalOn5H(), "QH 2D", "3D");
+        off.Fails(new SetHandDisplay(0, HandDisplay.Stacked));
     }
 }

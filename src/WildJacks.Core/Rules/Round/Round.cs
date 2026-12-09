@@ -164,6 +164,7 @@ public sealed partial class Round
             Announce announce => TryAnnounce(seat, announce.Kind),
             CallOut callOut => TryCallOut(seat, callOut.Target),
             ArrangeHand arrange => TryArrangeHand(seat, arrange.Order),
+            SetHandDisplay display => TrySetHandDisplay(seat, display.Display, display.SplitStackCount),
             _ when Phase == TurnPhase.Cooldown => "The round is over; only \"Lock\" can still be called.",
             _ when action.Player != CurrentPlayer => $"It's not player {action.Player}'s turn.",
             _ when Now < NextTurnActionAt => "Wait a moment: players can still react to the last play.",
@@ -298,6 +299,12 @@ public sealed partial class Round
         public TimeSpan? ExposedSince { get; set; }
 
         public int PointsLost { get; set; }
+
+        public HandDisplay Display { get; set; } = HandDisplay.Standard;
+
+        public int SplitStackCount { get; set; }
+
+        public int DisplayChanges { get; set; }
     }
 
     private sealed class HoardingWatch(int handCap, int turns)

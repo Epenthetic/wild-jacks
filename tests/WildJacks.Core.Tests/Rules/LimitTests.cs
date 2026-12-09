@@ -6,7 +6,7 @@ namespace WildJacks.Core.Tests.Rules;
 public class PassLimitTests
 {
     // A small limit keeps the scripts short; the standard value is checked separately.
-    private static readonly GameOptions Options = GameOptions.Standard with { PassLimit = 3 };
+    private static readonly GameOptions Options = Instant with { PassLimit = 3 };
 
     [Fact]
     public void Standard_pass_limit_is_10()
@@ -96,7 +96,7 @@ public class PassLimitTests
 public class HoardingTests
 {
     // Small numbers keep the script short: limit 4 cards, 3 turns to play 2 cards.
-    private static readonly GameOptions Options = GameOptions.Standard with
+    private static readonly GameOptions Options = Instant with
     {
         HoardingLimitByPlayerCount = new Dictionary<int, int> { [2] = 4 },
         HoardingWarningTurns = 3,

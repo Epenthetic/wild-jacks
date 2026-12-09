@@ -104,7 +104,7 @@ public class StackingTests
     [Fact]
     public void Mixed_power_stack_can_be_turned_off()
     {
-        var options = GameOptions.Standard with { AllowMixedPowerStacks = false };
+        var options = Instant with { AllowMixedPowerStacks = false };
         var r = Layout(options, "4S", "", "8S 8H 7H", "QC", "QD", "KD");
         r.PlayFails(0, "8S 8H 7H");
     }

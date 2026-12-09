@@ -68,6 +68,19 @@ public enum RoundEndReason
     Cancelled,
 }
 
+/// <summary>How a player's hand is shown to everyone, including themselves.</summary>
+public enum HandDisplay
+{
+    /// <summary>All cards shown.</summary>
+    Standard,
+
+    /// <summary>All cards in one row; only a single card shows.</summary>
+    Stacked,
+
+    /// <summary>A stack of <c>SplitStackCount</c> cards on one side, the rest spread.</summary>
+    Split,
+}
+
 public enum RoundOutcome
 {
     Won,
@@ -104,6 +117,9 @@ public sealed record CallOut(int Player, int Target) : PlayerAction(Player);
 
 /// <summary>Rearrange your own hand. <paramref name="Order"/> must contain exactly the cards in hand. Allowed at any time.</summary>
 public sealed record ArrangeHand(int Player, IReadOnlyList<Card> Order) : PlayerAction(Player);
+
+/// <summary>Choose how your hand is displayed. For <see cref="HandDisplay.Split"/>, <paramref name="SplitStackCount"/> cards go in the stack.</summary>
+public sealed record SetHandDisplay(int Player, HandDisplay Display, int SplitStackCount = 0) : PlayerAction(Player);
 
 /// <summary>End the turn without playing. Only allowed after drawing.</summary>
 public sealed record EndTurn(int Player) : PlayerAction(Player);
@@ -155,6 +171,9 @@ public sealed record HandArranged(int Player, IReadOnlyList<Card> Order) : GameE
 
 /// <summary>A player emptied their hand. The between-rounds window starts.</summary>
 public sealed record PlayerWentOut(int Player) : GameEvent;
+
+/// <summary>Public: everyone sees how the player's hand is now displayed.</summary>
+public sealed record HandDisplayChanged(int Player, HandDisplay Display, int SplitStackCount) : GameEvent;
 
 public sealed record HandsSwapped(int First, int Second) : GameEvent;
 

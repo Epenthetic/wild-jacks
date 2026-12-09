@@ -19,6 +19,8 @@ Use the template below. Keep records short and free of rule text (see 0003).
 | 0011 | [Hiding information is the presentation layer's job](0011-hidden-information-in-presentation.md) | Accepted |
 | 0012 | [Hand order is part of Core state](0012-hand-order-in-core.md) | Accepted |
 | 0013 | [Documentation structure and freshness](0013-docs-and-decision-records.md) | Accepted |
+| 0014 | [Players review only the most recent plays](0014-limited-play-review.md) | Accepted |
+| 0015 | [Hand displays are public Core state](0015-hand-display-state.md) | Accepted (draft mechanic) |
 
 ## Template
 

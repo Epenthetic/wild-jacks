@@ -58,7 +58,7 @@ Godot paths and headless run: see [docs/tech-stack.md](docs/tech-stack.md). Godo
 2. Settle the open questions in `RULES.md` (in progress)
 3. ~~Scaffold solution, Core, tests and Godot project~~
 4. ~~Core: dealing, turns, power cards, answers, stacking, limits, scoring, elimination, next dealer~~
-5. ~~Announcements, callouts, Lock claims, cooldown, hand arranging, play history, reaction delay; `IAgent` + `SimpleAgent`~~ (107 tests)
+5. ~~Announcements, callouts, Lock claims, cooldown, hand order and displays, play review, reaction delay; `IAgent` + `SimpleAgent`~~ (111 tests)
 6. ~~Docs structure: architecture, tech stack, game loop, decision records, skills~~
 7. Godot UI for local play against `SimpleAgent` opponents; smarter agents later
 8. Settings menus (game length, custom options, assisted mode)

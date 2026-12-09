@@ -51,7 +51,7 @@ wild-jacks/
 │   │       ├── Round.Limits.cs          # anti-griefing limits, forfeits
 │   │       ├── Round.Announcements.cs   # announcements, callouts, lock claims, reminders
 │   │       ├── Round.Ending.cs          # going out, cooldown, results
-│   │       └── Round.Hand.cs            # hand arranging, play history
+│   │       └── Round.Hand.cs            # hand order and display, play history and review window
 │   └── AI/
 │       ├── IAgent.cs            # ChooseAction + React
 │       ├── SimpleAgent.cs       # baseline opponent
@@ -80,7 +80,8 @@ Details of phases, actions and events: [game-loop-state.md](game-loop-state.md).
 | Time only passes through `Tick` | [0006](decisions/0006-explicit-game-clock.md) |
 | Modular by concern; swap pieces on demand | [0008](decisions/0008-round-partial-classes-by-concern.md), [0009](decisions/0009-agents-behind-iagent.md) |
 | Unsettled rules stay switchable via `GameOptions` | [0010](decisions/0010-open-questions-behind-options.md) |
-| Hiding information is the presentation layer's job | [0011](decisions/0011-hidden-information-in-presentation.md) |
+| Hiding information is the presentation layer's job | [0011](decisions/0011-hidden-information-in-presentation.md), [0014](decisions/0014-limited-play-review.md) |
+| Hand order and display are Core state | [0012](decisions/0012-hand-order-in-core.md), [0015](decisions/0015-hand-display-state.md) |
 
 ## Not built yet
 
