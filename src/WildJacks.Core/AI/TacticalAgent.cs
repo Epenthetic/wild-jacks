@@ -6,21 +6,21 @@ namespace WildJacks.Core.AI;
 /// <summary>
 /// A more human opponent. It scores every legal play it could make:
 /// <list type="bullet">
-/// <item>takes a Lock when it can, and avoids leaving three (or two) of a kind on top for the next player to lock, unless it holds the missing card;</item>
+/// <item>takes a Lock when it can, and avoids leaving a run on top that the next player is likely to lock, judging from the cards it has seen;</item>
 /// <item>saves attack cards for opponents who are close to going out, instead of hitting whoever sits next;</item>
-/// <item>keeps wild cards, sheds high cards, and leaves a suit it can follow;</item>
+/// <item>sheds as many cards as it can, high ones first, keeps wild cards, and leaves a suit it can follow;</item>
 /// <item>draws instead of playing when every play would hand someone a Lock.</item>
 /// </list>
 /// Reactions (Lock calls, callouts, challenges) come from <see cref="SimpleAgent"/> with the given attentiveness.
 /// It only uses what the table shows: its own hand, the pile, plays so far and opponents' card counts.
+/// Pass <c>seesWholeStacks: false</c> when others' stacks are partly hidden (sneak games): it then counts only the top card of their plays.
 /// </summary>
-public sealed class TacticalAgent(Random rng, double attentiveness = 0.3) : IAgent
+public sealed class TacticalAgent(Random rng, double attentiveness = 0.3, TacticalTuning? tuning = null, bool seesWholeStacks = true) : IAgent
 {
     private const double GoOut = 1000;
     private const double TakeLock = 800;
-    private const double OpenThreeForLock = -120;
-    private const double OpenTwoForLock = -25;
-    private const double AvoidByDrawingBelow = -60;
+
+    private readonly TacticalTuning _t = tuning ?? TacticalTuning.Default;
 
     private readonly SimpleAgent _reactions = new(rng, attentiveness);
 
@@ -45,7 +45,7 @@ public sealed class TacticalAgent(Random rng, double attentiveness = 0.3) : IAge
         }
 
         // A human doesn't hand the next player a Lock if a draw might give them something better.
-        if (best.score < AvoidByDrawingBelow && hand.Count < 8)
+        if (best.score < _t.DrawInsteadBelow && hand.Count < 8)
         {
             if (!round.HasDrawnThisTurn && round.DrawPileCount > 0)
             {
@@ -109,7 +109,8 @@ public sealed class TacticalAgent(Random rng, double attentiveness = 0.3) : IAge
         }
 
         var score = rng.NextDouble() * 3; // a little variety
-        score += cards.Sum(c => c.Points) * 0.3; // shed high cards
+        score += cards.Sum(c => c.Points) * _t.PointsWeight;
+        score += cards.Count * _t.ShedWeight; // fewer cards in hand is the whole game // shed high cards
 
         var run = RunAfter(round, cards);
         if (run >= 4)
@@ -117,27 +118,25 @@ public sealed class TacticalAgent(Random rng, double attentiveness = 0.3) : IAge
             return TakeLock;
         }
 
-        var missing = 4 - run;
-        var holdTheRest = remaining.Count(c => c.Rank == cards[^1].Rank) >= missing;
-        if (!cards[^1].IsJoker && !holdTheRest)
+        if (run >= 2)
         {
-            score += run == 3 ? OpenThreeForLock : run == 2 ? OpenTwoForLock : 0;
+            score -= _t.LockRiskPenalty * LockRisk(round, player, remaining, cards, run);
         }
 
-        score += AttackValue(round, player, cards);
+        score += AttackValue(round, player, cards, _t);
 
         // Wilds are flexible: keep them unless nothing else works.
-        score -= cards.Count(c => c.Rank == Rank.Jack) * 15;
-        score -= cards.Count(c => c.IsJoker) * 10;
+        score -= cards.Count(c => c.Rank == Rank.Jack) * _t.JackPenalty;
+        score -= cards.Count(c => c.IsJoker) * _t.JokerPenalty;
 
         // Leave a suit we can follow next time.
         var suit = cards[^1].IsWild ? FavouriteSuit(remaining) : cards[^1].Suit;
-        score += remaining.Count(c => c.Suit == suit || c.Rank == cards[^1].Rank) * 2;
+        score += remaining.Count(c => c.Suit == suit || c.Rank == cards[^1].Rank) * _t.FollowWeight;
         return score;
     }
 
     /// <summary>Power cards are worth playing against opponents close to going out, and worth saving otherwise.</summary>
-    private static double AttackValue(Round round, int player, IReadOnlyList<Card> cards)
+    private static double AttackValue(Round round, int player, IReadOnlyList<Card> cards, TacticalTuning t)
     {
         var opponents = round.Players.Where(p => p != player && round.StatusOf(p) == PlayerStatus.Active).ToList();
         if (opponents.Count == 0)
@@ -159,11 +158,92 @@ public sealed class TacticalAgent(Random rng, double attentiveness = 0.3) : IAge
             }
 
             value += card.Rank == Rank.Eight
-                ? (threat * 25) - 6
-                : (threat * 35) - 12; // a draw card is also a defence: save it unless it hurts a leader
+                ? (threat * t.SkipThreatWeight) + t.SkipBase
+                : (threat * t.DrawThreatWeight) + t.DrawBase; // a draw card is also a defence: save it unless it hurts a leader
         }
 
         return value;
+    }
+
+    /// <summary>
+    /// The chance that the next player holds the cards to finish a Lock on this run.
+    /// Cards of that number already seen on the pile or in our own hand can't be theirs; the rest are spread over the unseen cards.
+    /// </summary>
+    private double LockRisk(Round round, int player, IReadOnlyList<Card> remaining, IReadOnlyList<Card> cards, int run)
+    {
+        var rank = cards[^1].Rank;
+        var missing = 4 - run;
+        var unseen = 4 - remaining.Count(c => c.Rank == rank) - SeenOnPile(round, player, rank) - cards.Count(c => c.Rank == rank);
+        if (unseen < missing)
+        {
+            return 0;
+        }
+
+        var next = NextOpponent(round, player, player);
+        var nextHand = round.HandOf(next).Count;
+        var pool = round.DrawPileCount + round.Players
+            .Where(p => p != player && round.StatusOf(p) == PlayerStatus.Active)
+            .Sum(p => round.HandOf(p).Count);
+        return AtLeast(missing, unseen, nextHand, pool);
+    }
+
+    /// <summary>Cards of this number played onto the pile since it was last reshuffled.</summary>
+    private int SeenOnPile(Round round, int player, Rank rank)
+    {
+        var seen = 0;
+        foreach (var e in round.Log)
+        {
+            switch (e)
+            {
+                case RoundStarted s:
+                    seen = s.StartingCard.Rank == rank ? 1 : 0;
+                    break;
+                case DiscardReshuffled:
+                    seen = round.TopCard.Rank == rank ? 1 : 0; // only the top card stays; close enough
+                    break;
+                case CardsPlayed p:
+                    var visible = seesWholeStacks || p.Player == player ? p.Cards : p.Cards.TakeLast(1);
+                    seen += visible.Count(c => c.Rank == rank);
+                    break;
+            }
+        }
+
+        return seen;
+    }
+
+    /// <summary>Hypergeometric: the chance that a hand of <paramref name="hand"/> cards from <paramref name="pool"/> holds at least <paramref name="need"/> of <paramref name="good"/>.</summary>
+    private static double AtLeast(int need, int good, int hand, int pool)
+    {
+        if (pool <= 0 || hand <= 0)
+        {
+            return 0;
+        }
+
+        hand = Math.Min(hand, pool);
+        good = Math.Min(good, pool);
+        var below = 0.0;
+        for (var k = 0; k < need; k++)
+        {
+            below += Choose(good, k) * Choose(pool - good, hand - k) / Choose(pool, hand);
+        }
+
+        return Math.Clamp(1 - below, 0, 1);
+    }
+
+    private static double Choose(int n, int k)
+    {
+        if (k < 0 || k > n)
+        {
+            return 0;
+        }
+
+        var result = 1.0;
+        for (var i = 1; i <= k; i++)
+        {
+            result = result * (n - k + i) / i;
+        }
+
+        return result;
     }
 
     /// <summary>How many cards of the same number would be on top of the pile after this play (Jokers break a run).</summary>
@@ -252,4 +332,29 @@ public sealed class TacticalAgent(Random rng, double attentiveness = 0.3) : IAge
             .Select(g => g.Key)
             .DefaultIfEmpty(Suit.Hearts)
             .First();
+}
+
+/// <summary>Weights for <see cref="TacticalAgent"/>'s scoring, so it can be tuned and measured without code changes.</summary>
+public sealed record TacticalTuning
+{
+    public static readonly TacticalTuning Default = new();
+
+    /// <summary>Penalty for handing the next player a Lock, multiplied by the chance they can take it.</summary>
+    public double LockRiskPenalty { get; init; } = 300;
+
+    /// <summary>Draw instead of playing when the best play scores below this.</summary>
+    public double DrawInsteadBelow { get; init; } = -60;
+
+    public double PointsWeight { get; init; } = 0.3;
+
+    /// <summary>Bonus per card played.</summary>
+    public double ShedWeight { get; init; } = 8;
+    public double JackPenalty { get; init; } = 15;
+    public double JokerPenalty { get; init; } = 10;
+    public double FollowWeight { get; init; } = 2;
+
+    public double DrawThreatWeight { get; init; } = 35;
+    public double DrawBase { get; init; } = -12;
+    public double SkipThreatWeight { get; init; } = 25;
+    public double SkipBase { get; init; } = -6;
 }

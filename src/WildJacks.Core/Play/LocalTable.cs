@@ -51,7 +51,7 @@ public sealed class LocalTable
         _rng = rng;
         _timing = timing ?? TableTiming.Default;
         Game = new Game(options, playerCount, rng);
-        makeAgent ??= _ => new TacticalAgent(rng, attentiveness: 0.3);
+        makeAgent ??= _ => new TacticalAgent(rng, attentiveness: 0.3, seesWholeStacks: !options.SneakCardsAllowed);
         _agents = Enumerable.Range(0, playerCount).Where(p => p != humanSeat).ToDictionary(p => p, makeAgent);
         BeginNextRound();
     }

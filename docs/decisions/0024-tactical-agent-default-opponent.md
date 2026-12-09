@@ -1,6 +1,6 @@
 # 0024. A tactical agent is the default opponent
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [0025](0025-tactical-agent-tuned-by-measurement.md)
 - **Date:** 2026-12-09
 
 ## Context
@@ -22,4 +22,4 @@ In the first playtest, `SimpleAgent` opponents played the first legal card they 
 ## Consequences
 
 - Agents only use public information: their own hand, the pile, plays and opponents' card counts.
-- Scoring weights are constants in `TacticalAgent`, easy to tune after more playtests.
+- Scoring weights are easy to tune after more playtests (now a `TacticalTuning` record, ADR 0025).
