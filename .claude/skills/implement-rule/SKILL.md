@@ -12,7 +12,8 @@ description: Add or change a Wild Jacks game rule in the C# rules engine (WildJa
    - `Round.Limits.cs` - pass limit, hoarding, stalls, forfeits
    - `Round.Announcements.cs` - announcements, callouts, lock claims, reminders
    - `Round.Ending.cs` - going out, cooldown, results
-   - `Round.Hand.cs` - hand arranging, history
+   - `Round.Hand.cs` - hand order and displays, history
+   - `Round.Sneak.cs` - sneak cards and challenges (new mutable state must also go in its `Snapshot`)
    - Game-level rules (life points, dealer, eliminations): `Game.cs`
    - New concern: add a new `Round.<Concern>.cs` partial file.
 3. **Values go in `GameOptions`** with a short XML doc comment. No magic numbers in Round.

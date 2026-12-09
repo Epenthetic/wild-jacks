@@ -1,6 +1,6 @@
 # 0015. Hand displays are public Core state
 
-- **Status:** Accepted (mechanic is a draft; limits undecided)
+- **Status:** Accepted; amended by [0017](0017-display-limits-and-overflow-in-core.md) (limits and Overflow)
 - **Date:** 2026-12-09
 
 ## Context

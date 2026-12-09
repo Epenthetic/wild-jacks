@@ -159,8 +159,10 @@ public sealed partial class Round
         }
 
         var logStart = _log.Count;
+        var window = _challengeWindow;
         var error = action switch
         {
+            Challenge => TryChallenge(seat),
             Announce announce => TryAnnounce(seat, announce.Kind),
             CallOut callOut => TryCallOut(seat, callOut.Target),
             ArrangeHand arrange => TryArrangeHand(seat, arrange.Order),
@@ -175,6 +177,11 @@ public sealed partial class Round
             AcceptAttack => TryAccept(),
             _ => "Unknown action.",
         };
+
+        if (error is null && ReferenceEquals(_challengeWindow, window) && ClosesChallengeWindow(action))
+        {
+            _challengeWindow = null;
+        }
 
         return error is null
             ? new ApplyResult(true, null, _log.Skip(logStart).ToList())
@@ -305,10 +312,18 @@ public sealed partial class Round
         public int SplitStackCount { get; set; }
 
         public int DisplayChanges { get; set; }
+
+        /// <summary>Own turns started since the current Stacked or Split display was chosen (including the turn it was chosen in).</summary>
+        public int DisplayTurnsUsed { get; set; }
+
+        /// <summary>Every display choice this round, Standard included.</summary>
+        public int DisplayChoices { get; set; }
     }
 
     private sealed class HoardingWatch(int handCap, int turns)
     {
+        public HoardingWatch Copy() => new(HandCap, TurnsLeft) { CardsPlayed = CardsPlayed };
+
         public int HandCap { get; } = handCap;
 
         public int TurnsLeft { get; set; } = turns;

@@ -41,18 +41,7 @@ public sealed partial class Round
 
         for (var i = 1; i < cards.Count; i++)
         {
-            var previous = cards[i - 1];
-            var card = cards[i];
-            if (card.Rank == previous.Rank)
-            {
-                continue;
-            }
-
-            var mixable = _options.AllowMixedPowerStacks
-                && previous.Rank is Rank.Seven or Rank.Eight
-                && card.Rank is Rank.Seven or Rank.Eight
-                && card.Suit == previous.Suit;
-            if (!mixable)
+            if (!Chains(cards[i - 1], cards[i]))
             {
                 return "Stacked cards must all be the same number or symbol.";
             }
@@ -60,6 +49,14 @@ public sealed partial class Round
 
         return null;
     }
+
+    /// <summary>True if <paramref name="card"/> may follow <paramref name="previous"/> in a stack.</summary>
+    private bool Chains(Card previous, Card card) =>
+        card.Rank == previous.Rank
+        || (_options.AllowMixedPowerStacks
+            && previous.Rank is Rank.Seven or Rank.Eight
+            && card.Rank is Rank.Seven or Rank.Eight
+            && card.Suit == previous.Suit);
 
     private void Begin(Card starting)
     {
@@ -116,27 +113,34 @@ public sealed partial class Round
     {
         var seat = _seats[play.Player];
         var error = (play.Cards.Count == 0 ? "Play at least one card." : null)
-            ?? CheckOwned(seat, play.Cards)
-            ?? CheckStack(play.Cards)
-            ?? CheckSuitChoice(play.Cards[^1], play.ChosenSuit);
+            ?? CheckOwned(seat, play.Cards);
         if (error is not null)
         {
             return error;
         }
+
+        var (real, sneaked, stackError) = SplitSneakCards(seat, play.Cards);
+        error = stackError ?? CheckSuitChoice(play.Cards[^1], play.ChosenSuit);
+        if (error is not null)
+        {
+            return error;
+        }
+
+        var before = sneaked ? Capture() : null; // a caught sneak puts everything back
 
         if (play.Announce.HasFlag(Announcement.LastCard))
         {
             DeclareLastCard(seat, cardsAboutToPlay: play.Cards.Count);
         }
 
-        PutOnPile(seat, play.Cards, play.ChosenSuit, isAnswer: false);
-        if (play.Announce.HasFlag(Announcement.Lock) && ClaimLockWithPlay(seat, BuildEffects(seat.Id, play.Cards)))
+        PutOnPile(seat, play.Cards, play.ChosenSuit, isAnswer: false, before);
+        if (play.Announce.HasFlag(Announcement.Lock) && ClaimLockWithPlay(seat, BuildEffects(seat.Id, real)))
         {
             return null;
         }
 
         FinishOwnTurn(seat, countsTowardHoarding: true);
-        ResolvePlay(seat, play.Cards);
+        ResolvePlay(seat, real); // sneak cards have no power
         return null;
     }
 
@@ -217,6 +221,7 @@ public sealed partial class Round
             _drewThisTurn = false;
             _hadLegalPlayAtTurnStart = HasLegalPlay(player);
             Emit(new TurnStarted(player));
+            CountDisplayTurn(seat);
 
             if (_hadLegalPlayAtTurnStart || (PileHasCards && !IsCappedByHoarding(seat)))
             {
@@ -247,8 +252,9 @@ public sealed partial class Round
         return null;
     }
 
-    private void PutOnPile(Seat seat, IReadOnlyList<Card> cards, Suit? chosen, bool isAnswer)
+    private void PutOnPile(Seat seat, IReadOnlyList<Card> cards, Suit? chosen, bool isAnswer, Snapshot? before = null)
     {
+        _challengeWindow = new ChallengeWindow(seat.Id, cards.ToList(), before);
         foreach (var card in cards)
         {
             seat.Hand.Remove(card);

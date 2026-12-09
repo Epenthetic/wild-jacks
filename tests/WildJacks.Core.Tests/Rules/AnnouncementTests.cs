@@ -387,13 +387,80 @@ public class ReviewAndDisplayTests
     }
 
     [Fact]
-    public void Hand_display_changes_can_be_limited_or_turned_off()
+    public void Standard_display_limits()
     {
-        var limited = Layout(Instant with { HandDisplayChangesPerRound = 1 }, "5H", NeverLegalOn5H(), "QH 2D", "3D");
-        limited.Ok(new SetHandDisplay(0, HandDisplay.Stacked));
-        limited.Fails(new SetHandDisplay(0, HandDisplay.Standard));
+        var o = GameOptions.Standard;
+        Assert.Equal(3, o.HandDisplayChangesPerRound);
+        Assert.Equal(2, o.StackedDisplayTurns);
+        Assert.Equal(3, o.SplitDisplayTurns);
+        Assert.Equal(20, o.OverflowHandSize);
+    }
 
+    [Fact]
+    public void Stacked_and_split_can_be_chosen_3_times_a_round_and_standard_is_free()
+    {
+        var r = Layout("5H", NeverLegalOn5H(), "QH 2D", "3D");
+        r.Ok(new SetHandDisplay(0, HandDisplay.Stacked));
+        r.Ok(new SetHandDisplay(0, HandDisplay.Standard));
+        r.Ok(new SetHandDisplay(0, HandDisplay.Split, 1));
+        r.Ok(new SetHandDisplay(0, HandDisplay.Stacked));
+        r.Fails(new SetHandDisplay(0, HandDisplay.Split, 1));
+        r.Ok(new SetHandDisplay(0, HandDisplay.Standard));
+        r.Ok(new SetHandDisplay(0, HandDisplay.Standard));
+    }
+
+    [Fact]
+    public void Hand_displays_can_be_turned_off()
+    {
         var off = Layout(Instant with { HandDisplaysEnabled = false }, "5H", NeverLegalOn5H(), "QH 2D", "3D");
         off.Fails(new SetHandDisplay(0, HandDisplay.Stacked));
+    }
+
+    [Fact]
+    public void Stacked_reverts_to_standard_after_2_of_the_players_turns()
+    {
+        var r = Layout("5H", NeverLegalOn5H(), "QH KH AH 2D", "4H 6H 3D");
+        r.Ok(new SetHandDisplay(1, HandDisplay.Stacked)); // chosen outside P1's turn
+        r.Play(0, "QH"); // P1's turn 1
+        r.Play(1, "4H");
+        r.Play(0, "KH"); // P1's turn 2
+        Assert.Equal((HandDisplay.Stacked, 0), r.DisplayOf(1));
+        r.Play(1, "6H");
+        var result = r.Play(0, "AH"); // P1's turn 3
+
+        Assert.Contains(new HandDisplayChanged(1, HandDisplay.Standard, 0, Expired: true), result.Events);
+        Assert.Equal((HandDisplay.Standard, 0), r.DisplayOf(1));
+    }
+
+    [Fact]
+    public void Split_reverts_after_3_turns_counting_the_turn_it_was_chosen_in()
+    {
+        var r = Layout("5H", NeverLegalOn5H(), "QH KH AH 2D", "4H 6H 3H 3D");
+        r.Ok(new SetHandDisplay(0, HandDisplay.Split, 1)); // during P0's turn 1
+        r.Play(0, "QH");
+        r.Play(1, "4H"); // P0's turn 2
+        r.Play(0, "KH");
+        r.Play(1, "6H"); // P0's turn 3
+        Assert.Equal((HandDisplay.Split, 1), r.DisplayOf(0));
+        r.Play(0, "AH");
+        r.Play(1, "3H"); // P0's turn 4
+
+        Assert.Equal((HandDisplay.Standard, 0), r.DisplayOf(0));
+    }
+
+    [Fact]
+    public void Overflow_is_forced_on_big_hands_and_cant_be_chosen_or_bluffed()
+    {
+        var r = Layout(Instant with { OverflowHandSize = 3 }, "5H", NeverLegalOn5H(), "QH 2D", "3D 4D 6D");
+        r.Fails(new SetHandDisplay(0, HandDisplay.Overflow));
+        r.Ok(new SetHandDisplay(0, HandDisplay.Stacked));
+
+        Assert.Equal((HandDisplay.Overflow, 0), r.DisplayOf(1));
+        r.Fails(new SetHandDisplay(1, HandDisplay.Stacked));
+        r.Fails(new SetHandDisplay(1, HandDisplay.Split, 1));
+        r.Ok(new SetHandDisplay(1, HandDisplay.Standard));
+
+        r.DrawAndPass(0); // P0 reaches 3 cards: Overflow overrides Stacked
+        Assert.Equal((HandDisplay.Overflow, 0), r.DisplayOf(0));
     }
 }

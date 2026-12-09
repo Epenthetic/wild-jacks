@@ -65,8 +65,29 @@ public sealed record GameOptions
     /// <summary>Players may choose how their hand is displayed to everyone (draft mechanic).</summary>
     public bool HandDisplaysEnabled { get; init; } = true;
 
-    /// <summary>Display changes allowed per player per round; null means unlimited. Limits not decided yet.</summary>
-    public int? HandDisplayChangesPerRound { get; init; }
+    /// <summary>Times per round each player may choose Stacked or Split (going back to Standard is free); null means unlimited.</summary>
+    public int? HandDisplayChangesPerRound { get; init; } = 3;
+
+    /// <summary>Own turns a Stacked display lasts before reverting to Standard (the turn it's chosen in counts); null means no limit.</summary>
+    public int? StackedDisplayTurns { get; init; } = 2;
+
+    /// <summary>Own turns a Split display lasts before reverting to Standard (the turn it's chosen in counts); null means no limit.</summary>
+    public int? SplitDisplayTurns { get; init; } = 3;
+
+    /// <summary>Hand size at which the forced Overflow display takes over. Provisional value.</summary>
+    public int OverflowHandSize { get; init; } = 20;
+
+    /// <summary>Experienced-player mode: invalid cards may be hidden mid-stack and plays can be challenged. Off in standard and casual games.</summary>
+    public bool SneakCardsAllowed { get; init; }
+
+    /// <summary>Most sneak cards hidden in one stack.</summary>
+    public int SneakCardsPerPlay { get; init; } = 1;
+
+    /// <summary>Cards drawn by a player caught with a sneak card (after taking the stack back).</summary>
+    public int SneakCaughtPenaltyDraw { get; init; } = 2;
+
+    /// <summary>Cards drawn by a player whose challenge finds no sneak card.</summary>
+    public int WrongChallengePenaltyDraw { get; init; } = 2;
 
     /// <summary>Extra points every losing player loses when a round ends in a Slam or Slam reversal.</summary>
     public int SlamPenalty { get; init; } = 25;

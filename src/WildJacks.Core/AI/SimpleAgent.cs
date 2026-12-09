@@ -6,7 +6,7 @@ namespace WildJacks.Core.AI;
 /// <summary>
 /// A straightforward opponent: answers attacks when it can, sheds its most valuable legal cards (stacking same-rank cards),
 /// draws when stuck, and announces "Last card". <paramref name="attentiveness"/> (0-1) is the chance it notices a Lock or
-/// a missed "Last card" each time it reacts.
+/// a missed "Last card" or a sneak card each time it reacts. It never sneaks cards itself.
 /// </summary>
 public sealed class SimpleAgent(Random rng, double attentiveness = 1.0) : IAgent
 {
@@ -55,6 +55,11 @@ public sealed class SimpleAgent(Random rng, double attentiveness = 1.0) : IAgent
         if (round.IsLockOnPile && Notices())
         {
             return new Announce(player, Announcement.Lock);
+        }
+
+        if (round.IsSneakOnPile && round.CanChallenge(player) && Notices())
+        {
+            return new Challenge(player);
         }
 
         if (round.CanCallOut(player))
