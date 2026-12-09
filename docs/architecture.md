@@ -40,6 +40,7 @@ wild-jacks/
 │   ├── game-loop-state.md       # engine phases, actions, events
 │   └── decisions/               # numbered decision records
 ├── .claude/skills/              # project skills for Claude Code
+├── .github/                     # CI workflow and setup-godot action (ADR 0026)
 ├── .githooks/                   # pre-commit docs check, local-model commit drafts (ADR 0022)
 ├── tools/                       # dev scripts: check_docs.py, draft_commit_msg.py
 ├── src/WildJacks.Core/
@@ -110,7 +111,7 @@ Details of phases, actions and events: [game-loop-state.md](game-loop-state.md).
 
 ## Not built yet
 
-- Final art and animation (the table uses placeholder styling), drag-and-drop hand ordering.
+- Final art and animation (the table uses placeholder styling).
 - Settings menus, assisted mode UI.
-- CI pipeline, environments, branch protection (see [tech-stack.md](tech-stack.md)).
+- Deployment environments, Terraform, branch protection (CI exists: see [tech-stack.md](tech-stack.md)).
 - Online multiplayer (needs a per-player event filter and an authoritative host).

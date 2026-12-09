@@ -10,6 +10,7 @@ _Last updated: 2026-12-09. Update when a tool, version or platform decision chan
 | Godot project | `game/WildJacks.Game.csproj`, `Godot.NET.Sdk/4.7.2`, `net8.0` | References Core. No implicit usings: add `using System.Linq;` etc. |
 | Tests         | xUnit (`WildJacks.Core.Tests`, `net8.0`)       | Internals visible to tests. |
 | .NET          | SDKs 9.0 / 10.0 installed; .NET 8 runtime      | Newer SDKs build `net8.0` fine. |
+| CI            | GitHub Actions (`.github/workflows/ci.yml`)    | [ADR 0026](decisions/0026-ci-on-github-actions.md). |
 | Source control| Git, private GitHub repo `Epenthetic/wild-jacks`, branch `main` | Line endings normalized to LF via `.gitattributes`. Hooks in `.githooks/`. |
 | Dev tooling   | Python 3 scripts in `tools/`; local Ollama models via the Continue extension | [ADR 0022](decisions/0022-local-model-for-routine-dev-work.md). |
 
@@ -58,8 +59,16 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 - Web: Godot 4 C# projects have not supported web export; re-check the current Godot release before planning a browser build.
 - Which platforms ship first is undecided.
 
+## CI ([ADR 0026](decisions/0026-ci-on-github-actions.md))
+
+- GitHub Actions, `.github/workflows/ci.yml`. On every push to `main`, every pull request and on demand.
+- **test** job: docs check, build, unit tests, headless Godot smoke test.
+- **export** job (not on pull requests): Windows and Linux builds from `game/export_presets.cfg`, uploaded as artifacts for 7 days.
+- Godot and its .NET export templates come from the official release via `.github/actions/setup-godot` (cached). Bump `GODOT_VERSION` in the workflow together with the SDK version in `game/WildJacks.Game.csproj`.
+- Export locally: install the export templates from the Godot editor (Editor > Manage Export Templates), then `godot --headless --path game --export-release "Windows Desktop"` writes to `build/windows/`.
+
 ## Planned (not set up yet)
 
-- **CI/CD:** builds, tests and Godot exports in a CI system (for example GitHub Actions), with dev, test, stage and publish environments.
+- **Environments:** dev, test, stage and publish. What stage and publish deploy to depends on target platforms and where the game is published.
 - **Infrastructure:** the author asked for Terraform. Terraform provisions infrastructure (servers, storage, repo settings such as branch protection); the split between Terraform and CI needs confirming with the author before building it.
 - **Branch protection:** once the prototype exists, all changes reach `main` through reviewed pull requests.

@@ -1,0 +1,56 @@
+name: Set up Godot (.NET)
+description: Downloads the Godot .NET editor for Linux (cached), puts `godot` on PATH, and optionally installs export templates.
+inputs:
+  version:
+    description: Godot version, for example 4.7.2
+    required: true
+  templates:
+    description: Also install the .NET export templates (about 1.2 GB, cached)
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Cache Godot
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: ~/godot
+        key: godot-mono-linux-${{ inputs.version }}
+
+    - name: Download Godot
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        mkdir -p ~/godot
+        name="Godot_v${{ inputs.version }}-stable_mono_linux_x86_64"
+        curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${{ inputs.version }}-stable/${name}.zip"
+        unzip -q /tmp/godot.zip -d ~/godot
+        rm /tmp/godot.zip
+
+    - name: Put godot on PATH
+      shell: bash
+      run: |
+        name="Godot_v${{ inputs.version }}-stable_mono_linux_x86_64"
+        mkdir -p ~/.local/bin
+        ln -sf ~/godot/${name}/${name}.x86_64 ~/.local/bin/godot
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+    - name: Cache export templates
+      if: inputs.templates == 'true'
+      id: templates-cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.local/share/godot/export_templates/${{ inputs.version }}.stable.mono
+        key: godot-mono-templates-${{ inputs.version }}
+
+    - name: Download export templates
+      if: inputs.templates == 'true' && steps.templates-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        dest=~/.local/share/godot/export_templates/${{ inputs.version }}.stable.mono
+        mkdir -p "$dest"
+        curl -fsSL -o /tmp/templates.tpz "https://github.com/godotengine/godot/releases/download/${{ inputs.version }}-stable/Godot_v${{ inputs.version }}-stable_mono_export_templates.tpz"
+        unzip -q /tmp/templates.tpz -d /tmp/templates
+        mv /tmp/templates/templates/* "$dest"/
+        rm -rf /tmp/templates /tmp/templates.tpz
+        ls "$dest" | head

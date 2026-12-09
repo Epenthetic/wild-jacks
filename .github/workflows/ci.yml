@@ -1,0 +1,109 @@
+# Build, test and package Wild Jacks. See docs/tech-stack.md ("CI") and ADR 0026.
+# RULES.md is private and never present here: nothing in CI may need it.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.7.2
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  test:
+    name: Build, test, docs check, smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Docs check
+        run: python tools/check_docs.py
+
+      # Debug: the Godot editor binary used for the smoke test loads the Debug game assembly.
+      - name: Build
+        run: dotnet build WildJacks.sln
+
+      - name: Unit tests
+        run: dotnet test WildJacks.sln --no-build --logger "trx;LogFileName=results.trx"
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: "**/TestResults/*.trx"
+          retention-days: 7
+
+      - name: Set up Godot
+        uses: ./.github/actions/setup-godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+
+      - name: Smoke test (a bot plays the human seat through the real UI)
+        run: |
+          godot --headless --path game --import
+          timeout 300 godot --headless --path game -- --smoke 2>&1 | tee smoke.log
+          grep -q "Smoke test passed" smoke.log
+
+  export:
+    name: Export ${{ matrix.preset }}
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - preset: Windows Desktop
+            artifact: wild-jacks-windows
+            dir: build/windows
+          - preset: Linux
+            artifact: wild-jacks-linux
+            dir: build/linux
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      - name: Set up Godot with export templates
+        uses: ./.github/actions/setup-godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          templates: true
+
+      - name: Export
+        run: |
+          mkdir -p "${{ matrix.dir }}"
+          godot --headless --path game --import
+          godot --headless --path game --export-release "${{ matrix.preset }}"
+          ls -la "${{ matrix.dir }}"
+          test -n "$(ls -A '${{ matrix.dir }}')"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}-${{ github.sha }}
+          path: ${{ matrix.dir }}
+          retention-days: 7

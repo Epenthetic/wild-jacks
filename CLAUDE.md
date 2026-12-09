@@ -66,7 +66,7 @@ Godot paths and headless run: see [docs/tech-stack.md](docs/tech-stack.md). Godo
 6. ~~Docs structure: architecture, tech stack, game loop, decision records, skills~~
 7. Godot UI for local play: first playable table done (`LocalTable`, `TableView`, code-built placeholder UI, smoke test, `TacticalAgent` opponents, 3-10 s pause setting, watching after elimination, measured agent tuning, drag-to-reorder; 159 tests); still to do: art, animation
 8. Settings menus (game length, custom options, assisted mode)
-9. ~~Git repo~~ (private GitHub repo `Epenthetic/wild-jacks`, branch `main`); still to do: CI pipeline, environments, branch protection
+9. ~~Git repo~~ (private GitHub repo `Epenthetic/wild-jacks`, branch `main`); CI on GitHub Actions (build, tests, smoke test, Windows/Linux exports); still to do: environments, Terraform, branch protection
 10. Online multiplayer (to be scoped)
 
 Undecided: target platforms (Windows/macOS/Linux/mobile), whether online play is in v1, art direction, ideas under consideration in `RULES.md`.

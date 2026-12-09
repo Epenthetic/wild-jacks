@@ -12,7 +12,8 @@ TestResults/
 # Godot
 .godot/
 .import/
-export_presets.cfg
+# export_presets.cfg is tracked: CI exports from it. Secrets go to .godot/export_credentials.cfg (ignored above).
+build/
 *.translation
 
 # Local Claude Code settings
