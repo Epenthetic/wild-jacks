@@ -40,13 +40,16 @@ wild-jacks/
 ├── RULES.md                     # private, gitignored
 ├── WildJacks.sln                # Core + Tests + Game
 ├── src/WildJacks.Core/          # pure C# rules engine, NO Godot references
-│   ├── Cards/                   # Card, Suit, Rank, JokerKind, Deck (built)
-│   ├── Rules/                   # GameOptions (modes, toggles), move validation (planned)
-│   ├── State/                   # GameState, RoundState, PlayerState (planned)
-│   ├── Actions/                 # Play(cards), Draw, Announce, CallOut, ChooseSuit (planned)
-│   ├── Engine/                  # applies actions to state, emits GameEvents (planned)
+│   ├── Cards/                   # Card (+ Parse "7H"/"JokerA"), Suit, Rank, JokerKind, Deck
+│   ├── Rules/
+│   │   ├── GameOptions.cs       # every tunable rule value (presets: Quick/Standard/Long/Custom)
+│   │   ├── DealSizes.cs         # allowed deal sizes per player count, deal names
+│   │   ├── Model.cs             # enums, actions (PlayerAction), events (GameEvent), results
+│   │   ├── Round.cs             # one round: deal, turns, attacks/answers, limits, tally
+│   │   └── Game.cs              # life points, rounds, eliminations, expulsions, next dealer
 │   └── AI/                      # computer opponents, same action API as humans (planned)
 ├── tests/WildJacks.Core.Tests/  # xUnit; one test per rule clause where possible
+│   └── Rules/TestKit.cs         # Layout("5H", drawPile, hands...) builds exact rounds; BotTurn() plays simply
 └── game/                        # Godot project (project.godot), presentation only
     ├── WildJacks.Game.csproj    # references WildJacks.Core
     ├── scenes/Main.tscn
@@ -57,7 +60,8 @@ Design principles:
 
 - **Core is the single source of truth.** Godot scenes never decide legality or scoring; they send an action to Core and render the resulting state and events. That keeps the rules testable and lets a future online server run the same Core without changes.
 - **Deterministic.** All randomness (shuffles, first dealer) comes from an injected seeded `Random`, so tests and bug reports can replay exact games.
-- **Actions in, events out.** `Engine.Apply(state, action)` either rejects the action with a reason or returns the new state plus a list of `GameEvent`s. The UI animates from events.
+- **Actions in, events out.** `Round.Apply(action)` either rejects the action with a reason (`ApplyResult.Error`) or changes the round and returns the `GameEvent`s that happened. The UI animates from events. `Round.Log` holds every event since the deal.
+- **Hidden information is the UI's job.** Events such as `CardDrawn` include the card; the UI must only show it to its owner. Pass-limit counts are never exposed or shown (author's rule); the hoarding warning is shown.
 - **Out-of-turn actions are first-class.** Announcements and callouts can happen outside normal turn order or during a timed window between rounds. Model time as an explicit input (a tick or timestamp), never wall-clock reads inside Core.
 - **Every option lives in `GameOptions`.** Game modes, custom settings and assisted-mode toggles are data, not branches scattered through the UI.
 
@@ -76,7 +80,8 @@ To edit scenes, open `game/project.godot` in the Godot .NET editor. Godot projec
 ## Conventions
 
 - File-scoped namespaces, `PascalCase` public members, `_camelCase` private fields.
-- Core state types are immutable records where practical.
+- Events, actions and results are immutable records. `Round` and `Game` hold mutable state privately and change only through their public methods.
+- Test round layouts: players are 0..n-1, the dealer is the last player, so player 0 goes first.
 - Commits, PRs and tracked files must not contain rule text (see above).
 
 ## Status / roadmap
@@ -84,9 +89,9 @@ To edit scenes, open `game/project.godot` in the Godot .NET editor. Godot projec
 1. ~~Clean up the rules into `RULES.md`~~
 2. Settle the open questions in `RULES.md` (in progress)
 3. ~~Scaffold solution, Core, tests and Godot project~~ (builds, 12 tests pass, Godot loads Core)
-4. Core: dealing, turns, power cards, passing draws and skips, stacking, scoring, elimination
+4. ~~Core: dealing, turns, power cards, answers, stacking, pass limit, hoarding, stalled rounds, scoring, elimination, next dealer~~ (77 tests, incl. bot-played full games)
 5. Announcements, callouts, Lock / Slam / Slam reversal, the between-rounds window
-6. Godot UI for local play against AI opponents
+6. AI opponents (beyond the test bot) and Godot UI for local play
 7. Settings menus (game length, custom options, assisted mode)
 8. ~~Git repo~~ (private GitHub repo `Epenthetic/wild-jacks`, branch `main`); still to do: CI pipeline, environments, branch protection
 9. Online multiplayer (to be scoped)

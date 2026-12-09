@@ -1,0 +1,110 @@
+using WildJacks.Core.Cards;
+
+namespace WildJacks.Core.Rules;
+
+public enum Direction
+{
+    Clockwise = 1,
+    Counterclockwise = -1,
+}
+
+public enum TurnPhase
+{
+    /// <summary>The current player may draw (once), play, or end their turn after drawing.</summary>
+    AwaitingPlay,
+
+    /// <summary>The current player is the last target of an attack and must accept it or answer with one card.</summary>
+    AwaitingAnswer,
+
+    Finished,
+}
+
+public enum PlayerStatus
+{
+    Active,
+    Forfeited,
+}
+
+public enum AttackKind
+{
+    Skip,
+    Draw,
+}
+
+public enum SkipReason
+{
+    SkipCard,
+    DrewFromAttack,
+    PassedOverByAnswer,
+    Stalled,
+    NoLegalPlay,
+}
+
+public enum ForfeitReason
+{
+    PassLimit,
+    Hoarding,
+}
+
+public enum RoundOutcome
+{
+    Won,
+    Cancelled,
+}
+
+public sealed record AttackEffect(int Target, AttackKind Kind, int DrawCount);
+
+public sealed record RoundResult(
+    RoundOutcome Outcome,
+    int? Winner,
+    IReadOnlyDictionary<int, int> PointsLost,
+    IReadOnlyList<int> HoardingForfeits);
+
+// ---- Actions (intents sent by a player) ----
+
+public abstract record PlayerAction(int Player);
+
+public sealed record DrawCard(int Player) : PlayerAction(Player);
+
+/// <summary>Play one card or a stack (in order: first card goes down first). During an attack, this is an answer and must be one card.</summary>
+public sealed record PlayCards(int Player, IReadOnlyList<Card> Cards, Suit? ChosenSuit = null) : PlayerAction(Player);
+
+/// <summary>End the turn without playing. Only allowed after drawing.</summary>
+public sealed record EndTurn(int Player) : PlayerAction(Player);
+
+/// <summary>Take the pending attack (draw and/or be skipped) instead of answering it.</summary>
+public sealed record AcceptAttack(int Player) : PlayerAction(Player);
+
+public sealed record ApplyResult(bool Succeeded, string? Error, IReadOnlyList<GameEvent> Events)
+{
+    internal static ApplyResult Fail(string error) => new(false, error, Array.Empty<GameEvent>());
+}
+
+// ---- Events (what happened, for UI, logs and replays) ----
+
+public abstract record GameEvent;
+
+public sealed record RoundStarted(int Dealer, int DealSize, Card StartingCard) : GameEvent;
+
+public sealed record TurnStarted(int Player) : GameEvent;
+
+/// <summary>A card moved from the draw pile to a hand. <see cref="Forced"/> is true when an attack caused it.</summary>
+public sealed record CardDrawn(int Player, Card Card, bool Forced) : GameEvent;
+
+public sealed record DiscardReshuffled(int CardCount) : GameEvent;
+
+public sealed record CardsPlayed(int Player, IReadOnlyList<Card> Cards, Suit? ChosenSuit, bool IsAnswer) : GameEvent;
+
+public sealed record DirectionChanged(Direction Direction) : GameEvent;
+
+public sealed record AttackPending(int Target, AttackKind Kind, int DrawCount) : GameEvent;
+
+public sealed record PlayerSkipped(int Player, SkipReason Reason) : GameEvent;
+
+public sealed record PlayerForfeited(int Player, ForfeitReason Reason, int PointsLost) : GameEvent;
+
+public sealed record HoardingWarningIssued(int Player, int Turns, int CardsToPlay) : GameEvent;
+
+public sealed record HoardingWarningCleared(int Player) : GameEvent;
+
+public sealed record RoundEnded(RoundResult Result) : GameEvent;
