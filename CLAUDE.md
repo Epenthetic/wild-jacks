@@ -68,5 +68,6 @@ Godot paths and headless run: see [docs/tech-stack.md](docs/tech-stack.md). Godo
 8. ~~Settings menus (game length, custom options, assisted mode)~~: standard/custom setup, assisted hints, saved player settings, rules screen (ADR 0030)
 9. ~~Git repo~~ (private GitHub repo `Epenthetic/wild-jacks`, branch `main`); CI on GitHub Actions (build, tests, smoke test, Windows/Linux exports), tag-based stage/publish releases, Terraform for repo settings; still to do: branch protection (needs GitHub Pro or a public repo)
 10. Online multiplayer (to be scoped)
+11. Accessibility (planned, ADR 0033): text size, colorblind options, controller navigation, rumble and haptics (XInput, mobile); new UI code should already follow the ADR's guidelines
 
-Undecided: the final game name ("Wild Jacks" is a working title, ADR 0032), target platforms (Windows/macOS/Linux/mobile), whether online play is in v1, ideas under consideration in `RULES.md`.
+Undecided: the final game name ("Wild Jacks" is a working title and an existing card app uses a similar name, ADR 0032), target platforms (Windows/macOS/Linux/mobile), whether online play is in v1, ideas under consideration in `RULES.md`.

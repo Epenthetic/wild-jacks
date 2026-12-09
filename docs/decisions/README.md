@@ -38,6 +38,7 @@ Use the template below. Keep records short and free of rule text (see 0003).
 | 0030 | [Menus, player settings and an in-game rules screen](0030-menus-player-settings-and-rules-screen.md) | Accepted |
 | 0031 | [Table animation as a cosmetic layer](0031-table-animation-as-a-cosmetic-layer.md) | Accepted |
 | 0032 | [Cowboy Jacks, the mascot everywhere, and a working title](0032-cowboy-jacks-mascot-and-working-title.md) | Accepted |
+| 0033 | [Accessibility plan](0033-accessibility-plan.md) | Proposed |
 
 ## Template
 
