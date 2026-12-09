@@ -78,7 +78,7 @@ public partial class SetupScreen : CenterContainer
 
         FillPlayers(StandardMaxPlayers, selected: 4);
 
-        AddChild(MascotArt.Beside(Ui.PanelOf(column, Ui.Panel)));
+        AddChild(MascotArt.Beside(Ui.PanelOf(column, Ui.Panel), says: GameInfo.Greeting));
     }
 
     private bool IsCustom => _type.GetSelectedId() == 1;

@@ -32,7 +32,7 @@ jobs:
           for platform in windows linux; do
             dir="artifacts/wild-jacks-${platform}-${{ github.sha }}"
             test -d "$dir" || { echo "missing $dir"; exit 1; }
-            (cd "$dir" && zip -qr "$GITHUB_WORKSPACE/dist/WildJacks-${{ github.ref_name }}-${platform}.zip" .)
+            (cd "$dir" && zip -qr "$GITHUB_WORKSPACE/dist/LockAndSlam-${{ github.ref_name }}-${platform}.zip" .)
           done
           ls -la dist
 
@@ -40,6 +40,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          flags=(--generate-notes --title "Wild Jacks ${{ github.ref_name }}")
+          flags=(--generate-notes --title "Lock & Slam ${{ github.ref_name }}")
           if [[ "${{ github.ref_name }}" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "${{ github.ref_name }}" dist/*.zip --repo "${{ github.repository }}" "${flags[@]}"

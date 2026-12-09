@@ -1,14 +1,17 @@
 namespace WildJacks.Game;
 
 /// <summary>
-/// Player-facing names in one place. "Wild Jacks" is a working title and may change (ADR 0032):
+/// Player-facing names in one place. The title is a working title and may change (ADR 0032, 0034):
 /// rename here, plus <c>config/name</c> in project.godot and <c>product_name</c> in export_presets.cfg.
-/// Code names (namespaces, projects, repo) stay as they are.
+/// Code names (namespaces, projects, repo, the user:// folder "wild-jacks") stay as they are, so saved settings survive a rename.
 /// </summary>
 public static class GameInfo
 {
-    public const string Title = "Wild Jacks";
+    public const string Title = "Lock & Slam";
 
     /// <summary>The cowboy mascot, who is also drawn on every Jack.</summary>
     public const string MascotName = "The Wild Jack";
+
+    /// <summary>Jack introduces the game as his own on the title screen (author's direction).</summary>
+    public static readonly string Greeting = $"Howdy, welcome to Jack's (that's me!) {Title.Replace(' ', '\u00A0')} Card Game!!"; // title kept on one line
 }

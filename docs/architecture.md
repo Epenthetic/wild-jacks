@@ -83,7 +83,7 @@ wild-jacks/
         ├── Art.cs               # palette, fonts, vector suits, the cowboy on Jacks, cow Queens, pig Kings, Joker horses, archived donkey (ADR 0028, 0032)
         ├── CardArt.cs           # draws one card (face or back) at any size
         ├── GameInfo.cs          # player-facing names (working title) in one place (ADR 0032)
-        ├── MascotArt.cs         # the cowboy mascot; Beside() puts it next to any menu screen
+        ├── MascotArt.cs         # the cowboy mascot; Beside() puts it next to any menu screen, with an optional speech bubble
         ├── WoodBackdrop.cs      # walnut planks behind every screen
         ├── DragCheck.cs         # --drag-check: simulated mouse drag to test hand reordering (needs a window)
         ├── HandCard.cs          # a hand card: click to select, drag onto another card to reorder

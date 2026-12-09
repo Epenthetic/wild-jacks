@@ -1,4 +1,4 @@
-# Wild Jacks
+# Wild Jacks (working title: Lock & Slam)
 
 A turn-based card game for 2+ players, adapted from a home game played for decades. Built in C# with Godot.
 
@@ -70,4 +70,4 @@ Godot paths and headless run: see [docs/tech-stack.md](docs/tech-stack.md). Godo
 10. Online multiplayer (to be scoped)
 11. Accessibility (planned, ADR 0033): text size, colorblind options, controller navigation, rumble and haptics (XInput, mobile); new UI code should already follow the ADR's guidelines
 
-Undecided: the final game name ("Wild Jacks" is a working title and an existing card app uses a similar name, ADR 0032), target platforms (Windows/macOS/Linux/mobile), whether online play is in v1, ideas under consideration in `RULES.md`.
+Undecided: the final game name (players see the working title "Lock & Slam"; "Wild Jacks" stays the code name, ADR 0032, 0034), target platforms (Windows/macOS/Linux/mobile), whether online play is in v1, ideas under consideration in `RULES.md`.
