@@ -199,8 +199,12 @@ public class GoingOutTests
     {
         var r = Layout("5H", Pile, "QH", "3D 4D", "KS");
         r.Play(0, "QH");
+        Assert.Equal(TurnPhase.Cooldown, r.Phase);
+        Assert.Null(r.Result);
 
+        r.Settle();
         Assert.Equal(TurnPhase.Finished, r.Phase);
+        Assert.Equal(RoundEndReason.WentOut, r.Result!.Reason);
         Assert.Equal(0, r.Result!.Winner);
         Assert.Equal(0, r.Result.PointsLost[0]);
         Assert.Equal(7, r.Result.PointsLost[1]);
@@ -213,6 +217,8 @@ public class GoingOutTests
     {
         var r = Layout("5H", Pile, "7H", "3D 7C", "4D");
         r.Play(0, "7H");
+        r.Fails(new AcceptAttack(1));
+        r.Settle();
 
         Assert.Equal(TurnPhase.Finished, r.Phase);
         Assert.Equal(4, r.HandSize(1));
@@ -225,6 +231,7 @@ public class GoingOutTests
         var r = Layout("5H", Pile, "7H 2D", "7C", "4D");
         r.Play(0, "7H");
         r.Play(1, "7C");
+        r.Settle();
 
         Assert.Equal(1, r.Result!.Winner);
         Assert.Equal(5, r.HandSize(2));

@@ -44,6 +44,18 @@ public sealed record GameOptions
     /// <summary>Times one player can be skipped for having no play and nothing to draw before the round is cancelled.</summary>
     public int StallSkipsToCancelRound { get; init; } = 3;
 
+    /// <summary>How long others have to call out a missing "Last card", and the length of the between-rounds window.</summary>
+    public TimeSpan CalloutWindow { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>Cards drawn by a player called out for not announcing "Last card".</summary>
+    public int LastCardPenaltyDraw { get; init; } = 2;
+
+    /// <summary>Extra points every losing player loses when a round ends in a Slam or Slam reversal.</summary>
+    public int SlamPenalty { get; init; } = 25;
+
+    /// <summary>Assisted/casual mode: the game reminds players to announce. Off in standard play.</summary>
+    public bool AnnouncementReminders { get; init; }
+
     public static GameOptions Quick => new() { StartingLifePoints = 250 };
 
     public static GameOptions Standard => new();

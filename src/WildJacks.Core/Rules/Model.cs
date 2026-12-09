@@ -16,6 +16,9 @@ public enum TurnPhase
     /// <summary>The current player is the last target of an attack and must accept it or answer with one card.</summary>
     AwaitingAnswer,
 
+    /// <summary>A player went out. The between-rounds window is open: only "Lock" can still be called. Advance with <c>Tick</c>.</summary>
+    Cooldown,
+
     Finished,
 }
 
@@ -44,6 +47,25 @@ public enum ForfeitReason
 {
     PassLimit,
     Hoarding,
+    FalseLockCall,
+}
+
+[Flags]
+public enum Announcement
+{
+    None = 0,
+    LastCard = 1,
+    Lock = 2,
+}
+
+public enum RoundEndReason
+{
+    WentOut,
+    Lock,
+    Slam,
+    SlamReversal,
+    LastPlayerStanding,
+    Cancelled,
 }
 
 public enum RoundOutcome
@@ -56,6 +78,7 @@ public sealed record AttackEffect(int Target, AttackKind Kind, int DrawCount);
 
 public sealed record RoundResult(
     RoundOutcome Outcome,
+    RoundEndReason Reason,
     int? Winner,
     IReadOnlyDictionary<int, int> PointsLost,
     IReadOnlyList<int> HoardingForfeits);
@@ -66,8 +89,18 @@ public abstract record PlayerAction(int Player);
 
 public sealed record DrawCard(int Player) : PlayerAction(Player);
 
-/// <summary>Play one card or a stack (in order: first card goes down first). During an attack, this is an answer and must be one card.</summary>
-public sealed record PlayCards(int Player, IReadOnlyList<Card> Cards, Suit? ChosenSuit = null) : PlayerAction(Player);
+/// <summary>
+/// Play one card or a stack (in order: first card goes down first). During an attack, this is an answer and must be one card.
+/// <paramref name="Announce"/> makes announcements together with the play ("announce before playing your card").
+/// </summary>
+public sealed record PlayCards(int Player, IReadOnlyList<Card> Cards, Suit? ChosenSuit = null, Announcement Announce = Announcement.None)
+    : PlayerAction(Player);
+
+/// <summary>Say "Last card" or "Lock". Allowed at any time, even out of turn.</summary>
+public sealed record Announce(int Player, Announcement Kind) : PlayerAction(Player);
+
+/// <summary>Call out <paramref name="Target"/> for not announcing "Last card". Allowed at any time, even out of turn.</summary>
+public sealed record CallOut(int Player, int Target) : PlayerAction(Player);
 
 /// <summary>End the turn without playing. Only allowed after drawing.</summary>
 public sealed record EndTurn(int Player) : PlayerAction(Player);
@@ -106,5 +139,14 @@ public sealed record PlayerForfeited(int Player, ForfeitReason Reason, int Point
 public sealed record HoardingWarningIssued(int Player, int Turns, int CardsToPlay) : GameEvent;
 
 public sealed record HoardingWarningCleared(int Player) : GameEvent;
+
+public sealed record Announced(int Player, Announcement Kind) : GameEvent;
+
+public sealed record CalledOut(int Caller, int Target, int CardsDrawn) : GameEvent;
+
+/// <summary>A player emptied their hand. The between-rounds window starts.</summary>
+public sealed record PlayerWentOut(int Player) : GameEvent;
+
+public sealed record HandsSwapped(int First, int Second) : GameEvent;
 
 public sealed record RoundEnded(RoundResult Result) : GameEvent;

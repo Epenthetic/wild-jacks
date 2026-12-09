@@ -1,3 +1,4 @@
+using WildJacks.Core.AI;
 using WildJacks.Core.Cards;
 using WildJacks.Core.Rules;
 
@@ -75,11 +76,7 @@ public class GameTests
         {
             Assert.True(rounds < 500, "Game did not finish.");
             var round = game.StartRound(game.AllowedDealSizes[^1]);
-            for (var steps = 0; round.Result is null; steps++)
-            {
-                Assert.True(steps < 5000, "Round did not finish.");
-                round.BotTurn();
-            }
+            RoundRunner.PlayOut(round, round.Bots(seed));
 
             var before = game.LifePoints.ToArray();
             game.FinishRound();

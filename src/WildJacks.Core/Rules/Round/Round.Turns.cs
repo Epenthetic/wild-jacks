@@ -1,0 +1,265 @@
+using WildJacks.Core.Cards;
+
+namespace WildJacks.Core.Rules;
+
+/// <summary>Turn flow: the starting card, drawing, playing and stacking, and moving to the next player.</summary>
+public sealed partial class Round
+{
+    private bool _drewThisTurn;
+    private bool _hadLegalPlayAtTurnStart;
+
+    /// <summary>True if <paramref name="card"/> could be played alone on the current face-up card.</summary>
+    public bool IsLegalSingle(Card card)
+    {
+        if (card.IsWild)
+        {
+            return true;
+        }
+
+        if (TopCard.IsWild)
+        {
+            return ChosenSuit is null || card.Suit == ChosenSuit;
+        }
+
+        return card.Suit == TopCard.Suit || card.Rank == TopCard.Rank;
+    }
+
+    public bool HasLegalPlay(int player) => _seats[player].Hand.Any(IsLegalSingle);
+
+    /// <summary>Checks a stack without playing it: null if legal, otherwise the reason.</summary>
+    public string? CheckStack(IReadOnlyList<Card> cards)
+    {
+        if (cards.Count == 0)
+        {
+            return "Play at least one card.";
+        }
+
+        if (!IsLegalSingle(cards[0]))
+        {
+            return "The first card must match the face-up card's suit or number.";
+        }
+
+        for (var i = 1; i < cards.Count; i++)
+        {
+            var previous = cards[i - 1];
+            var card = cards[i];
+            if (card.Rank == previous.Rank)
+            {
+                continue;
+            }
+
+            var mixable = _options.AllowMixedPowerStacks
+                && previous.Rank is Rank.Seven or Rank.Eight
+                && card.Rank is Rank.Seven or Rank.Eight
+                && card.Suit == previous.Suit;
+            if (!mixable)
+            {
+                return "Stacked cards must all be the same number or symbol.";
+            }
+        }
+
+        return null;
+    }
+
+    private void Begin(Card starting)
+    {
+        // The starting card's action hits the first player, who must accept it.
+        var first = NextActive(Dealer);
+        switch (starting.Rank)
+        {
+            case Rank.Nine:
+                Reverse();
+                StartTurn(NextActive(first)); // counterclockwise from the first player: the dealer
+                break;
+            case Rank.Seven:
+            case Rank.Eight:
+            case Rank.Joker:
+                ApplyEffects(new[] { EffectOf(starting, first)! });
+                StartTurn(NextActive(first));
+                break;
+            default:
+                StartTurn(first);
+                break;
+        }
+    }
+
+    private string? TryDraw()
+    {
+        if (Phase != TurnPhase.AwaitingPlay)
+        {
+            return "Accept or answer the attack first.";
+        }
+
+        if (_drewThisTurn)
+        {
+            return "You can only draw one card per turn.";
+        }
+
+        if (!PileHasCards)
+        {
+            return "There are no cards left to draw.";
+        }
+
+        var seat = _seats[CurrentPlayer];
+        if (IsCappedByHoarding(seat))
+        {
+            return "You can't draw more cards until you've played some.";
+        }
+
+        CheckHoardingOnDraw(seat);
+        DrawOne(seat, forced: false);
+        _drewThisTurn = true;
+        return null;
+    }
+
+    private string? TryPlay(PlayCards play)
+    {
+        var seat = _seats[play.Player];
+        var error = (play.Cards.Count == 0 ? "Play at least one card." : null)
+            ?? CheckOwned(seat, play.Cards)
+            ?? CheckStack(play.Cards)
+            ?? CheckSuitChoice(play.Cards[^1], play.ChosenSuit);
+        if (error is not null)
+        {
+            return error;
+        }
+
+        if (play.Announce.HasFlag(Announcement.LastCard))
+        {
+            DeclareLastCard(seat, cardsAboutToPlay: play.Cards.Count);
+        }
+
+        PutOnPile(seat, play.Cards, play.ChosenSuit, isAnswer: false);
+        if (play.Announce.HasFlag(Announcement.Lock) && ClaimLockWithPlay(seat, BuildEffects(seat.Id, play.Cards)))
+        {
+            return null;
+        }
+
+        FinishOwnTurn(seat, countsTowardHoarding: true);
+        ResolvePlay(seat, play.Cards);
+        return null;
+    }
+
+    private string? TryEndTurn()
+    {
+        if (Phase != TurnPhase.AwaitingPlay)
+        {
+            return "Accept or answer the attack first.";
+        }
+
+        if (!_drewThisTurn)
+        {
+            return "Draw a card or play before ending your turn.";
+        }
+
+        var seat = _seats[CurrentPlayer];
+        CountPass(seat);
+        FinishOwnTurn(seat, countsTowardHoarding: _hadLegalPlayAtTurnStart);
+        if (Result is null)
+        {
+            StartTurn(NextActive(seat.Id));
+        }
+
+        return null;
+    }
+
+    private void ResolvePlay(Seat seat, IReadOnlyList<Card> cards)
+    {
+        if (Result is not null)
+        {
+            return;
+        }
+
+        var wentOut = seat.Hand.Count == 0;
+
+        if (cards[0].Rank == Rank.Nine)
+        {
+            foreach (var _ in cards)
+            {
+                Reverse();
+            }
+
+            if (wentOut)
+            {
+                GoOut(seat);
+                return;
+            }
+
+            // An even number of reverses comes back to the player; in a 2-player game every 9 does.
+            var again = seat.Status == PlayerStatus.Active && (ActiveCount == 2 || cards.Count % 2 == 0);
+            StartTurn(again ? seat.Id : NextActive(seat.Id));
+            return;
+        }
+
+        var effects = BuildEffects(seat.Id, cards);
+        if (wentOut)
+        {
+            ApplyEffects(effects); // going out on a power card: it still hits, and can't be answered
+            GoOut(seat);
+        }
+        else if (effects.Count == 0)
+        {
+            StartTurn(NextActive(seat.Id));
+        }
+        else
+        {
+            BeginAttack(effects);
+        }
+    }
+
+    private void StartTurn(int player)
+    {
+        while (Result is null)
+        {
+            var seat = _seats[player];
+            CurrentPlayer = player;
+            Phase = TurnPhase.AwaitingPlay;
+            _drewThisTurn = false;
+            _hadLegalPlayAtTurnStart = HasLegalPlay(player);
+            Emit(new TurnStarted(player));
+
+            if (_hadLegalPlayAtTurnStart || (PileHasCards && !IsCappedByHoarding(seat)))
+            {
+                return;
+            }
+
+            if (!SkipStuckPlayer(seat))
+            {
+                return;
+            }
+
+            player = NextActive(player);
+        }
+    }
+
+    private static string? CheckSuitChoice(Card last, Suit? chosen)
+    {
+        if (last.IsWild && chosen is null)
+        {
+            return "Pick a suit for the wild card.";
+        }
+
+        if (!last.IsWild && chosen is not null)
+        {
+            return "A suit can only be picked when the last card is a Jack or Joker.";
+        }
+
+        return null;
+    }
+
+    private void PutOnPile(Seat seat, IReadOnlyList<Card> cards, Suit? chosen, bool isAnswer)
+    {
+        foreach (var card in cards)
+        {
+            seat.Hand.Remove(card);
+            _discard.Add(card);
+        }
+
+        ChosenSuit = cards[^1].IsWild ? chosen : null;
+        Emit(new CardsPlayed(seat.Id, cards.ToList(), ChosenSuit, isAnswer));
+
+        _lockOnPile = IsLockAtTop();
+        seat.ExposedSince = seat.Hand.Count == 1 && !seat.DeclaredLastCard ? Now : null;
+        OnCardsPlayed(seat, cards.Count);
+    }
+}

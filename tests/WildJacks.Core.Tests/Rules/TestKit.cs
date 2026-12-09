@@ -1,3 +1,4 @@
+using WildJacks.Core.AI;
 using WildJacks.Core.Cards;
 using WildJacks.Core.Rules;
 
@@ -63,37 +64,13 @@ internal static class TestKit
 
     public static int HandSize(this Round round, int player) => round.HandOf(player).Count;
 
-    /// <summary>A simple bot: accept attacks, play the first legal card, otherwise draw and play if possible.</summary>
-    public static void BotTurn(this Round round)
+    /// <summary>Lets the between-rounds window run out.</summary>
+    public static ApplyResult Settle(this Round round) => round.Tick(GameOptions.Standard.CalloutWindow);
+
+    /// <summary>Fully attentive simple agents for every player in the round.</summary>
+    public static IReadOnlyDictionary<int, IAgent> Bots(this Round round, int seed = 0)
     {
-        var p = round.CurrentPlayer;
-        if (round.Phase == TurnPhase.AwaitingAnswer)
-        {
-            round.Ok(new AcceptAttack(p));
-            return;
-        }
-
-        if (TryPlayFirstLegal(round, p))
-        {
-            return;
-        }
-
-        round.Ok(new DrawCard(p));
-        if (round.CurrentPlayer == p && round.Phase == TurnPhase.AwaitingPlay && !TryPlayFirstLegal(round, p))
-        {
-            round.Ok(new EndTurn(p));
-        }
-    }
-
-    private static bool TryPlayFirstLegal(Round round, int p)
-    {
-        var card = round.HandOf(p).FirstOrDefault(round.IsLegalSingle);
-        if (card == default)
-        {
-            return false;
-        }
-
-        round.Ok(new PlayCards(p, new[] { card }, card.IsWild ? Suit.Hearts : null));
-        return true;
+        var rng = new Random(seed);
+        return round.Players.ToDictionary(p => p, _ => (IAgent)new SimpleAgent(rng));
     }
 }

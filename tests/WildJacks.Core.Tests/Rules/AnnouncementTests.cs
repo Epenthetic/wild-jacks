@@ -1,0 +1,280 @@
+using WildJacks.Core.AI;
+using WildJacks.Core.Cards;
+using WildJacks.Core.Rules;
+using static WildJacks.Core.Tests.Rules.TestKit;
+
+namespace WildJacks.Core.Tests.Rules;
+
+public class LastCardTests
+{
+    private static readonly string Pile = NeverLegalOn5H("2D", "3D", "4D", "6S");
+
+    [Fact]
+    public void Not_announcing_last_card_can_be_called_out_by_anyone_for_2_cards()
+    {
+        var r = Layout("5H", Pile, "QH 2D", "3D", "4D 6S");
+        r.Play(0, "QH");
+
+        var result = r.Ok(new CallOut(2, 0)); // out of turn: it's player 1's turn
+
+        Assert.Contains(new CalledOut(2, 0, 2), result.Events);
+        Assert.Equal(3, r.HandSize(0));
+    }
+
+    [Fact]
+    public void Announcing_with_the_play_is_safe()
+    {
+        var r = Layout("5H", Pile, "QH 2D", "3D", "4D 6S");
+        r.Ok(new PlayCards(0, Cs("QH"), Announce: Announcement.LastCard));
+        r.Fails(new CallOut(2, 0));
+    }
+
+    [Fact]
+    public void Announcing_right_after_playing_is_risky_but_counts()
+    {
+        var r = Layout("5H", Pile, "QH 2D", "3D", "4D 6S");
+        r.Play(0, "QH");
+        r.Ok(new Announce(0, Announcement.LastCard));
+        r.Fails(new CallOut(2, 0));
+    }
+
+    [Fact]
+    public void Callout_window_is_10_seconds()
+    {
+        var r = Layout("5H", Pile, "QH 2D", "3D", "4D 6S");
+        r.Play(0, "QH");
+        r.Tick(TimeSpan.FromSeconds(10));
+        Assert.True(r.CanCallOut(0));
+
+        r.Tick(TimeSpan.FromSeconds(1));
+        r.Fails(new CallOut(2, 0));
+    }
+
+    [Fact]
+    public void A_player_who_announced_or_has_more_cards_cannot_be_called_out()
+    {
+        var r = Layout("5H", Pile, "QH 2D 4S", "3D", "6S");
+        r.Play(0, "QH");
+        r.Fails(new CallOut(1, 0));
+    }
+}
+
+public class LockTests
+{
+    // Three 6s go down (starting 6H, then 6C 6D stacked); player 1 holds the fourth 6.
+    private static readonly string Pile = NeverLegalOn5H("2C", "3D", "4S", "5S", "2S", "KD");
+
+    [Fact]
+    public void Any_player_can_call_a_lock_and_wins_with_no_extra_penalty()
+    {
+        var r = Layout("6H", Pile, "6C 6D 2C", "6S 3D", "4S 2S");
+        r.Play(0, "6C 6D");
+        r.Play(1, "6S");
+        Assert.True(r.IsLockOnPile);
+
+        r.Ok(new Announce(0, Announcement.Lock)); // not their turn, and they didn't complete it
+
+        Assert.Equal(RoundEndReason.Lock, r.Result!.Reason);
+        Assert.Equal(0, r.Result.Winner);
+        Assert.Equal(3, r.Result.PointsLost[1]);
+        Assert.Equal(6, r.Result.PointsLost[2]);
+    }
+
+    [Fact]
+    public void Lock_can_be_announced_with_the_play_that_completes_it()
+    {
+        var r = Layout("6H", Pile, "6C 6D 2C", "6S 3D", "4S 2S");
+        r.Play(0, "6C 6D");
+        r.Ok(new PlayCards(1, Cs("6S"), Announce: Announcement.Lock));
+
+        Assert.Equal(RoundEndReason.Lock, r.Result!.Reason);
+        Assert.Equal(1, r.Result.Winner);
+    }
+
+    [Fact]
+    public void A_false_lock_call_forfeits_and_the_round_continues()
+    {
+        var r = Layout("5H", Pile, "QH 2D", "3D", "4D 6S");
+        var result = r.Ok(new Announce(2, Announcement.Lock));
+
+        Assert.Contains(result.Events, e => e is PlayerForfeited { Player: 2, Reason: ForfeitReason.FalseLockCall });
+        Assert.Null(r.Result);
+        Assert.Equal(0, r.CurrentPlayer);
+    }
+
+    [Fact]
+    public void A_false_lock_call_on_your_own_turn_passes_play_on()
+    {
+        var r = Layout("5H", Pile, "QH 2D", "3D", "4D 6S");
+        r.Ok(new Announce(0, Announcement.Lock));
+        Assert.Equal(1, r.CurrentPlayer);
+    }
+
+    [Fact]
+    public void A_lock_can_no_longer_be_called_once_another_card_is_played_on_it()
+    {
+        var r = Layout("6H", Pile, "6C 6D 2C", "6S 3D", "4S 2S");
+        r.Play(0, "6C 6D");
+        r.Play(1, "6S");
+        r.Play(2, "4S");
+
+        r.Ok(new Announce(0, Announcement.Lock));
+        Assert.Equal(PlayerStatus.Forfeited, r.StatusOf(0));
+    }
+
+    [Fact]
+    public void Jokers_never_form_a_lock()
+    {
+        var r = Layout("5H", NeverLegalOn5H(), "JokerA 2D", "JokerB 3D", "4S");
+        r.Play(0, "JokerA", Suit.Hearts);
+        r.Play(1, "JokerB", Suit.Hearts);
+        Assert.False(r.IsLockOnPile);
+    }
+}
+
+public class SlamTests
+{
+    private static readonly string Pile = NeverLegalOn5H("2C", "4S", "5S", "3D");
+
+    private static Round SlamSetup()
+    {
+        // Player 1's only card is the fourth 6.
+        var r = Layout("6H", Pile, "6C 6D 2C", "6S", "4S 5S");
+        r.Play(0, "6C 6D");
+        return r;
+    }
+
+    [Fact]
+    public void Slam_announced_with_the_last_card_costs_every_loser_25_extra()
+    {
+        var r = SlamSetup();
+        r.Ok(new PlayCards(1, Cs("6S"), Announce: Announcement.Lock));
+
+        Assert.Equal(RoundEndReason.Slam, r.Result!.Reason);
+        Assert.Equal(1, r.Result.Winner);
+        Assert.Equal(2 + 25, r.Result.PointsLost[0]);
+        Assert.Equal(9 + 25, r.Result.PointsLost[2]);
+    }
+
+    [Fact]
+    public void Slam_announced_late_by_the_player_still_counts()
+    {
+        var r = SlamSetup();
+        r.Play(1, "6S");
+        Assert.Equal(TurnPhase.Cooldown, r.Phase);
+
+        r.Ok(new Announce(1, Announcement.Lock));
+        Assert.Equal(RoundEndReason.Slam, r.Result!.Reason);
+    }
+
+    [Fact]
+    public void Slam_reversal_swaps_hands_and_the_caller_wins()
+    {
+        var r = SlamSetup();
+        r.Play(1, "6S");
+
+        var result = r.Ok(new Announce(2, Announcement.Lock));
+
+        Assert.Contains(new HandsSwapped(2, 1), result.Events);
+        Assert.Equal(RoundEndReason.SlamReversal, r.Result!.Reason);
+        Assert.Equal(2, r.Result.Winner);
+        Assert.Empty(r.HandOf(2));
+        Assert.Equal(9 + 25, r.Result.PointsLost[1]); // player 2's old cards plus the penalty
+        Assert.Equal(2 + 25, r.Result.PointsLost[0]);
+    }
+
+    [Fact]
+    public void Unannounced_slam_is_an_ordinary_win_when_nobody_calls_it()
+    {
+        var r = SlamSetup();
+        r.Play(1, "6S");
+        r.Settle();
+
+        Assert.Equal(RoundEndReason.WentOut, r.Result!.Reason);
+        Assert.Equal(2, r.Result.PointsLost[0]);
+    }
+
+    [Fact]
+    public void A_lock_call_in_the_window_without_a_slam_forfeits_the_caller()
+    {
+        var r = Layout("5H", NeverLegalOn5H("3D", "4D"), "QH", "3D", "4D");
+        r.Play(0, "QH");
+
+        r.Ok(new Announce(1, Announcement.Lock));
+        r.Settle();
+
+        Assert.Equal(0, r.Result!.Winner);
+        Assert.Equal(3 + 1, r.Result.PointsLost[1]);
+        Assert.Equal(4, r.Result.PointsLost[2]);
+    }
+}
+
+public class ReminderTests
+{
+    [Fact]
+    public void Standard_play_never_reminds()
+    {
+        var r = Layout("6H", NeverLegalOn5H(), "6C 6D 2C", "6S 3D", "4S 2S");
+        r.Play(0, "6C 6D");
+        r.Play(1, "6S");
+        Assert.Equal(Announcement.None, r.Reminders(2));
+    }
+
+    [Fact]
+    public void Assisted_mode_reminds_about_locks_and_last_card()
+    {
+        var options = GameOptions.Standard with { AnnouncementReminders = true };
+        var r = Layout(options, "6H", NeverLegalOn5H(), "6C 6D 2C", "6S 3D", "4S 2S");
+        Assert.Equal(Announcement.None, r.Reminders(0));
+
+        r.Play(0, "6C 6D");
+        Assert.Equal(Announcement.LastCard, r.Reminders(0)); // down to one card, not announced
+        r.Play(1, "6S");
+        Assert.True(r.Reminders(2).HasFlag(Announcement.Lock));
+    }
+}
+
+public class AgentTests
+{
+    [Fact]
+    public void Simple_agent_answers_an_attack_when_it_can()
+    {
+        var r = Layout("5H", NeverLegalOn5H(), "7H 2D", "7C 3D", "4S");
+        r.Play(0, "7H");
+        var action = new SimpleAgent(new Random(0)).ChooseAction(r, 1);
+        Assert.Equal(Cs("7C"), ((PlayCards)action).Cards);
+    }
+
+    [Fact]
+    public void Attentive_agent_calls_a_lock()
+    {
+        var r = Layout("6H", NeverLegalOn5H(), "6C 6D 2C", "6S 3D", "4S 2S");
+        r.Play(0, "6C 6D");
+        r.Play(1, "6S");
+        Assert.Equal(new Announce(2, Announcement.Lock), new SimpleAgent(new Random(0)).React(r, 2));
+    }
+
+    [Fact]
+    public void Inattentive_agent_never_calls()
+    {
+        var r = Layout("6H", NeverLegalOn5H(), "6C 6D 2C", "6S 3D", "4S 2S");
+        r.Play(0, "6C 6D");
+        r.Play(1, "6S");
+        Assert.Null(new SimpleAgent(new Random(0), attentiveness: 0).React(r, 2));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void Agents_finish_many_random_rounds_without_illegal_moves(int players)
+    {
+        for (var seed = 0; seed < 50; seed++)
+        {
+            var rng = new Random(seed);
+            var round = Round.Deal(GameOptions.Standard, Enumerable.Range(0, players).ToList(), dealer: 0, dealSize: 8, rng);
+            var agents = round.Players.ToDictionary(p => p, _ => (IAgent)new SimpleAgent(rng, attentiveness: 0.3));
+            RoundRunner.PlayOut(round, agents);
+        }
+    }
+}

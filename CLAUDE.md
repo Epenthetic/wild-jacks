@@ -45,11 +45,20 @@ wild-jacks/
 │   │   ├── GameOptions.cs       # every tunable rule value (presets: Quick/Standard/Long/Custom)
 │   │   ├── DealSizes.cs         # allowed deal sizes per player count, deal names
 │   │   ├── Model.cs             # enums, actions (PlayerAction), events (GameEvent), results
-│   │   ├── Round.cs             # one round: deal, turns, attacks/answers, limits, tally
+│   │   ├── Round/               # one round, a partial class split by concern:
+│   │   │   ├── Round.cs         #   state, Apply (actions), Tick (clock), shared helpers
+│   │   │   ├── Round.Turns.cs   #   starting card, draw, play/stack, next player
+│   │   │   ├── Round.Attacks.cs #   power-card effects, answers, accepting
+│   │   │   ├── Round.Limits.cs  #   pass limit, hoarding, stalled rounds, forfeits
+│   │   │   ├── Round.Announcements.cs # Last card, callouts, Lock, Slam, reminders
+│   │   │   └── Round.Ending.cs  #   going out + cooldown window, Slam reversal, tally
 │   │   └── Game.cs              # life points, rounds, eliminations, expulsions, next dealer
-│   └── AI/                      # computer opponents, same action API as humans (planned)
+│   └── AI/
+│       ├── IAgent.cs            # ChooseAction (own move) + React (out-of-turn calls)
+│       ├── SimpleAgent.cs       # baseline opponent; attentiveness 0-1 for noticing Locks/callouts
+│       └── RoundRunner.cs       # drives a round with agents (simulations, tests, AI-vs-AI)
 ├── tests/WildJacks.Core.Tests/  # xUnit; one test per rule clause where possible
-│   └── Rules/TestKit.cs         # Layout("5H", drawPile, hands...) builds exact rounds; BotTurn() plays simply
+│   └── Rules/TestKit.cs         # Layout("5H", drawPile, hands...) builds exact rounds; Settle() ends the cooldown
 └── game/                        # Godot project (project.godot), presentation only
     ├── WildJacks.Game.csproj    # references WildJacks.Core
     ├── scenes/Main.tscn
@@ -63,6 +72,8 @@ Design principles:
 - **Actions in, events out.** `Round.Apply(action)` either rejects the action with a reason (`ApplyResult.Error`) or changes the round and returns the `GameEvent`s that happened. The UI animates from events. `Round.Log` holds every event since the deal.
 - **Hidden information is the UI's job.** Events such as `CardDrawn` include the card; the UI must only show it to its owner. Pass-limit counts are never exposed or shown (author's rule); the hoarding warning is shown.
 - **Out-of-turn actions are first-class.** Announcements and callouts can happen outside normal turn order or during a timed window between rounds. Model time as an explicit input (a tick or timestamp), never wall-clock reads inside Core.
+- **Modular by concern.** New rules go in the partial file for their concern (or a new one); new opponents implement `IAgent`. Keep pieces swappable so rules and components can change on demand after tests and feedback.
+- **Going out opens a cooldown.** When a player empties their hand the round enters `TurnPhase.Cooldown` (10 s, via `Tick`) so a missed Slam can be called; every went-out ending uses it, so the phase never hints that a Slam happened. `Result` is set when the window closes.
 - **Every option lives in `GameOptions`.** Game modes, custom settings and assisted-mode toggles are data, not branches scattered through the UI.
 
 ## Development commands
@@ -90,8 +101,8 @@ To edit scenes, open `game/project.godot` in the Godot .NET editor. Godot projec
 2. Settle the open questions in `RULES.md` (in progress)
 3. ~~Scaffold solution, Core, tests and Godot project~~ (builds, 12 tests pass, Godot loads Core)
 4. ~~Core: dealing, turns, power cards, answers, stacking, pass limit, hoarding, stalled rounds, scoring, elimination, next dealer~~ (77 tests, incl. bot-played full games)
-5. Announcements, callouts, Lock / Slam / Slam reversal, the between-rounds window
-6. AI opponents (beyond the test bot) and Godot UI for local play
+5. ~~Announcements, callouts, Lock / Slam / Slam reversal, the between-rounds window; `IAgent` + `SimpleAgent`~~ (101 tests)
+6. Godot UI for local play against `SimpleAgent` opponents; smarter agents later
 7. Settings menus (game length, custom options, assisted mode)
 8. ~~Git repo~~ (private GitHub repo `Epenthetic/wild-jacks`, branch `main`); still to do: CI pipeline, environments, branch protection
 9. Online multiplayer (to be scoped)
