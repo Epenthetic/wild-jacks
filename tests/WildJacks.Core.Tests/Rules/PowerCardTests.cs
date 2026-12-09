@@ -270,13 +270,36 @@ public class GoingOutTests
     }
 
     [Fact]
-    public void Going_out_on_a_stack_that_comes_back_around_spares_the_player_going_out()
+    public void Going_out_on_a_stack_that_makes_you_draw_cancels_going_out()
     {
         var r = Layout("5H", Pile, "7H 7C", "3D");
         r.Play(0, "7H 7C");
 
-        Assert.Equal(0, r.HandSize(0));
         Assert.Equal(3, r.HandSize(1));
+        Assert.Equal(2, r.HandSize(0)); // drew from their own 7, so they're not out
+        Assert.Equal(TurnPhase.AwaitingPlay, r.Phase);
+        Assert.Equal(1, r.CurrentPlayer);
+        Assert.DoesNotContain(r.Log, e => e is PlayerWentOut);
+    }
+
+    [Fact]
+    public void Going_out_on_a_stack_whose_skip_comes_back_still_goes_out()
+    {
+        var r = Layout("5H", Pile, "8H 8C", "3D");
+        r.Play(0, "8H 8C");
+
         Assert.Equal(TurnPhase.Cooldown, r.Phase);
+        Assert.Contains(r.Log, e => e is PlayerWentOut { Player: 0 });
+    }
+
+    [Fact]
+    public void A_false_lock_call_with_a_play_forfeits_and_never_counts_as_going_out()
+    {
+        var r = Layout("5H", Pile, "6H 2D", "3D", "4S");
+        r.Ok(new PlayCards(0, Cs("6H"), null, Announcement.Lock));
+
+        Assert.Equal(PlayerStatus.Forfeited, r.StatusOf(0));
+        Assert.DoesNotContain(r.Log, e => e is PlayerWentOut);
+        Assert.Equal(1, r.CurrentPlayer);
     }
 }

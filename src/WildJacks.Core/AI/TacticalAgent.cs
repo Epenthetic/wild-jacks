@@ -103,7 +103,7 @@ public sealed class TacticalAgent(Random rng, double attentiveness = 0.3, Tactic
     private double Score(Round round, int player, IReadOnlyList<Card> hand, IReadOnlyList<Card> cards)
     {
         var remaining = hand.Except(cards).ToList();
-        if (remaining.Count == 0)
+        if (remaining.Count == 0 && !DrawsOwnCards(round, player, cards))
         {
             return GoOut;
         }
@@ -250,6 +250,22 @@ public sealed class TacticalAgent(Random rng, double attentiveness = 0.3, Tactic
         }
 
         return result;
+    }
+
+    /// <summary>True when the stack's draw effects come back around to us, which would stop us going out.</summary>
+    private static bool DrawsOwnCards(Round round, int player, IReadOnlyList<Card> cards)
+    {
+        var target = player;
+        foreach (var card in cards.Where(c => c.Rank is Rank.Seven or Rank.Eight or Rank.Joker))
+        {
+            target = NextActive(round, target);
+            if (target == player && card.Rank != Rank.Eight)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>How many cards of the same number would be on top of the pile after this play (Jokers break a run).</summary>

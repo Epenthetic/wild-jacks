@@ -107,16 +107,16 @@ public sealed partial class Round
 
     /// <summary>
     /// "Lock" announced together with a play. Returns true if the round ended.
-    /// A false call forfeits the player, unless the play emptied their hand (then the round is going out anyway).
+    /// A false call forfeits the player, unless the play really takes them out (then the round is ending anyway).
     /// </summary>
     private bool ClaimLockWithPlay(Seat seat, IReadOnlyList<AttackEffect> effects)
     {
         Emit(new Announced(seat.Id, Announcement.Lock));
         if (_lockOnPile)
         {
-            if (seat.Hand.Count == 0)
+            if (seat.Hand.Count == 0 && !DrawsOwnCards(seat.Id, effects))
             {
-                ApplyEffects(EffectsOnGoingOut(seat.Id, effects)); // a Slam on a power card still hits before the tally
+                ApplyEffects(effects); // a Slam on a power card still hits before the tally
                 EndRound(seat.Id, RoundEndReason.Slam, _options.SlamPenalty);
             }
             else
@@ -127,7 +127,7 @@ public sealed partial class Round
             return true;
         }
 
-        if (seat.Hand.Count > 0)
+        if (seat.Hand.Count > 0 || DrawsOwnCards(seat.Id, effects))
         {
             Forfeit(seat, ForfeitReason.FalseLockCall);
         }

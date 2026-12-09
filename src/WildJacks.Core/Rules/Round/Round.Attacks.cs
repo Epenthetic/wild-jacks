@@ -83,7 +83,7 @@ public sealed partial class Round
         }
 
         FinishOwnTurn(seat, countsTowardHoarding: true);
-        if (seat.Hand.Count == 0)
+        if (seat.Hand.Count == 0 && seat.Status == PlayerStatus.Active)
         {
             ApplyEffects(new[] { next }); // going out: the effect can't be answered
             GoOut(seat);
@@ -125,9 +125,9 @@ public sealed partial class Round
         _ => null,
     };
 
-    /// <summary>Effects of a play that empties the attacker's hand. Engine choice awaiting the author (RULES.md open questions; ADR 0029).</summary>
-    private static List<AttackEffect> EffectsOnGoingOut(int attacker, IEnumerable<AttackEffect> effects) =>
-        effects.Where(e => e.Target != attacker).ToList();
+    /// <summary>True when a play's own effects make the attacker draw, which stops them going out (RULES.md; ADR 0029).</summary>
+    private static bool DrawsOwnCards(int attacker, IEnumerable<AttackEffect> effects) =>
+        effects.Any(e => e.Target == attacker && e.Kind == AttackKind.Draw);
 
     /// <summary>Answerable attacks wait for the last target to answer or accept; the others resolve at once (RULES.md).</summary>
     private void BeginAttack(int attacker, List<AttackEffect> effects)

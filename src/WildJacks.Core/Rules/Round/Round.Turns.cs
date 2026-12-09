@@ -174,7 +174,7 @@ public sealed partial class Round
             return;
         }
 
-        var wentOut = seat.Hand.Count == 0;
+        var wentOut = seat.Hand.Count == 0 && seat.Status == PlayerStatus.Active; // a forfeited hand is emptied too
 
         if (cards[0].Rank == Rank.Nine)
         {
@@ -198,8 +198,15 @@ public sealed partial class Round
         var effects = BuildEffects(seat.Id, cards);
         if (wentOut)
         {
-            ApplyEffects(EffectsOnGoingOut(seat.Id, effects)); // going out on a power card: it still hits, and can't be answered
-            GoOut(seat);
+            ApplyEffects(effects); // going out on a power card: it still hits, and can't be answered
+            if (seat.Hand.Count == 0)
+            {
+                GoOut(seat);
+            }
+            else
+            {
+                StartTurn(NextActive(effects[^1].Target)); // their own stack made them draw: not out after all
+            }
         }
         else if (effects.Count == 0)
         {
