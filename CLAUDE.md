@@ -88,7 +88,7 @@ To edit scenes, open `game/project.godot` in the Godot .NET editor. Godot projec
 5. Announcements, callouts, Lock / Slam / Slam reversal, the between-rounds window
 6. Godot UI for local play against AI opponents
 7. Settings menus (game length, custom options, assisted mode)
-8. Git repo + hosting, CI pipeline, environments, branch protection
+8. ~~Git repo~~ (private GitHub repo `Epenthetic/wild-jacks`, branch `main`); still to do: CI pipeline, environments, branch protection
 9. Online multiplayer (to be scoped)
 
-Undecided: GitHub vs GitLab, target platforms (Windows/macOS/Linux/mobile), whether online play is in v1, art direction.
+Undecided: target platforms (Windows/macOS/Linux/mobile), whether online play is in v1, art direction.
