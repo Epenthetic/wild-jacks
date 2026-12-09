@@ -316,11 +316,17 @@ public sealed partial class Round
         /// <summary>Own turns in a row the current Stacked or Split display has been in use.</summary>
         public int DisplayTurnsUsed { get; set; }
 
-        /// <summary>Own turns this round with Stacked or Split in use, against the per-round budget.</summary>
-        public int DisplayTurnsSpent { get; set; }
+        /// <summary>Own turns this round with Stacked in use, against its per-round budget.</summary>
+        public int StackedTurnsSpent { get; set; }
 
-        /// <summary>The turn number last charged to the budget, so a turn is never charged twice.</summary>
-        public int DisplayChargedTurn { get; set; } = -1;
+        /// <summary>Own turns this round with Split in use, against its per-round budget.</summary>
+        public int SplitTurnsSpent { get; set; }
+
+        /// <summary>The turn number last charged to the Stacked budget, so a turn is never charged twice.</summary>
+        public int StackedChargedTurn { get; set; } = -1;
+
+        /// <summary>The turn number last charged to the Split budget.</summary>
+        public int SplitChargedTurn { get; set; } = -1;
 
         /// <summary>The play being inspected (plays back), shown to everyone as an indicator; null when not inspecting.</summary>
         public int? Inspecting { get; set; }

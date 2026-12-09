@@ -65,7 +65,7 @@ public sealed record GameOptions
     /// <summary>Players may choose how their hand is displayed to everyone (draft mechanic).</summary>
     public bool HandDisplaysEnabled { get; init; } = true;
 
-    /// <summary>Own turns per round a player may have Stacked or Split in use, shared by both (Standard is free); null means unlimited.</summary>
+    /// <summary>Own turns per round a player may have Stacked in use, and separately Split (Standard is free); null means unlimited.</summary>
     public int? HandDisplayTurnsPerRound { get; init; } = 3;
 
     /// <summary>Own turns a Stacked display lasts before reverting to Standard (the turn it's chosen in counts); null means no limit.</summary>

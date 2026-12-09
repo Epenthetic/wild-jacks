@@ -1,6 +1,6 @@
 # 0019. Hand display limits are a budget of turns
 
-- **Status:** Accepted (reading to be confirmed by the author)
+- **Status:** Accepted; amended by [0021](0021-separate-display-budgets.md) (separate budgets)
 - **Date:** 2026-12-09
 - **Amends:** [0017](0017-display-limits-and-overflow-in-core.md)
 

@@ -58,7 +58,7 @@ StartRound(dealSize) ──► Round in play ──► Round.Result set
 
 - `Round.Now` advances only via `Round.Tick(elapsed)` ([ADR 0006](decisions/0006-explicit-game-clock.md)).
 - Timed things: callout windows, the cooldown after going out, the reaction delay between turns.
-- Counted in turns, not time: how long a Stacked or Split hand display lasts, its per-round budget, and how long a play can be challenged.
+- Counted in turns, not time: how long a Stacked or Split hand display lasts, each display's per-round budget, and how long a play can be challenged.
 
 ### Actions (`PlayerAction`)
 

@@ -408,22 +408,23 @@ public class ReviewAndDisplayTests
     }
 
     [Fact]
-    public void Stacked_and_split_share_3_turns_a_round()
+    public void Stacked_and_split_each_have_3_turns_a_round()
     {
         var r = Layout("5H", NeverLegalOn5H(), "2D", "3D");
-        r.Ok(new SetHandDisplay(0, HandDisplay.Stacked)); // P0's turn 1: 1 used
+        r.Ok(new SetHandDisplay(0, HandDisplay.Stacked)); // P0's turn 1: Stacked 1 of 3
         r.DrawAndPass(0);
-        r.DrawAndPass(1); // P0's turn 2: 2 used
+        r.DrawAndPass(1); // turn 2: Stacked 2 of 3
         r.DrawAndPass(0);
-        r.DrawAndPass(1); // P0's turn 3: Stacked has run 2 in a row and reverts
+        r.DrawAndPass(1); // turn 3: Stacked has run 2 in a row and reverts
         Assert.Equal((HandDisplay.Standard, 0), r.DisplayOf(0));
 
-        r.Ok(new SetHandDisplay(0, HandDisplay.Split, 1)); // 3 used
+        r.Ok(new SetHandDisplay(0, HandDisplay.Stacked)); // Stacked 3 of 3
         r.DrawAndPass(0);
-        r.DrawAndPass(1); // P0's turn 4: budget spent
+        r.DrawAndPass(1); // turn 4: Stacked's budget is spent
         Assert.Equal((HandDisplay.Standard, 0), r.DisplayOf(0));
         r.Fails(new SetHandDisplay(0, HandDisplay.Stacked));
-        r.Ok(new SetHandDisplay(0, HandDisplay.Standard));
+
+        r.Ok(new SetHandDisplay(0, HandDisplay.Split, 1)); // Split has its own 3
     }
 
     [Fact]

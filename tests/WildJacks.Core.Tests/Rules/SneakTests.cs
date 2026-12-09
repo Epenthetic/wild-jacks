@@ -121,6 +121,16 @@ public class SneakTests
     }
 
     [Fact]
+    public void The_turn_lost_to_an_early_catch_counts_as_a_pass()
+    {
+        var r = Layout(Sneaky with { PassLimit = 0 }, "5H", NeverLegalOn5H(), "6H 2C 6S KD", "3D 4D", "6D 10D");
+        r.Play(0, "6H 2C 6S");
+        r.Ok(new Challenge(1));
+
+        Assert.Equal(PlayerStatus.Forfeited, r.StatusOf(0));
+    }
+
+    [Fact]
     public void An_early_catch_undoes_power_effects()
     {
         // 8H 8S skip P1 and P2, and P2 may answer; the catch undoes the attack and P0 loses the turn.

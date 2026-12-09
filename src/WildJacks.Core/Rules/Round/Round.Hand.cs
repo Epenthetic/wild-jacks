@@ -34,7 +34,7 @@ public sealed partial class Round
         }
 
         var inARow = seat.Display == HandDisplay.Stacked ? _options.StackedDisplayTurns : _options.SplitDisplayTurns;
-        if (seat.DisplayTurnsUsed >= (inARow ?? int.MaxValue) || BudgetSpent(seat) || IsOverflowing(seat))
+        if (seat.DisplayTurnsUsed >= (inARow ?? int.MaxValue) || BudgetSpent(seat, seat.Display) || IsOverflowing(seat))
         {
             seat.Display = HandDisplay.Standard;
             seat.SplitStackCount = 0;
@@ -44,18 +44,33 @@ public sealed partial class Round
         }
 
         seat.DisplayTurnsUsed++;
-        ChargeDisplayTurn(seat);
+        ChargeDisplayTurn(seat, seat.Display);
     }
 
-    private bool BudgetSpent(Seat seat) =>
-        _options.HandDisplayTurnsPerRound is { } budget && seat.DisplayTurnsSpent >= budget;
+    /// <summary>Stacked and Split each have their own per-round budget of turns.</summary>
+    private bool BudgetSpent(Seat seat, HandDisplay display) =>
+        _options.HandDisplayTurnsPerRound is { } budget
+        && (display == HandDisplay.Stacked ? seat.StackedTurnsSpent : seat.SplitTurnsSpent) >= budget;
 
-    private void ChargeDisplayTurn(Seat seat)
+    private bool ChargedThisTurn(Seat seat, HandDisplay display) =>
+        (display == HandDisplay.Stacked ? seat.StackedChargedTurn : seat.SplitChargedTurn) == _turnNumber;
+
+    private void ChargeDisplayTurn(Seat seat, HandDisplay display)
     {
-        if (seat.DisplayChargedTurn != _turnNumber)
+        if (ChargedThisTurn(seat, display))
         {
-            seat.DisplayTurnsSpent++;
-            seat.DisplayChargedTurn = _turnNumber;
+            return;
+        }
+
+        if (display == HandDisplay.Stacked)
+        {
+            seat.StackedTurnsSpent++;
+            seat.StackedChargedTurn = _turnNumber;
+        }
+        else
+        {
+            seat.SplitTurnsSpent++;
+            seat.SplitChargedTurn = _turnNumber;
         }
     }
 
@@ -91,10 +106,11 @@ public sealed partial class Round
         }
 
         var ownTurn = CurrentPlayer == seat.Id && Phase is TurnPhase.AwaitingPlay or TurnPhase.AwaitingAnswer;
-        var chargedThisTurn = ownTurn && seat.DisplayChargedTurn == _turnNumber;
-        if (limited && BudgetSpent(seat) && !chargedThisTurn)
+        if (limited && BudgetSpent(seat, display) && !(ownTurn && ChargedThisTurn(seat, display)))
         {
-            return "You've used up stacking and splitting for this round.";
+            return display == HandDisplay.Stacked
+                ? "You've used up stacking for this round."
+                : "You've used up splitting for this round.";
         }
 
         if (display == HandDisplay.Split ? splitStackCount < 1 : splitStackCount != 0)
@@ -110,7 +126,7 @@ public sealed partial class Round
         seat.DisplayTurnsUsed = limited && ownTurn ? 1 : 0;
         if (limited && ownTurn)
         {
-            ChargeDisplayTurn(seat);
+            ChargeDisplayTurn(seat, display);
         }
         Emit(new HandDisplayChanged(seat.Id, display, splitStackCount));
         return null;

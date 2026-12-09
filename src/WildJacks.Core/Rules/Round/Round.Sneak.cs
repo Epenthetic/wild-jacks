@@ -143,7 +143,11 @@ public sealed partial class Round
             var penalty = DrawPenalty(sneaker, _options.SneakCaughtPenaltyDraw);
             Emit(new SneakCaught(challenger.Id, sneaker.Id, window.Cards, penalty, Late: false));
             NextTurnActionAt = Now + _options.TurnReactionDelay;
-            StartTurn(NextActive(sneaker.Id));
+            CountPass(sneaker); // the lost turn counts as a pass
+            if (Result is null)
+            {
+                StartTurn(NextActive(sneaker.Id));
+            }
             return null;
         }
 
@@ -338,8 +342,10 @@ public sealed partial class Round
         bool LosesNextTurn,
         int DisplayChoices,
         int DisplayTurnsUsed,
-        int DisplayTurnsSpent,
-        int DisplayChargedTurn,
+        int StackedTurnsSpent,
+        int SplitTurnsSpent,
+        int StackedChargedTurn,
+        int SplitChargedTurn,
         HandDisplay Display,
         int SplitStackCount)
     {
@@ -357,8 +363,10 @@ public sealed partial class Round
             seat.LosesNextTurn,
             seat.DisplayChoices,
             seat.DisplayTurnsUsed,
-            seat.DisplayTurnsSpent,
-            seat.DisplayChargedTurn,
+            seat.StackedTurnsSpent,
+            seat.SplitTurnsSpent,
+            seat.StackedChargedTurn,
+            seat.SplitChargedTurn,
             seat.Display,
             seat.SplitStackCount);
 
@@ -387,8 +395,10 @@ public sealed partial class Round
                 seat.Display = Display;
                 seat.SplitStackCount = SplitStackCount;
                 seat.DisplayTurnsUsed = DisplayTurnsUsed;
-                seat.DisplayTurnsSpent = DisplayTurnsSpent;
-                seat.DisplayChargedTurn = DisplayChargedTurn;
+                seat.StackedTurnsSpent = StackedTurnsSpent;
+                seat.SplitTurnsSpent = SplitTurnsSpent;
+                seat.StackedChargedTurn = StackedChargedTurn;
+                seat.SplitChargedTurn = SplitChargedTurn;
             }
         }
     }
