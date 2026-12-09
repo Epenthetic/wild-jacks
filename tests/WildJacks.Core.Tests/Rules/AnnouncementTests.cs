@@ -390,22 +390,39 @@ public class ReviewAndDisplayTests
     public void Standard_display_limits()
     {
         var o = GameOptions.Standard;
-        Assert.Equal(3, o.HandDisplayChangesPerRound);
+        Assert.Equal(3, o.HandDisplayTurnsPerRound);
         Assert.Equal(2, o.StackedDisplayTurns);
         Assert.Equal(3, o.SplitDisplayTurns);
-        Assert.Equal(20, o.OverflowHandSize);
+        Assert.Equal(10, o.OverflowHandSize);
     }
 
     [Fact]
-    public void Stacked_and_split_can_be_chosen_3_times_a_round_and_standard_is_free()
+    public void Switching_displays_within_one_turn_uses_that_turn_once_and_standard_is_free()
     {
         var r = Layout("5H", NeverLegalOn5H(), "QH 2D", "3D");
         r.Ok(new SetHandDisplay(0, HandDisplay.Stacked));
         r.Ok(new SetHandDisplay(0, HandDisplay.Standard));
         r.Ok(new SetHandDisplay(0, HandDisplay.Split, 1));
         r.Ok(new SetHandDisplay(0, HandDisplay.Stacked));
-        r.Fails(new SetHandDisplay(0, HandDisplay.Split, 1));
         r.Ok(new SetHandDisplay(0, HandDisplay.Standard));
+    }
+
+    [Fact]
+    public void Stacked_and_split_share_3_turns_a_round()
+    {
+        var r = Layout("5H", NeverLegalOn5H(), "2D", "3D");
+        r.Ok(new SetHandDisplay(0, HandDisplay.Stacked)); // P0's turn 1: 1 used
+        r.DrawAndPass(0);
+        r.DrawAndPass(1); // P0's turn 2: 2 used
+        r.DrawAndPass(0);
+        r.DrawAndPass(1); // P0's turn 3: Stacked has run 2 in a row and reverts
+        Assert.Equal((HandDisplay.Standard, 0), r.DisplayOf(0));
+
+        r.Ok(new SetHandDisplay(0, HandDisplay.Split, 1)); // 3 used
+        r.DrawAndPass(0);
+        r.DrawAndPass(1); // P0's turn 4: budget spent
+        Assert.Equal((HandDisplay.Standard, 0), r.DisplayOf(0));
+        r.Fails(new SetHandDisplay(0, HandDisplay.Stacked));
         r.Ok(new SetHandDisplay(0, HandDisplay.Standard));
     }
 

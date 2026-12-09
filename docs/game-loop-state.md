@@ -45,20 +45,20 @@ StartRound(dealSize) ──► Round in play ──► Round.Result set
 
 | Phase | Who may act | Turn actions | Out-of-turn actions |
 | ----- | ----------- | ------------ | ------------------- |
-| `AwaitingPlay` | `CurrentPlayer` | `DrawCard`, `PlayCards`, `EndTurn` (after drawing) | `Announce`, `CallOut`, `ArrangeHand`, `SetHandDisplay`, `Challenge` |
-| `AwaitingAnswer` | `CurrentPlayer` = last player hit by the attack | `PlayCards` (one card, an answer), `AcceptAttack` | `Announce`, `CallOut`, `ArrangeHand`, `SetHandDisplay`, `Challenge` |
-| `Cooldown` | anyone | none | `Announce` (Lock only), `ArrangeHand`, `SetHandDisplay`, `Challenge` |
+| `AwaitingPlay` | `CurrentPlayer` | `DrawCard`, `PlayCards`, `EndTurn` (after drawing) | `Announce`, `CallOut`, `ArrangeHand`, `SetHandDisplay`, `InspectPlay`, `Challenge` |
+| `AwaitingAnswer` | `CurrentPlayer` = last player hit by the attack | `PlayCards` (one card, an answer), `AcceptAttack` | `Announce`, `CallOut`, `ArrangeHand`, `SetHandDisplay`, `InspectPlay`, `Challenge` |
+| `Cooldown` | anyone | none | `Announce` (Lock only), `ArrangeHand`, `SetHandDisplay`, `InspectPlay`, `Challenge` |
 | `Finished` | nobody | none | none |
 
 - Turn actions are also held back until `NextTurnActionAt`: the reaction delay after each play (`GameOptions.TurnReactionDelay`, provisional value). Announcements and callouts are never delayed.
 - Forfeited players can't act.
-- `Challenge` exists only when `GameOptions.SneakCardsAllowed` is on. A caught sneak restores the round to just before the play, so the phase can go from `AwaitingAnswer` or `Cooldown` back to `AwaitingPlay` ([ADR 0016](decisions/0016-sneak-cards-undo-by-snapshot.md)).
+- `Challenge` works only when `GameOptions.SneakCardsAllowed` is on. Each play can be challenged until `ChallengeTurns` turns by other players have started. An early catch restores the round to just before the play, so the phase can go from `AwaitingAnswer` or `Cooldown` back to `AwaitingPlay`. A late catch leaves later turns standing and skips the player's next turn ([ADR 0018](decisions/0018-challenge-windows-early-and-late-catches.md)).
 
 ### Time
 
 - `Round.Now` advances only via `Round.Tick(elapsed)` ([ADR 0006](decisions/0006-explicit-game-clock.md)).
 - Timed things: callout windows, the cooldown after going out, the reaction delay between turns.
-- Counted in turns, not time: how long a Stacked or Split hand display lasts.
+- Counted in turns, not time: how long a Stacked or Split hand display lasts, its per-round budget, and how long a play can be challenged.
 
 ### Actions (`PlayerAction`)
 
@@ -72,13 +72,14 @@ StartRound(dealSize) ──► Round in play ──► Round.Result set
 | `CallOut(player, target)` | Call out a missed "Last card"; a wrong callout penalizes the caller. |
 | `ArrangeHand(player, order)` | Reorder your own hand. |
 | `SetHandDisplay(player, display, splitStackCount)` | Choose how your hand is shown to everyone ([ADR 0015](decisions/0015-hand-display-state.md), [0017](decisions/0017-display-limits-and-overflow-in-core.md)). |
-| `Challenge(player)` | Challenge the latest play for a sneak card (sneak games only). |
+| `InspectPlay(player, playsBack)` | See every card of one of the reviewable plays (private to the player). |
+| `Challenge(player, playsBack)` | Challenge a recent play for a sneak card (sneak games only); `playsBack` 0 is the latest. |
 
 ### Events (`GameEvent`)
 
-`RoundStarted`, `TurnStarted`, `CardDrawn`, `DiscardReshuffled`, `CardsPlayed`, `DirectionChanged`, `AttackPending`, `PlayerSkipped`, `PlayerForfeited`, `HoardingWarningIssued`, `HoardingWarningCleared`, `Announced`, `CalledOut`, `WrongCallout`, `HandArranged`, `HandDisplayChanged` (`Expired` when a timed display reverts), `SneakCaught`, `WrongChallenge`, `PlayerWentOut`, `HandsSwapped`, `RoundEnded`.
+`RoundStarted`, `TurnStarted`, `CardDrawn`, `DiscardReshuffled`, `CardsPlayed`, `DirectionChanged`, `AttackPending`, `PlayerSkipped`, `PlayerForfeited`, `HoardingWarningIssued`, `HoardingWarningCleared`, `Announced`, `CalledOut`, `WrongCallout`, `HandArranged`, `HandDisplayChanged` (`Expired` when a timed display reverts), `PlayInspected`, `SneakCaught` (`Late` for a late catch), `WrongChallenge`, `PlayerWentOut`, `HandsSwapped`, `RoundEnded`.
 
-Private data in events (drawn cards, hand order) must be filtered per viewer by the presentation layer ([ADR 0011](decisions/0011-hidden-information-in-presentation.md)).
+Private data in events (drawn cards, hand order, inspected plays) must be filtered per viewer, and in sneak games other players see only a stack's top card unless they inspect it. The filtering is done by the presentation layer ([ADR 0011](decisions/0011-hidden-information-in-presentation.md)).
 
 ### Round results
 
@@ -86,9 +87,9 @@ Private data in events (drawn cards, hand order) must be filtered per viewer by 
 
 ### Queries for UI and agents
 
-`HandOf`, `StatusOf`, `TopCard`, `ChosenSuit`, `Direction`, `DrawPileCount`, `PendingAttack`, `HasDrawnThisTurn`, `IsLegalSingle`, `HasLegalPlay`, `CheckStack`, `CheckAnswer`, `CanCallOut`, `IsLockOnPile`, `Reminders`, `PlayHistory`, `ReviewablePlays`, `DisplayOf` (returns Overflow when forced), `CanChallenge`, `IsSneakOnPile`, `Log`.
+`HandOf`, `StatusOf`, `TopCard`, `ChosenSuit`, `Direction`, `DrawPileCount`, `PendingAttack`, `HasDrawnThisTurn`, `IsLegalSingle`, `HasLegalPlay`, `CheckStack`, `CheckAnswer`, `CanCallOut`, `IsLockOnPile`, `Reminders`, `PlayHistory`, `ReviewablePlays`, `DisplayOf` (returns Overflow when forced), `CanChallenge`, `OpenSneakPlaysBack`, `Log`.
 
-`IsLockOnPile`, `IsSneakOnPile` and `CanCallOut` are for agents and assisted mode; standard play must not show them to players. Players may only review `ReviewablePlays`, not the full `PlayHistory` ([ADR 0014](decisions/0014-limited-play-review.md)).
+`IsLockOnPile`, `OpenSneakPlaysBack` and `CanCallOut` are for agents and assisted mode; standard play must not show them to players. Players may only review `ReviewablePlays`, not the full `PlayHistory` ([ADR 0014](decisions/0014-limited-play-review.md)).
 
 ## Driving a round
 

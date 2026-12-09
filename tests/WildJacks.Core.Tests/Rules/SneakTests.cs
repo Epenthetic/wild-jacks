@@ -12,13 +12,28 @@ public class SneakTests
     private static Round Table(string p0, string p1 = "3D 4D", string p2 = "6D 10D") =>
         Layout(Sneaky, "5H", NeverLegalOn5H(), p0, p1, p2);
 
+    private static List<Card> TopOfDrawPile(int count) => NeverLegalOn5H().Split(' ').Take(count).Select(C).ToList();
+
+    private static SneakCaught Caught(ApplyResult result) => Assert.Single(result.Events.OfType<SneakCaught>());
+
+    [Fact]
+    public void Standard_sneak_values()
+    {
+        var o = GameOptions.Standard;
+        Assert.False(o.SneakCardsAllowed);
+        Assert.False(GameOptions.Quick.SneakCardsAllowed);
+        Assert.Equal(1, o.SneakCardsPerPlay);
+        Assert.Equal(3, o.SneakCaughtPenaltyDraw);
+        Assert.Equal(2, o.WrongChallengePenaltyDraw);
+        Assert.Equal(2, o.ChallengeTurns);
+    }
+
     [Fact]
     public void Sneak_cards_are_off_in_standard_games()
     {
-        Assert.False(GameOptions.Standard.SneakCardsAllowed);
-        Assert.False(GameOptions.Quick.SneakCardsAllowed);
         var r = Layout("5H", NeverLegalOn5H(), "6H 2C 6S KD", "3D");
         r.PlayFails(0, "6H 2C 6S");
+        r.Play(0, "6H 6S");
         Assert.False(r.CanChallenge(1));
         r.Fails(new Challenge(1));
     }
@@ -32,13 +47,13 @@ public class SneakTests
         Assert.Equal(C("6S"), r.TopCard);
         Assert.Equal(Cs("KD"), r.HandOf(0));
         Assert.Equal(1, r.CurrentPlayer);
-        Assert.True(r.IsSneakOnPile);
+        Assert.Equal(0, r.OpenSneakPlaysBack);
         Assert.True(r.CanChallenge(2));
         Assert.False(r.CanChallenge(0));
     }
 
     [Fact]
-    public void Stacks_take_at_most_one_sneak_card_and_must_end_on_a_real_card()
+    public void Stacks_take_one_sneak_card_and_must_end_on_a_real_card()
     {
         var r = Table("6H 2C 3C 6S 6C KD");
         Assert.Contains("At most 1", r.PlayFails(0, "6H 2C 3C 6S"));
@@ -48,7 +63,7 @@ public class SneakTests
     }
 
     [Fact]
-    public void A_sneak_card_has_no_power()
+    public void A_sneak_card_loses_its_power()
     {
         var r = Table("6H 7C 6S KD");
         r.Play(0, "6H 7C 6S");
@@ -68,24 +83,38 @@ public class SneakTests
     }
 
     [Fact]
-    public void A_caught_sneak_is_undone_and_the_player_draws_2_and_loses_the_turn()
+    public void Players_can_inspect_any_of_the_last_4_plays()
     {
         var r = Table("6H 2C 6S KD");
-        var drawPile = NeverLegalOn5H().Split(' ').Take(2).Select(C).ToList();
+        r.Fails(new InspectPlay(1)); // nothing played yet
         r.Play(0, "6H 2C 6S");
-        var result = r.Ok(new Challenge(2));
 
-        var caught = Assert.Single(result.Events.OfType<SneakCaught>());
-        Assert.Equal((2, 0, 2), (caught.Challenger, caught.Player, caught.CardsDrawn));
+        var result = r.Ok(new InspectPlay(2));
+        Assert.Equal(Cs("6H 2C 6S"), Assert.Single(result.Events.OfType<PlayInspected>()).Cards);
+        r.Fails(new InspectPlay(2, PlaysBack: 1));
+        Assert.True(r.CanChallenge(2)); // inspecting doesn't use up the chance to challenge
+    }
+
+    [Fact]
+    public void An_early_catch_undoes_the_play_and_the_player_draws_3_and_loses_the_turn()
+    {
+        var r = Table("6H 2C 6S KD");
+        r.Play(0, "6H 2C 6S");
+        r.Ok(new ArrangeHand(1, Cs("4D 3D")));
+        r.Ok(new Announce(0, Announcement.LastCard)); // the sneaking player's own announcement
+        var caught = Caught(r.Ok(new Challenge(2)));
+
+        Assert.Equal((2, 0, 3, false), (caught.Challenger, caught.Player, caught.CardsDrawn, caught.Late));
         Assert.Equal(Cs("6H 2C 6S"), caught.Cards);
         Assert.Equal(C("5H"), r.TopCard);
-        Assert.Equal(Cs("6H 2C 6S KD").Concat(drawPile), r.HandOf(0));
+        Assert.Equal(Cs("6H 2C 6S KD").Concat(TopOfDrawPile(3)), r.HandOf(0));
         Assert.Equal(1, r.CurrentPlayer);
+        Assert.Equal(Cs("4D 3D"), r.HandOf(1)); // hand order kept
         Assert.False(r.CanChallenge(1));
     }
 
     [Fact]
-    public void A_caught_sneak_undoes_its_power_effects()
+    public void An_early_catch_undoes_power_effects()
     {
         // 8H 8S skip P1 and P2, and P2 may answer; the catch undoes the attack and P0 loses the turn.
         var r = Table("8H 2C 8S KD");
@@ -97,7 +126,7 @@ public class SneakTests
         Assert.Null(r.PendingAttack);
         Assert.Equal(1, r.CurrentPlayer);
         Assert.Equal(C("5H"), r.TopCard);
-        Assert.Equal(6, r.HandSize(0));
+        Assert.Equal(7, r.HandSize(0));
     }
 
     [Fact]
@@ -109,9 +138,55 @@ public class SneakTests
 
         r.Ok(new Challenge(1));
         Assert.Equal(TurnPhase.AwaitingPlay, r.Phase);
-        Assert.Equal(5, r.HandSize(0));
+        Assert.Equal(6, r.HandSize(0));
         Assert.Equal(1, r.CurrentPlayer);
         Assert.Null(r.Result);
+    }
+
+    [Fact]
+    public void A_late_catch_takes_the_cards_back_and_skips_the_players_next_turn()
+    {
+        var r = Table("6H 2C 6S KD");
+        r.Play(0, "6H 2C 6S");
+        r.DrawAndPass(1); // P2's turn: the 2nd turn by another player
+        var caught = Caught(r.Ok(new Challenge(2)));
+
+        Assert.True(caught.Late);
+        Assert.Equal(C("5H"), r.TopCard); // the stack was still on top
+        Assert.Equal(7, r.HandSize(0));
+        Assert.Equal(2, r.CurrentPlayer);
+
+        r.Ok(new DrawCard(2));
+        var result = r.Ok(new EndTurn(2));
+        Assert.Contains(new PlayerSkipped(0, SkipReason.CaughtSneaking), result.Events);
+        Assert.Equal(1, r.CurrentPlayer);
+    }
+
+    [Fact]
+    public void An_older_play_can_be_challenged_after_others_played_on_it()
+    {
+        var r = Table("6H 2C 6S KD", p1: "6C 4D");
+        r.Play(0, "6H 2C 6S");
+        r.Play(1, "6C");
+        var caught = Caught(r.Ok(new Challenge(2, PlaysBack: 1)));
+
+        Assert.True(caught.Late);
+        Assert.Equal(C("6C"), r.TopCard);
+        Assert.Equal(7, r.HandSize(0));
+        Assert.Equal(2, r.CurrentPlayer);
+    }
+
+    [Fact]
+    public void A_play_can_be_challenged_only_until_2_other_players_have_had_a_turn()
+    {
+        var r = Table("6H 2C 6S KD");
+        r.Play(0, "6H 2C 6S");
+        r.DrawAndPass(1);
+        Assert.True(r.CanChallenge(1));
+        r.DrawAndPass(2);
+
+        Assert.False(r.CanChallenge(1));
+        r.Fails(new Challenge(1));
     }
 
     [Fact]
@@ -127,25 +202,11 @@ public class SneakTests
     }
 
     [Fact]
-    public void The_chance_to_challenge_ends_when_someone_else_acts()
-    {
-        var r = Table("6H 2C 6S KD");
-        r.Play(0, "6H 2C 6S");
-        r.Ok(new ArrangeHand(1, Cs("4D 3D")));
-        r.Ok(new Announce(0, Announcement.LastCard)); // the sneaking player's own announcement
-        Assert.True(r.CanChallenge(2));
-
-        r.Ok(new DrawCard(1));
-        Assert.False(r.CanChallenge(2));
-        r.Fails(new Challenge(2));
-    }
-
-    [Fact]
     public void Attentive_agents_challenge_sneaks()
     {
         var r = Table("6H 2C 6S KD");
         r.Play(0, "6H 2C 6S");
-        Assert.Equal(new Challenge(1), new SimpleAgent(new Random(0)).React(r, 1));
+        Assert.Equal(new Challenge(1, 0), new SimpleAgent(new Random(0)).React(r, 1));
         Assert.Null(new SimpleAgent(new Random(0), attentiveness: 0).React(r, 1));
     }
 }

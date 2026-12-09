@@ -3,24 +3,30 @@ using WildJacks.Core.Cards;
 namespace WildJacks.Core.Rules;
 
 /// <summary>
-/// Sneak cards (experienced-player mode): an invalid card hidden mid-stack, and challenges against the latest play.
-/// A sneak play keeps a snapshot of the round from just before it, so a caught sneak can be undone exactly.
+/// Sneak cards (experienced-player mode): an invalid card hidden mid-stack, inspecting plays, and challenges.
+/// Every play opens a challenge window that lasts a set number of other players' turns. A sneak play also keeps
+/// a snapshot of the round from just before it: an early catch (nothing has happened since) restores it exactly;
+/// a late catch takes the cards back and costs the player their next turn instead.
 /// </summary>
 public sealed partial class Round
 {
-    private ChallengeWindow? _challengeWindow;
+    private readonly List<ChallengeWindow> _challengeWindows = new();
+    private int _playCount;
 
-    /// <summary>True if <paramref name="player"/> may challenge the most recent play right now.</summary>
-    public bool CanChallenge(int player) =>
+    /// <summary>True if <paramref name="player"/> may challenge the play <paramref name="playsBack"/> plays ago (0 is the latest).</summary>
+    public bool CanChallenge(int player, int playsBack = 0) =>
         _options.SneakCardsAllowed
-        && _challengeWindow is { } window
-        && window.Player != player
         && Phase != TurnPhase.Finished
+        && WindowFor(playsBack) is { } window
+        && window.Player != player
         && _seats.TryGetValue(player, out var seat)
         && seat.Status == PlayerStatus.Active;
 
-    /// <summary>True if the most recent play hid a sneak card and can still be challenged. For agents and assisted mode only.</summary>
-    public bool IsSneakOnPile => _challengeWindow?.Before is not null && Phase != TurnPhase.Finished;
+    /// <summary>How many plays back an open sneak play is, or null. For agents and assisted mode only.</summary>
+    public int? OpenSneakPlaysBack =>
+        Phase == TurnPhase.Finished
+            ? null
+            : _challengeWindows.Where(w => w.Before is not null).Select(w => (int?)(_playCount - 1 - w.PlayIndex)).Min();
 
     /// <summary>
     /// Separates a stack into its real cards and sneak cards. Without sneak cards this is <see cref="CheckStack"/>;
@@ -60,16 +66,33 @@ public sealed partial class Round
         return (real, true, null);
     }
 
-    private string? TryChallenge(Seat challenger)
+    private string? TryInspect(Seat seat, int playsBack)
+    {
+        if (playsBack < 0 || playsBack >= Math.Min(_options.ReviewablePlays, _playCount))
+        {
+            return $"You can only inspect one of the last {_options.ReviewablePlays} plays.";
+        }
+
+        var play = PlayHistory.ElementAt(_playCount - 1 - playsBack);
+        Emit(new PlayInspected(seat.Id, playsBack, play.Cards));
+        return null;
+    }
+
+    private string? TryChallenge(Seat challenger, int playsBack)
     {
         if (!_options.SneakCardsAllowed)
         {
             return "Sneak cards aren't used in this game.";
         }
 
-        if (_challengeWindow is not { } window)
+        if (playsBack < 0 || playsBack >= _options.ReviewablePlays)
         {
-            return "There's no play to challenge.";
+            return $"You can only challenge one of the last {_options.ReviewablePlays} plays.";
+        }
+
+        if (WindowFor(playsBack) is not { } window)
+        {
+            return "That play can no longer be challenged.";
         }
 
         if (window.Player == challenger.Id)
@@ -77,7 +100,7 @@ public sealed partial class Round
             return "You can't challenge your own play.";
         }
 
-        _challengeWindow = null;
+        _challengeWindows.Remove(window);
         if (window.Before is null)
         {
             var drawn = DrawPenalty(challenger, _options.WrongChallengePenaltyDraw);
@@ -85,16 +108,59 @@ public sealed partial class Round
             return null;
         }
 
-        Restore(window.Before);
-        var cards = window.Cards;
         var sneaker = _seats[window.Player];
-        var penalty = DrawPenalty(sneaker, _options.SneakCaughtPenaltyDraw);
-        Emit(new SneakCaught(challenger.Id, sneaker.Id, cards, penalty));
 
-        // The sneaking player loses the turn.
-        NextTurnActionAt = Now + _options.TurnReactionDelay;
-        StartTurn(NextActive(sneaker.Id));
+        // Early catch: nothing else has happened (and nothing can, after going out), so undo the play exactly.
+        if (window.Fresh || Phase == TurnPhase.Cooldown)
+        {
+            Restore(window.Before, window.PlayIndex);
+            var penalty = DrawPenalty(sneaker, _options.SneakCaughtPenaltyDraw);
+            Emit(new SneakCaught(challenger.Id, sneaker.Id, window.Cards, penalty, Late: false));
+            NextTurnActionAt = Now + _options.TurnReactionDelay;
+            StartTurn(NextActive(sneaker.Id));
+            return null;
+        }
+
+        // Late catch: later turns stand. Take back what's still in the piles, draw, and lose a turn.
+        var takenBack = TakeBack(window);
+        var drawnLate = DrawPenalty(sneaker, _options.SneakCaughtPenaltyDraw);
+        Emit(new SneakCaught(challenger.Id, sneaker.Id, takenBack, drawnLate, Late: true));
+        if (CurrentPlayer == sneaker.Id && Phase == TurnPhase.AwaitingPlay)
+        {
+            NextTurnActionAt = Now + _options.TurnReactionDelay;
+            StartTurn(NextActive(sneaker.Id));
+        }
+        else
+        {
+            sneaker.LosesNextTurn = true;
+        }
+
         return null;
+    }
+
+    private IReadOnlyList<Card> TakeBack(ChallengeWindow window)
+    {
+        var seat = _seats[window.Player];
+        var top = TopCard;
+        var taken = new List<Card>();
+        foreach (var card in window.Cards)
+        {
+            // The face-up card stays if it's the only card left on the discard pile.
+            if ((_discard.Count > 1 && _discard.Remove(card)) || _drawPile.Remove(card))
+            {
+                AddToHand(seat, card);
+                taken.Add(card);
+            }
+        }
+
+        if (TopCard != top)
+        {
+            // The card beneath the stack is face up again.
+            ChosenSuit = window.Before!.ChosenSuit;
+            _lockOnPile = false;
+        }
+
+        return taken;
     }
 
     private int DrawPenalty(Seat seat, int count)
@@ -108,13 +174,38 @@ public sealed partial class Round
         return drawn;
     }
 
-    /// <summary>Any action by someone else ends the chance to challenge; arranging or displaying a hand doesn't.</summary>
-    private bool ClosesChallengeWindow(PlayerAction action) => action switch
+    private ChallengeWindow? WindowFor(int playsBack) =>
+        _challengeWindows.FirstOrDefault(w => w.PlayIndex == _playCount - 1 - playsBack);
+
+    private void OpenChallengeWindow(int player, IReadOnlyList<Card> cards, Snapshot? before)
     {
-        ArrangeHand or SetHandDisplay => false,
-        Announce => action.Player != _challengeWindow?.Player,
-        _ => true,
-    };
+        _challengeWindows.Add(new ChallengeWindow(_playCount, player, cards.ToList(), before));
+        _playCount++;
+    }
+
+    /// <summary>Called as each turn starts: other players' turns use up challenge windows.</summary>
+    private void CountChallengeTurns(int player)
+    {
+        _challengeWindows.RemoveAll(w => w.OtherTurns >= _options.ChallengeTurns);
+        foreach (var window in _challengeWindows.Where(w => w.Player != player))
+        {
+            window.OtherTurns++;
+        }
+    }
+
+    /// <summary>After a successful action, plays from before it can no longer be undone exactly.</summary>
+    private void AgeChallengeWindows(PlayerAction action, int playCountBefore)
+    {
+        foreach (var window in _challengeWindows.Where(w => w.PlayIndex < playCountBefore))
+        {
+            window.Fresh &= action switch
+            {
+                ArrangeHand or SetHandDisplay or InspectPlay => true,
+                Announce => action.Player == window.Player,
+                _ => false,
+            };
+        }
+    }
 
     private Snapshot Capture() => new(
         _drawPile.ToList(),
@@ -129,10 +220,12 @@ public sealed partial class Round
         _lockOnPile,
         _wentOut,
         _hoardingForfeits.ToList(),
+        _turnNumber,
+        _challengeWindows.ToDictionary(w => w.PlayIndex, w => w.OtherTurns),
         _seats.Values.ToDictionary(s => s.Id, SeatSnapshot.Of));
 
-    /// <summary>Puts the round back as it was before the sneak play; the sneaking player gets their cards back.</summary>
-    private void Restore(Snapshot s)
+    /// <summary>Puts the round back as it was before the play at <paramref name="playIndex"/>; the sneaking player gets their cards back.</summary>
+    private void Restore(Snapshot s, int playIndex)
     {
         Replace(_drawPile, s.DrawPile);
         Replace(_discard, s.Discard);
@@ -145,7 +238,14 @@ public sealed partial class Round
         _pending = s.Pending?.ToList();
         _lockOnPile = s.LockOnPile;
         _wentOut = s.WentOut;
+        _turnNumber = s.TurnNumber;
         Replace(_hoardingForfeits, s.HoardingForfeits);
+
+        _challengeWindows.RemoveAll(w => w.PlayIndex >= playIndex || !s.WindowTurns.ContainsKey(w.PlayIndex));
+        foreach (var window in _challengeWindows)
+        {
+            window.OtherTurns = s.WindowTurns[window.PlayIndex];
+        }
 
         foreach (var seat in _seats.Values)
         {
@@ -164,8 +264,22 @@ public sealed partial class Round
         target.AddRange(source);
     }
 
-    /// <summary>The latest play, which can be challenged until someone else acts. <c>Before</c> is set only for sneak plays.</summary>
-    private sealed record ChallengeWindow(int Player, IReadOnlyList<Card> Cards, Snapshot? Before);
+    /// <summary>A play that can still be challenged. <c>Before</c> is set only for sneak plays.</summary>
+    private sealed class ChallengeWindow(int playIndex, int player, IReadOnlyList<Card> cards, Snapshot? before)
+    {
+        public int PlayIndex { get; } = playIndex;
+
+        public int Player { get; } = player;
+
+        public IReadOnlyList<Card> Cards { get; } = cards;
+
+        public Snapshot? Before { get; } = before;
+
+        public int OtherTurns { get; set; }
+
+        /// <summary>True while nothing has happened since the play that an exact undo would disturb.</summary>
+        public bool Fresh { get; set; } = true;
+    }
 
     private sealed record Snapshot(
         List<Card> DrawPile,
@@ -180,6 +294,8 @@ public sealed partial class Round
         bool LockOnPile,
         WentOutState? WentOut,
         List<int> HoardingForfeits,
+        int TurnNumber,
+        Dictionary<int, int> WindowTurns,
         Dictionary<int, SeatSnapshot> Seats);
 
     private sealed record SeatSnapshot(
@@ -193,9 +309,11 @@ public sealed partial class Round
         bool DeclaredLastCard,
         TimeSpan? ExposedSince,
         int PointsLost,
-        int DisplayChanges,
+        bool LosesNextTurn,
         int DisplayChoices,
         int DisplayTurnsUsed,
+        int DisplayTurnsSpent,
+        int DisplayChargedTurn,
         HandDisplay Display,
         int SplitStackCount)
     {
@@ -210,15 +328,17 @@ public sealed partial class Round
             seat.DeclaredLastCard,
             seat.ExposedSince,
             seat.PointsLost,
-            seat.DisplayChanges,
+            seat.LosesNextTurn,
             seat.DisplayChoices,
             seat.DisplayTurnsUsed,
+            seat.DisplayTurnsSpent,
+            seat.DisplayChargedTurn,
             seat.Display,
             seat.SplitStackCount);
 
         public void ApplyTo(Seat seat)
         {
-            // Keep a player's own hand order if only its order changed while the play could be challenged.
+            // Keep a player's own hand order if only its order changed since the play.
             if (seat.Hand.Count != Hand.Count || !Hand.All(seat.Hand.Contains))
             {
                 Replace(seat.Hand, Hand);
@@ -233,14 +353,16 @@ public sealed partial class Round
             seat.DeclaredLastCard = DeclaredLastCard;
             seat.ExposedSince = ExposedSince;
             seat.PointsLost = PointsLost;
+            seat.LosesNextTurn = LosesNextTurn;
 
             // A display chosen since the play stays; otherwise turns counted (or expiries) caused by the undone play are put back.
             if (seat.DisplayChoices == DisplayChoices)
             {
                 seat.Display = Display;
                 seat.SplitStackCount = SplitStackCount;
-                seat.DisplayChanges = DisplayChanges;
                 seat.DisplayTurnsUsed = DisplayTurnsUsed;
+                seat.DisplayTurnsSpent = DisplayTurnsSpent;
+                seat.DisplayChargedTurn = DisplayChargedTurn;
             }
         }
     }

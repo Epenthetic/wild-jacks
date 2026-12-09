@@ -216,11 +216,21 @@ public sealed partial class Round
         while (Result is null)
         {
             var seat = _seats[player];
+            if (seat.LosesNextTurn)
+            {
+                seat.LosesNextTurn = false;
+                Emit(new PlayerSkipped(player, SkipReason.CaughtSneaking));
+                player = NextActive(player);
+                continue;
+            }
+
             CurrentPlayer = player;
             Phase = TurnPhase.AwaitingPlay;
             _drewThisTurn = false;
             _hadLegalPlayAtTurnStart = HasLegalPlay(player);
             Emit(new TurnStarted(player));
+            _turnNumber++;
+            CountChallengeTurns(player);
             CountDisplayTurn(seat);
 
             if (_hadLegalPlayAtTurnStart || (PileHasCards && !IsCappedByHoarding(seat)))
@@ -254,7 +264,7 @@ public sealed partial class Round
 
     private void PutOnPile(Seat seat, IReadOnlyList<Card> cards, Suit? chosen, bool isAnswer, Snapshot? before = null)
     {
-        _challengeWindow = new ChallengeWindow(seat.Id, cards.ToList(), before);
+        OpenChallengeWindow(seat.Id, cards, before);
         foreach (var card in cards)
         {
             seat.Hand.Remove(card);

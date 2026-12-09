@@ -1,6 +1,6 @@
 # 0017. Display limits and Overflow live in Core
 
-- **Status:** Accepted (amends 0015)
+- **Status:** Accepted (amends 0015); limits amended by [0019](0019-hand-display-turn-budget.md)
 - **Date:** 2026-12-09
 
 ## Context

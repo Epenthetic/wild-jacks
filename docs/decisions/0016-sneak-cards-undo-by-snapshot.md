@@ -1,6 +1,6 @@
 # 0016. Sneak cards are undone from a snapshot
 
-- **Status:** Accepted (window and penalties are engine choices awaiting the author)
+- **Status:** Superseded by [0018](0018-challenge-windows-early-and-late-catches.md)
 - **Date:** 2026-12-09
 
 ## Context

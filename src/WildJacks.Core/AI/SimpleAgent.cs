@@ -57,9 +57,9 @@ public sealed class SimpleAgent(Random rng, double attentiveness = 1.0) : IAgent
             return new Announce(player, Announcement.Lock);
         }
 
-        if (round.IsSneakOnPile && round.CanChallenge(player) && Notices())
+        if (round.OpenSneakPlaysBack is { } back && round.CanChallenge(player, back) && Notices())
         {
-            return new Challenge(player);
+            return new Challenge(player, back);
         }
 
         if (round.CanCallOut(player))

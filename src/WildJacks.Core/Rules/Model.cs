@@ -41,6 +41,7 @@ public enum SkipReason
     PassedOverByAnswer,
     Stalled,
     NoLegalPlay,
+    CaughtSneaking,
 }
 
 public enum ForfeitReason
@@ -121,8 +122,11 @@ public sealed record CallOut(int Player, int Target) : PlayerAction(Player);
 /// <summary>Rearrange your own hand. <paramref name="Order"/> must contain exactly the cards in hand. Allowed at any time.</summary>
 public sealed record ArrangeHand(int Player, IReadOnlyList<Card> Order) : PlayerAction(Player);
 
-/// <summary>Challenge the most recent play for a sneak card (sneak games only). Allowed out of turn.</summary>
-public sealed record Challenge(int Player) : PlayerAction(Player);
+/// <summary>Challenge a recent play for a sneak card (sneak games only). <paramref name="PlaysBack"/> 0 is the latest play. Allowed out of turn.</summary>
+public sealed record Challenge(int Player, int PlaysBack = 0) : PlayerAction(Player);
+
+/// <summary>Look at every card of a recent play (others only see a stack's top card in sneak games). Private to the player.</summary>
+public sealed record InspectPlay(int Player, int PlaysBack = 0) : PlayerAction(Player);
 
 /// <summary>Choose how your hand is displayed. For <see cref="HandDisplay.Split"/>, <paramref name="SplitStackCount"/> cards go in the stack.</summary>
 public sealed record SetHandDisplay(int Player, HandDisplay Display, int SplitStackCount = 0) : PlayerAction(Player);
@@ -182,8 +186,14 @@ public sealed record PlayerWentOut(int Player) : GameEvent;
 /// <summary>A player's chosen display changed. <paramref name="Expired"/> is true when a timed display ran out and reverted to Standard.</summary>
 public sealed record HandDisplayChanged(int Player, HandDisplay Display, int SplitStackCount, bool Expired = false) : GameEvent;
 
-/// <summary>A challenge caught a sneak card: the play was undone, the player took back <paramref name="Cards"/>, drew a penalty and lost the turn.</summary>
-public sealed record SneakCaught(int Challenger, int Player, IReadOnlyList<Card> Cards, int CardsDrawn) : GameEvent;
+/// <summary>
+/// A challenge caught a sneak card: the player took back <paramref name="Cards"/>, drew a penalty and lost a turn.
+/// Early catches undo the play exactly; <paramref name="Late"/> catches leave later turns standing and skip the player's next turn.
+/// </summary>
+public sealed record SneakCaught(int Challenger, int Player, IReadOnlyList<Card> Cards, int CardsDrawn, bool Late) : GameEvent;
+
+/// <summary>A player looked at a recent play. Private to that player.</summary>
+public sealed record PlayInspected(int Player, int PlaysBack, IReadOnlyList<Card> Cards) : GameEvent;
 
 /// <summary>A challenge found no sneak card; the challenger drew a penalty.</summary>
 public sealed record WrongChallenge(int Challenger, int Target, int CardsDrawn) : GameEvent;

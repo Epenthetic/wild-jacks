@@ -159,10 +159,11 @@ public sealed partial class Round
         }
 
         var logStart = _log.Count;
-        var window = _challengeWindow;
+        var playCountBefore = _playCount;
         var error = action switch
         {
-            Challenge => TryChallenge(seat),
+            Challenge challenge => TryChallenge(seat, challenge.PlaysBack),
+            InspectPlay inspect => TryInspect(seat, inspect.PlaysBack),
             Announce announce => TryAnnounce(seat, announce.Kind),
             CallOut callOut => TryCallOut(seat, callOut.Target),
             ArrangeHand arrange => TryArrangeHand(seat, arrange.Order),
@@ -178,9 +179,9 @@ public sealed partial class Round
             _ => "Unknown action.",
         };
 
-        if (error is null && ReferenceEquals(_challengeWindow, window) && ClosesChallengeWindow(action))
+        if (error is null)
         {
-            _challengeWindow = null;
+            AgeChallengeWindows(action, playCountBefore);
         }
 
         return error is null
@@ -311,10 +312,17 @@ public sealed partial class Round
 
         public int SplitStackCount { get; set; }
 
-        public int DisplayChanges { get; set; }
-
-        /// <summary>Own turns started since the current Stacked or Split display was chosen (including the turn it was chosen in).</summary>
+        /// <summary>Own turns in a row the current Stacked or Split display has been in use.</summary>
         public int DisplayTurnsUsed { get; set; }
+
+        /// <summary>Own turns this round with Stacked or Split in use, against the per-round budget.</summary>
+        public int DisplayTurnsSpent { get; set; }
+
+        /// <summary>The turn number last charged to the budget, so a turn is never charged twice.</summary>
+        public int DisplayChargedTurn { get; set; } = -1;
+
+        /// <summary>Caught sneaking after later turns were taken: the next turn is skipped.</summary>
+        public bool LosesNextTurn { get; set; }
 
         /// <summary>Every display choice this round, Standard included.</summary>
         public int DisplayChoices { get; set; }

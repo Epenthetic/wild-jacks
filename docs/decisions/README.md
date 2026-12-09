@@ -21,8 +21,10 @@ Use the template below. Keep records short and free of rule text (see 0003).
 | 0013 | [Documentation structure and freshness](0013-docs-and-decision-records.md) | Accepted |
 | 0014 | [Players review only the most recent plays](0014-limited-play-review.md) | Accepted |
 | 0015 | [Hand displays are public Core state](0015-hand-display-state.md) | Accepted, amended by 0017 |
-| 0016 | [Sneak cards are undone from a snapshot](0016-sneak-cards-undo-by-snapshot.md) | Accepted |
-| 0017 | [Display limits and Overflow live in Core](0017-display-limits-and-overflow-in-core.md) | Accepted |
+| 0016 | [Sneak cards are undone from a snapshot](0016-sneak-cards-undo-by-snapshot.md) | Superseded by 0018 |
+| 0017 | [Display limits and Overflow live in Core](0017-display-limits-and-overflow-in-core.md) | Accepted, amended by 0019 |
+| 0018 | [Challenge windows span turns; early catches undo, late catches penalize](0018-challenge-windows-early-and-late-catches.md) | Accepted |
+| 0019 | [Hand display limits are a budget of turns](0019-hand-display-turn-budget.md) | Accepted |
 
 ## Template
 
