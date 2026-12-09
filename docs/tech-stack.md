@@ -10,7 +10,8 @@ _Last updated: 2026-12-09. Update when a tool, version or platform decision chan
 | Godot project | `game/WildJacks.Game.csproj`, `Godot.NET.Sdk/4.7.2`, `net8.0` | References Core. No implicit usings: add `using System.Linq;` etc. |
 | Tests         | xUnit (`WildJacks.Core.Tests`, `net8.0`)       | Internals visible to tests. |
 | .NET          | SDKs 9.0 / 10.0 installed; .NET 8 runtime      | Newer SDKs build `net8.0` fine. |
-| CI            | GitHub Actions (`.github/workflows/ci.yml`)    | [ADR 0026](decisions/0026-ci-on-github-actions.md). |
+| CI            | GitHub Actions (`ci.yml`, `release.yml`)       | [ADR 0026](decisions/0026-ci-on-github-actions.md), [0027](decisions/0027-releases-and-repo-settings-as-code.md). |
+| Infrastructure| Terraform, GitHub provider (`infra/terraform/github/`) | Repo environments and branch protection ([ADR 0027](decisions/0027-releases-and-repo-settings-as-code.md)). |
 | Source control| Git, private GitHub repo `Epenthetic/wild-jacks`, branch `main` | Line endings normalized to LF via `.gitattributes`. Hooks in `.githooks/`. |
 | Dev tooling   | Python 3 scripts in `tools/`; local Ollama models via the Continue extension | [ADR 0022](decisions/0022-local-model-for-routine-dev-work.md). |
 
@@ -63,12 +64,36 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 
 - GitHub Actions, `.github/workflows/ci.yml`. On every push to `main`, every pull request and on demand.
 - **test** job: docs check, build, unit tests, headless Godot smoke test.
-- **export** job (not on pull requests): Windows and Linux builds from `game/export_presets.cfg`, uploaded as artifacts for 7 days.
+- **export** job (not on pull requests): Windows and Linux builds from `game/export_presets.cfg`, uploaded as artifacts for 2 days (about 70 MB each; the free plan stores 500 MB of artifacts).
 - Godot and its .NET export templates come from the official release via `.github/actions/setup-godot` (cached). Bump `GODOT_VERSION` in the workflow together with the SDK version in `game/WildJacks.Game.csproj`.
 - Export locally: install the export templates from the Godot editor (Editor > Manage Export Templates), then `godot --headless --path game --export-release "Windows Desktop"` writes to `build/windows/`.
 
+## Environments and releases ([ADR 0027](decisions/0027-releases-and-repo-settings-as-code.md))
+
+| Environment | Where | Trigger |
+| ----------- | ----- | ------- |
+| dev | Your machine | Local builds, tests, hooks |
+| test | CI (`ci.yml`) | Every push and pull request |
+| stage | GitHub prerelease | Tag with a hyphen, e.g. `git tag v0.1.0-rc1 && git push origin v0.1.0-rc1` |
+| publish | GitHub release | Plain version tag, e.g. `v0.1.0` |
+
+`release.yml` runs the full CI pipeline, then attaches zipped Windows and Linux builds to the release.
+
+## Infrastructure as code ([ADR 0027](decisions/0027-releases-and-repo-settings-as-code.md))
+
+Terraform (1.6 or later, GitHub provider) in `infra/terraform/github/` manages the stage and publish environments and, when enabled, branch protection for `main`. State is local and gitignored.
+
+```powershell
+cd infra/terraform/github
+$env:GITHUB_TOKEN = gh auth token
+terraform init
+terraform plan
+terraform apply
+# After upgrading to GitHub Pro (or making the repo public):
+terraform apply -var enable_branch_protection=true
+```
+
 ## Planned (not set up yet)
 
-- **Environments:** dev, test, stage and publish. What stage and publish deploy to depends on target platforms and where the game is published.
-- **Infrastructure:** the author asked for Terraform. Terraform provisions infrastructure (servers, storage, repo settings such as branch protection); the split between Terraform and CI needs confirming with the author before building it.
-- **Branch protection:** once the prototype exists, all changes reach `main` through reviewed pull requests.
+- **Cloud infrastructure** for online play (servers, storage) can extend the Terraform setup once online play is scoped.
+- **Branch protection:** ready in Terraform; blocked by the GitHub plan (needs Pro, or a public repo).

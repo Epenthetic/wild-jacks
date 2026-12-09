@@ -1,0 +1,45 @@
+# Stage and publish environments (ADR 0027): push a version tag to release.
+#   v0.1.0-rc1 (has a hyphen) -> stage:   GitHub prerelease
+#   v0.1.0                    -> publish: GitHub release
+# The full CI pipeline (docs, tests, smoke test, exports) runs first; nothing is released if it fails.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Release ${{ github.ref_name }}
+    needs: ci
+    runs-on: ubuntu-latest
+    environment: ${{ contains(github.ref_name, '-') && 'stage' || 'publish' }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wild-jacks-*-${{ github.sha }}
+          path: artifacts
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          for platform in windows linux; do
+            dir="artifacts/wild-jacks-${platform}-${{ github.sha }}"
+            test -d "$dir" || { echo "missing $dir"; exit 1; }
+            (cd "$dir" && zip -qr "$GITHUB_WORKSPACE/dist/WildJacks-${{ github.ref_name }}-${platform}.zip" .)
+          done
+          ls -la dist
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=(--generate-notes --title "Wild Jacks ${{ github.ref_name }}")
+          if [[ "${{ github.ref_name }}" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "${{ github.ref_name }}" dist/*.zip --repo "${{ github.repository }}" "${flags[@]}"

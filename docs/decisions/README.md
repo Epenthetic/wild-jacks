@@ -31,7 +31,8 @@ Use the template below. Keep records short and free of rule text (see 0003).
 | 0023 | [A Core play layer drives tables; the first UI is built in code](0023-play-layer-and-code-built-ui.md) | Accepted |
 | 0024 | [A tactical agent is the default opponent](0024-tactical-agent-default-opponent.md) | Accepted, amended by 0025 |
 | 0025 | [The tactical agent weighs Lock risk and is tuned by measurement](0025-tactical-agent-tuned-by-measurement.md) | Accepted |
-| 0026 | [CI runs on GitHub Actions; environments and Terraform wait for the author](0026-ci-on-github-actions.md) | Accepted |
+| 0026 | [CI runs on GitHub Actions; environments and Terraform wait for the author](0026-ci-on-github-actions.md) | Accepted, extended by 0027 |
+| 0027 | [Releases go to GitHub Releases; Terraform manages repo settings](0027-releases-and-repo-settings-as-code.md) | Accepted |
 
 ## Template
 

@@ -1,6 +1,6 @@
 # 0026. CI runs on GitHub Actions; environments and Terraform wait for the author
 
-- **Status:** Accepted
+- **Status:** Accepted, extended by [0027](0027-releases-and-repo-settings-as-code.md)
 - **Date:** 2026-12-09
 
 ## Context
@@ -11,7 +11,7 @@ The author asked for a pipeline with dev, test, stage and publish environments, 
 
 - `.github/workflows/ci.yml` runs on every push to `main`, every pull request and on demand:
   - **test** job (Ubuntu): `tools/check_docs.py`, `dotnet build`, `dotnet test`, then the headless Godot smoke test (a bot plays the human seat through the real UI).
-  - **export** job (not on pull requests): exports the `Windows Desktop` and `Linux` presets with Godot's .NET export templates and uploads them as build artifacts, kept 7 days.
+  - **export** job (not on pull requests): exports the `Windows Desktop` and `Linux` presets with Godot's .NET export templates and uploads them as build artifacts, kept 2 days (about 70 MB each against the free plan's 500 MB).
 - `.github/actions/setup-godot` downloads the Godot .NET editor and export templates from the official GitHub release and caches them (the templates are about 1.2 GB).
 - `game/export_presets.cfg` is tracked; Godot 4 keeps export secrets in `.godot/export_credentials.cfg`, which stays ignored.
 - Nothing in CI may need `RULES.md`: it's private and absent from every clone but the author's (ADR 0003).
