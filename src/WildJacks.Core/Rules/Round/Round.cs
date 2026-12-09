@@ -164,6 +164,7 @@ public sealed partial class Round
         {
             Challenge challenge => TryChallenge(seat, challenge.PlaysBack),
             InspectPlay inspect => TryInspect(seat, inspect.PlaysBack),
+            StopInspecting => TryStopInspecting(seat),
             Announce announce => TryAnnounce(seat, announce.Kind),
             CallOut callOut => TryCallOut(seat, callOut.Target),
             ArrangeHand arrange => TryArrangeHand(seat, arrange.Order),
@@ -320,6 +321,9 @@ public sealed partial class Round
 
         /// <summary>The turn number last charged to the budget, so a turn is never charged twice.</summary>
         public int DisplayChargedTurn { get; set; } = -1;
+
+        /// <summary>The play being inspected (plays back), shown to everyone as an indicator; null when not inspecting.</summary>
+        public int? Inspecting { get; set; }
 
         /// <summary>Caught sneaking after later turns were taken: the next turn is skipped.</summary>
         public bool LosesNextTurn { get; set; }

@@ -25,6 +25,7 @@ Use the template below. Keep records short and free of rule text (see 0003).
 | 0017 | [Display limits and Overflow live in Core](0017-display-limits-and-overflow-in-core.md) | Accepted, amended by 0019 |
 | 0018 | [Challenge windows span turns; early catches undo, late catches penalize](0018-challenge-windows-early-and-late-catches.md) | Accepted |
 | 0019 | [Hand display limits are a budget of turns](0019-hand-display-turn-budget.md) | Accepted |
+| 0020 | [Inspecting is public state; sneaks never end a round](0020-public-inspecting-and-sneak-hand-limits.md) | Accepted |
 
 ## Template
 

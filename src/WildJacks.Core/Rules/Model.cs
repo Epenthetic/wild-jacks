@@ -125,8 +125,11 @@ public sealed record ArrangeHand(int Player, IReadOnlyList<Card> Order) : Player
 /// <summary>Challenge a recent play for a sneak card (sneak games only). <paramref name="PlaysBack"/> 0 is the latest play. Allowed out of turn.</summary>
 public sealed record Challenge(int Player, int PlaysBack = 0) : PlayerAction(Player);
 
-/// <summary>Look at every card of a recent play (others only see a stack's top card in sneak games). Private to the player.</summary>
+/// <summary>Look at every card of a recent play (others only see a stack's top card in sneak games). Everyone sees that the player is inspecting.</summary>
 public sealed record InspectPlay(int Player, int PlaysBack = 0) : PlayerAction(Player);
+
+/// <summary>Close the inspect view.</summary>
+public sealed record StopInspecting(int Player) : PlayerAction(Player);
 
 /// <summary>Choose how your hand is displayed. For <see cref="HandDisplay.Split"/>, <paramref name="SplitStackCount"/> cards go in the stack.</summary>
 public sealed record SetHandDisplay(int Player, HandDisplay Display, int SplitStackCount = 0) : PlayerAction(Player);
@@ -192,8 +195,11 @@ public sealed record HandDisplayChanged(int Player, HandDisplay Display, int Spl
 /// </summary>
 public sealed record SneakCaught(int Challenger, int Player, IReadOnlyList<Card> Cards, int CardsDrawn, bool Late) : GameEvent;
 
-/// <summary>A player looked at a recent play. Private to that player.</summary>
+/// <summary>A player is inspecting a recent play. Everyone sees that they're inspecting; only they see <paramref name="Cards"/>.</summary>
 public sealed record PlayInspected(int Player, int PlaysBack, IReadOnlyList<Card> Cards) : GameEvent;
+
+/// <summary>A player closed the inspect view.</summary>
+public sealed record InspectingStopped(int Player) : GameEvent;
 
 /// <summary>A challenge found no sneak card; the challenger drew a penalty.</summary>
 public sealed record WrongChallenge(int Challenger, int Target, int CardsDrawn) : GameEvent;

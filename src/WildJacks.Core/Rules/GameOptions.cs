@@ -80,6 +80,9 @@ public sealed record GameOptions
     /// <summary>Experienced-player mode: invalid cards may be hidden mid-stack and plays can be challenged. Off in standard and casual games.</summary>
     public bool SneakCardsAllowed { get; init; }
 
+    /// <summary>Smallest hand a sneak can be played from. A sneak play can never be used to go out.</summary>
+    public int SneakMinHandSize { get; init; } = 4;
+
     /// <summary>Most sneak cards hidden in one stack.</summary>
     public int SneakCardsPerPlay { get; init; } = 1;
 

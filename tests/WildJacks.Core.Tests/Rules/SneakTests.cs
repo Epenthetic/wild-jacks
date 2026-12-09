@@ -23,6 +23,7 @@ public class SneakTests
         Assert.False(o.SneakCardsAllowed);
         Assert.False(GameOptions.Quick.SneakCardsAllowed);
         Assert.Equal(1, o.SneakCardsPerPlay);
+        Assert.Equal(4, o.SneakMinHandSize);
         Assert.Equal(3, o.SneakCaughtPenaltyDraw);
         Assert.Equal(2, o.WrongChallengePenaltyDraw);
         Assert.Equal(2, o.ChallengeTurns);
@@ -91,7 +92,13 @@ public class SneakTests
 
         var result = r.Ok(new InspectPlay(2));
         Assert.Equal(Cs("6H 2C 6S"), Assert.Single(result.Events.OfType<PlayInspected>()).Cards);
+        Assert.Equal(0, r.InspectingOf(2)); // everyone sees the indicator
+        r.Ok(new InspectPlay(2)); // as often as they like
         r.Fails(new InspectPlay(2, PlaysBack: 1));
+
+        Assert.Contains(new InspectingStopped(2), r.Ok(new StopInspecting(2)).Events);
+        Assert.Null(r.InspectingOf(2));
+        r.Fails(new StopInspecting(2));
         Assert.True(r.CanChallenge(2)); // inspecting doesn't use up the chance to challenge
     }
 
@@ -130,17 +137,13 @@ public class SneakTests
     }
 
     [Fact]
-    public void A_sneak_that_went_out_can_be_challenged_until_the_round_ends()
+    public void Sneaks_need_4_cards_in_hand_and_cant_go_out()
     {
-        var r = Table("6H 2C 6S");
-        r.Play(0, "6H 2C 6S");
-        Assert.Equal(TurnPhase.Cooldown, r.Phase);
+        Assert.Contains("at least 4", Table("6H 2C 6S").PlayFails(0, "6H 2C 6S"));
 
-        r.Ok(new Challenge(1));
-        Assert.Equal(TurnPhase.AwaitingPlay, r.Phase);
-        Assert.Equal(6, r.HandSize(0));
-        Assert.Equal(1, r.CurrentPlayer);
-        Assert.Null(r.Result);
+        var r = Table("6H 2C 6S 6C");
+        Assert.Contains("go out", r.PlayFails(0, "6H 2C 6S 6C"));
+        r.Play(0, "6H 2C 6S");
     }
 
     [Fact]

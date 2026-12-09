@@ -1,6 +1,6 @@
 # 0018. Challenge windows span turns; early catches undo, late catches penalize
 
-- **Status:** Accepted (late-catch handling is an engine choice awaiting the author)
+- **Status:** Accepted; late catch confirmed by the author; amended by [0020](0020-public-inspecting-and-sneak-hand-limits.md)
 - **Date:** 2026-12-09
 - **Supersedes:** [0016](0016-sneak-cards-undo-by-snapshot.md)
 

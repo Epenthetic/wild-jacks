@@ -83,7 +83,7 @@ Details of phases, actions and events: [game-loop-state.md](game-loop-state.md).
 | Unsettled rules stay switchable via `GameOptions` | [0010](decisions/0010-open-questions-behind-options.md) |
 | Hiding information is the presentation layer's job | [0011](decisions/0011-hidden-information-in-presentation.md), [0014](decisions/0014-limited-play-review.md) |
 | Hand order and display are Core state | [0012](decisions/0012-hand-order-in-core.md), [0015](decisions/0015-hand-display-state.md), [0017](decisions/0017-display-limits-and-overflow-in-core.md), [0019](decisions/0019-hand-display-turn-budget.md) |
-| Sneak challenges: early catches undo, late catches penalize | [0018](decisions/0018-challenge-windows-early-and-late-catches.md) |
+| Sneak challenges: early catches undo, late catches penalize | [0018](decisions/0018-challenge-windows-early-and-late-catches.md), [0020](decisions/0020-public-inspecting-and-sneak-hand-limits.md) |
 
 ## Not built yet
 

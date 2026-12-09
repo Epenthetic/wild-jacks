@@ -22,6 +22,9 @@ public sealed partial class Round
         && _seats.TryGetValue(player, out var seat)
         && seat.Status == PlayerStatus.Active;
 
+    /// <summary>The recent play <paramref name="player"/> is inspecting (plays back when they started), or null. Public: the UI shows everyone an indicator.</summary>
+    public int? InspectingOf(int player) => _seats[player].Inspecting;
+
     /// <summary>How many plays back an open sneak play is, or null. For agents and assisted mode only.</summary>
     public int? OpenSneakPlaysBack =>
         Phase == TurnPhase.Finished
@@ -53,6 +56,16 @@ public sealed partial class Round
             }
         }
 
+        if (seat.Hand.Count < _options.SneakMinHandSize)
+        {
+            return (cards, false, $"You need at least {_options.SneakMinHandSize} cards in hand to sneak.");
+        }
+
+        if (cards.Count == seat.Hand.Count)
+        {
+            return (cards, false, "You can't go out with a sneak card.");
+        }
+
         if (cards.Count - real.Count > _options.SneakCardsPerPlay)
         {
             return (cards, false, $"At most {_options.SneakCardsPerPlay} sneak card(s) can be hidden in one stack.");
@@ -74,7 +87,20 @@ public sealed partial class Round
         }
 
         var play = PlayHistory.ElementAt(_playCount - 1 - playsBack);
+        seat.Inspecting = playsBack;
         Emit(new PlayInspected(seat.Id, playsBack, play.Cards));
+        return null;
+    }
+
+    private string? TryStopInspecting(Seat seat)
+    {
+        if (seat.Inspecting is null)
+        {
+            return "You aren't inspecting a play.";
+        }
+
+        seat.Inspecting = null;
+        Emit(new InspectingStopped(seat.Id));
         return null;
     }
 
@@ -110,8 +136,8 @@ public sealed partial class Round
 
         var sneaker = _seats[window.Player];
 
-        // Early catch: nothing else has happened (and nothing can, after going out), so undo the play exactly.
-        if (window.Fresh || Phase == TurnPhase.Cooldown)
+        // Early catch: nothing else has happened, so undo the play exactly. (A sneak play can't go out.)
+        if (window.Fresh)
         {
             Restore(window.Before, window.PlayIndex);
             var penalty = DrawPenalty(sneaker, _options.SneakCaughtPenaltyDraw);
@@ -200,7 +226,7 @@ public sealed partial class Round
         {
             window.Fresh &= action switch
             {
-                ArrangeHand or SetHandDisplay or InspectPlay => true,
+                ArrangeHand or SetHandDisplay or InspectPlay or StopInspecting => true,
                 Announce => action.Player == window.Player,
                 _ => false,
             };
