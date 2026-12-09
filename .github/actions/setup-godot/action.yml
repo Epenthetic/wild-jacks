@@ -30,10 +30,14 @@ runs:
     - name: Put godot on PATH
       shell: bash
       run: |
-        name="Godot_v${{ inputs.version }}-stable_mono_linux_x86_64"
+        # The folder is ..._mono_linux_x86_64 but the binary is ..._mono_linux.x86_64: find it rather than guess.
+        bin=$(find ~/godot -maxdepth 2 -type f -name "Godot_v${{ inputs.version }}-stable_mono_linux*x86_64" | head -n 1)
+        test -n "$bin" || { echo "Godot binary not found under ~/godot"; ls -R ~/godot | head -20; exit 1; }
+        chmod +x "$bin"
         mkdir -p ~/.local/bin
-        ln -sf ~/godot/${name}/${name}.x86_64 ~/.local/bin/godot
+        ln -sf "$bin" ~/.local/bin/godot
         echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+        "$bin" --version
 
     - name: Cache export templates
       if: inputs.templates == 'true'
