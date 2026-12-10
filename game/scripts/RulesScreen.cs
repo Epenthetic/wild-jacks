@@ -20,7 +20,7 @@ public partial class RulesScreen : MarginContainer
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         foreach (var side in new[] { "left", "right", "top", "bottom" })
         {
-            AddThemeConstantOverride($"margin_{side}", side is "left" or "right" ? 60 : 36);
+            AddThemeConstantOverride($"margin_{side}", side is "left" or "right" ? (Device.Phone ? 40 : 60) : (Device.Phone ? 20 : 36));
         }
 
         var column = new VBoxContainer();
@@ -31,8 +31,9 @@ public partial class RulesScreen : MarginContainer
             SizeFlagsVertical = SizeFlags.ExpandFill,
             SelectionEnabled = true,
         };
-        text.AddThemeFontSizeOverride("normal_font_size", 17);
-        text.AddThemeFontSizeOverride("bold_font_size", 17);
+        var fontSize = Device.Phone ? 24 : 17; // phones show the 1280x600 canvas on a small screen (ADR 0036)
+        text.AddThemeFontSizeOverride("normal_font_size", fontSize);
+        text.AddThemeFontSizeOverride("bold_font_size", fontSize);
         text.AddThemeFontOverride("bold_font", Art.Slab);
         text.AddThemeConstantOverride("table_h_separation", 24);
         text.Text = FileAccess.FileExists(RulesPath)

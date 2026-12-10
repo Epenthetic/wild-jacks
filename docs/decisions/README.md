@@ -44,6 +44,7 @@ Use the template below. Keep records short and free of rule text (see 0003).
 | 0036 | [Phone landscape layout](0036-phone-landscape-layout.md) | Accepted |
 | 0037 | [Android test builds in CI](0037-android-test-builds.md) | Accepted |
 | 0038 | [First phone playtest: hand visibility, inspecting, menus](0038-playtest-1-table-information.md) | Accepted |
+| 0039 | [Private player rules in CI builds](0039-private-rules-in-ci-builds.md) | Accepted |
 
 ## Template
 

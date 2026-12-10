@@ -79,6 +79,7 @@ Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Andr
 - **test** job: docs check, build, unit tests, headless Godot smoke test.
 - **export** job (not on pull requests): Windows and Linux builds from `game/export_presets.cfg`, uploaded as artifacts for 2 days (about 70 MB each; the free plan stores 500 MB of artifacts).
 - **android** job (not on pull requests): a signed arm64 APK from the `Android` preset, built with JDK 17 and the runner's Android SDK (ADR 0037). Set the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets to keep one signing key across builds.
+- **Player rules** (export and android jobs): the private `player-rules.md` comes from the `PLAYER_RULES_BASE64` secret, so builds include the Rules screen text (ADR 0039).
 - Godot and its .NET export templates come from the official release via `.github/actions/setup-godot` (cached). Bump `GODOT_VERSION` in the workflow together with the SDK version in `game/WildJacks.Game.csproj`.
 - Export locally: install the export templates from the Godot editor (Editor > Manage Export Templates), then `godot --headless --path game --export-release "Windows Desktop"` writes to `build/windows/`.
 
