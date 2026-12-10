@@ -112,6 +112,18 @@ public static class Ui
     }
 
     /// <summary>A heading in the slab serif.</summary>
+    /// <summary>The game's logo: the title, with "Jack's" much smaller at its top left so it isn't read as part of the name.</summary>
+    public static Control Logo(int size)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", size / 6);
+        var prefix = Title(GameInfo.LogoPrefix, size * 2 / 5, Art.Cream);
+        prefix.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+        row.AddChild(prefix);
+        row.AddChild(Title(GameInfo.Title, size));
+        return row;
+    }
+
     public static Label Title(string text, int size, Color? color = null)
     {
         var label = Label(text, size, color ?? Art.Brass);

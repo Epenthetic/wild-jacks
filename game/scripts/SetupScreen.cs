@@ -38,7 +38,7 @@ public partial class SetupScreen : CenterContainer
         var column = new VBoxContainer { CustomMinimumSize = new Vector2(460, 0) };
         column.AddThemeConstantOverride("separation", 12);
 
-        column.AddChild(Ui.Title(GameInfo.Title, 56));
+        column.AddChild(Ui.Logo(56));
         column.AddChild(Ui.Label("You against computer opponents", 18));
 
         _type.AddItem("Standard game", 0);

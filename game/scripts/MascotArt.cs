@@ -23,11 +23,19 @@ public partial class MascotArt : Control
         portrait.Size -= new Vector2(0, Size.Y * 0.12f);
         Art.DrawWildJack(this, portrait, Art.BarnRed);
 
+        // The logo: the title, with "Jack's" much smaller beside it (ADR 0034).
         var font = Art.Slab;
-        var size = (int)(Size.Y * 0.075f);
-        var name = GameInfo.MascotName.ToUpperInvariant();
-        var width = font.GetStringSize(name, HorizontalAlignment.Left, -1, size).X;
-        DrawString(font, new Vector2((Size.X - width) / 2, Size.Y * 0.94f), name, HorizontalAlignment.Left, -1, size, Art.Brass);
+        var size = (int)(Size.Y * 0.07f);
+        var small = (int)(size * 0.6f);
+        var title = GameInfo.Title.ToUpperInvariant();
+        var prefix = GameInfo.LogoPrefix;
+        var titleWidth = font.GetStringSize(title, HorizontalAlignment.Left, -1, size).X;
+        var prefixWidth = font.GetStringSize(prefix, HorizontalAlignment.Left, -1, small).X;
+        var gap = small * 0.4f;
+        var left = (Size.X - titleWidth - prefixWidth - gap) / 2;
+        var baseline = Size.Y * 0.94f;
+        DrawString(font, new Vector2(left, baseline - size * 0.45f), prefix, HorizontalAlignment.Left, -1, small, Art.Cream);
+        DrawString(font, new Vector2(left + prefixWidth + gap, baseline), title, HorizontalAlignment.Left, -1, size, Art.Brass);
     }
 
     /// <summary>The mascot to the left of <paramref name="content"/>, as on every menu screen, optionally saying something.</summary>
