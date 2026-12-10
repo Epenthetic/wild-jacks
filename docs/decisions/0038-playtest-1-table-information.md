@@ -23,6 +23,7 @@ Cards were otherwise easy to play.
   - an oversized hand as the same standard fan, whatever its size.
   
   The life total stays as text.
+- **No draw pile count** (both layouts). The draw pile is labeled "Draw", or "Draw (empty)" when it runs out, and the table info no longer lists its size.
 - **Plays drawn as cards:** the plays list shows each play's cards. An uninspected stack is its top card with backs tucked under it. Inspecting spreads every card face up, and the button turns into "Hide". Inspect is only offered for plays of more than one card. In sneak-card games, a one-line hint explains that a stack shows only its top card and that others see you inspecting. Inspecting stays in the plays list (the drawer on phones), so the player still has to go and do it.
 - **Menus fill the phone screen:** `FitContainer` centers the setup and settings screens and, on phones, scales them to about 94% of the screen. Desktop menus are unchanged.
 - **Larger dropdowns on phones:** popup menus (hand display, call out, and the menu dropdowns) use a 26 px font and 30 px row spacing. Popups are separate windows that don't scale with the screen.
@@ -31,6 +32,6 @@ Cards were otherwise easy to play.
 
 ## Consequences
 
-- Players count opponents' cards by eye, as at a real table. The draw pile still shows its count; it's open whether that should go too.
+- Players count opponents' cards and the draw pile by eye, as at a real table.
 - Menus can change size when content changes (for example switching to a custom game), because the scale fits the content.
 - The safe-area handling can only be checked on a device; desktop previews show no insets.

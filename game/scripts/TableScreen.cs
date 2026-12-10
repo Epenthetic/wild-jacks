@@ -773,8 +773,9 @@ public partial class TableScreen : Control
         var attack = view.PendingAttack is { Count: > 0 } pending
             ? $"\nAttack: {string.Join(", ", pending.Select(a => a.Kind == AttackKind.Draw ? $"draw {a.DrawCount}" : "skip"))}"
             : "";
-        _tableInfo.Text = $"{suit}Play goes {direction}\nDraw pile: {view.DrawPileCount}{attack}";
-        Ui.ArtOf(_draw)!.Caption = $"Draw ({view.DrawPileCount})";
+        // No card count: players judge the pile by eye, like at a real table (ADR 0038).
+        _tableInfo.Text = $"{suit}Play goes {direction}{attack}";
+        Ui.ArtOf(_draw)!.Caption = view.DrawPileCount == 0 ? "Draw (empty)" : "Draw";
     }
 
     private void RefreshHand(TableView view)
