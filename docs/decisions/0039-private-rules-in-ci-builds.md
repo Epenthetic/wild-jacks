@@ -9,7 +9,7 @@ The Rules screen reads `game/rules/player-rules.md`, which is gitignored because
 
 ## Decision
 
-- **Secret, not repo:** the file is stored base64-encoded in the repository secret `PLAYER_RULES_BASE64`. The `export` and `android` jobs write it to `game/rules/player-rules.md` before exporting. The existing `rules/*.md` include filter packs it into the build.
+- **Secret, not repo:** the file is stored base64-encoded in the repository secret `PLAYER_RULES_BASE64`. The `export` and `android` jobs (also when `release.yml` calls CI, with `secrets: inherit`) write it to `game/rules/player-rules.md` before exporting. The existing `rules/*.md` include filter packs it into the build.
 - **No secret, no rules:** without the secret, the build still succeeds, warns, and the Rules screen says the rules aren't included.
 - **Keeping it current:** after editing `player-rules.md`, update the secret:
   `base64 -w0 game/rules/player-rules.md | gh secret set PLAYER_RULES_BASE64`
