@@ -24,4 +24,4 @@ ADR 0035 makes phones the primary platform, landscape first. The table was desig
 
 - One `TableScreen` holds both layouts. The controls are created once and only arranged differently, so refresh, animation and game logic stay shared.
 - Desktop testing covers the phone layout via `--phone` (screenshots, smoke test). It hasn't been checked on a real phone yet; that needs an Android export (ADR 0035).
-- Still to do: portrait for 2-4 players, larger checkboxes on the menu screens, and safe-area insets for notches and rounded corners.
+- Still to do: portrait for 2-4 players. The first playtest added menu scaling, larger dropdowns, safe-area insets and card-only seats (ADR 0038).

@@ -82,7 +82,8 @@ wild-jacks/
         ├── Main.cs              # switches screens; theme and backdrop; --smoke, --screenshot, --shot-at, --setup-shot (--show=), --card-sheet, --fx-sheet, --drag-check, --phone
         ├── Art.cs               # palette, fonts, vector suits, the cowboy on Jacks, cow Queens, pig Kings, Joker horses, archived donkey (ADR 0028, 0032)
         ├── CardArt.cs           # draws one card (face or back) at any size
-        ├── Device.cs            # phone detection and the smaller phone canvas (ADR 0036)
+        ├── Device.cs            # phone detection, the smaller phone canvas, safe-area insets (ADR 0036, 0038)
+        ├── FitContainer.cs      # centers a menu; on phones scales it to fill the screen (ADR 0038)
         ├── GameInfo.cs          # player-facing names (working title) in one place (ADR 0032)
         ├── MascotArt.cs         # the cowboy mascot; Beside() puts it next to any menu screen, with an optional speech bubble
         ├── WoodBackdrop.cs      # walnut planks behind every screen

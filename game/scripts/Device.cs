@@ -38,6 +38,32 @@ public static class Device
         }
     }
 
+    /// <summary>
+    /// Space to keep clear for camera notches and rounded corners, in logical pixels of <paramref name="viewport"/>
+    /// (left, top, right, bottom). Zero on desktops, where the safe area describes the screen, not the window.
+    /// </summary>
+    public static (float Left, float Top, float Right, float Bottom) SafeInsets(Viewport viewport)
+    {
+        if (!OS.HasFeature("mobile"))
+        {
+            return default;
+        }
+
+        var window = DisplayServer.WindowGetSize();
+        var safe = DisplayServer.GetDisplaySafeArea();
+        if (window.X <= 0 || window.Y <= 0 || safe.Size.X <= 0 || safe.Size.Y <= 0)
+        {
+            return default;
+        }
+
+        var scale = viewport.GetVisibleRect().Size / window;
+        return (
+            Math.Max(0, safe.Position.X) * scale.X,
+            Math.Max(0, safe.Position.Y) * scale.Y,
+            Math.Max(0, window.X - safe.End.X) * scale.X,
+            Math.Max(0, window.Y - safe.End.Y) * scale.Y);
+    }
+
     private static float ShortSideInches()
     {
         var size = DisplayServer.ScreenGetSize();

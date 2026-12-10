@@ -8,7 +8,7 @@ namespace WildJacks.Game;
 /// The title and new-game screen. Standard games pick a length; custom games also set life points, player count up to
 /// <see cref="GameOptions.MaxPlayers"/>, and the rule switches custom games allow (ADR 0030).
 /// </summary>
-public partial class SetupScreen : CenterContainer
+public partial class SetupScreen : FitContainer
 {
     private const int LongGameWarningAbove = 1000;
     private const int StandardMaxPlayers = 4;

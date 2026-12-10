@@ -85,6 +85,15 @@ public static class Ui
         theme.SetStylebox("hover", "PopupMenu", Box(Art.Leather, radius: 6, margin: 4));
         theme.SetColor("font_color", "PopupMenu", Art.Cream);
         theme.SetColor("font_hover_color", "PopupMenu", Art.Paper);
+        if (Device.Phone)
+        {
+            // Dropdowns open as separate popups that don't scale with the screen: give them fingertip-sized rows.
+            theme.SetFontSize("font_size", "PopupMenu", 26);
+            theme.SetConstant("v_separation", "PopupMenu", 30);
+            theme.SetConstant("h_separation", "PopupMenu", 16);
+            theme.SetStylebox("panel", "PopupMenu", Box(Art.Walnut, Art.Rope, radius: 10, margin: 14, borderWidth: 2));
+        }
+
         theme.SetStylebox("panel", "TooltipPanel", Box(Art.Walnut, Art.Rope, radius: 6, margin: 6, borderWidth: 1));
         theme.SetColor("font_color", "TooltipLabel", Art.Cream);
         return theme;

@@ -57,6 +57,27 @@ public partial class TableScreen : Control
     private readonly Control _drawer = new() { Visible = false };
     private Button _sayLastCard = null!, _sayLock = null!, _more = null!;
 
+    private readonly MarginContainer _margin = new();
+    private (float, float, float, float) _insets = (-1, -1, -1, -1);
+    private double _insetCheck;
+
+    /// <summary>Keeps the table clear of camera notches and rounded corners; rechecked as the phone turns.</summary>
+    private void UpdateSafeMargins()
+    {
+        var insets = Device.SafeInsets(GetViewport());
+        if (insets == _insets)
+        {
+            return;
+        }
+
+        _insets = insets;
+        var gap = _compact ? 8 : 16;
+        _margin.AddThemeConstantOverride("margin_left", gap + (int)insets.Left);
+        _margin.AddThemeConstantOverride("margin_top", gap + (int)insets.Top);
+        _margin.AddThemeConstantOverride("margin_right", gap + (int)insets.Right);
+        _margin.AddThemeConstantOverride("margin_bottom", gap + (int)insets.Bottom);
+    }
+
     /// <summary>Hand card size (see <see cref="Ui.StyleCard{T}"/>): larger on phones, for fingertips.</summary>
     private int CardSize => _compact ? 38 : 26;
 
@@ -86,13 +107,9 @@ public partial class TableScreen : Control
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var margin = new MarginContainer();
+        var margin = _margin;
         margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        foreach (var side in new[] { "left", "right", "top", "bottom" })
-        {
-            margin.AddThemeConstantOverride($"margin_{side}", _compact ? 8 : 16);
-        }
-
+        UpdateSafeMargins();
         AddChild(margin);
         CreateControls();
         if (_compact)
@@ -113,12 +130,11 @@ public partial class TableScreen : Control
         _overlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(_overlay);
         AddChild(BuildOutPrompt());
+        AddChild(_fx);
         if (_compact)
         {
-            AddChild(BuildDrawer());
+            AddChild(BuildDrawer()); // above the effects, so flying cards don't cross it
         }
-
-        AddChild(_fx);
 
         _callOut.GetPopup().IdPressed += id => Send(new CallOut(_table.HumanSeat, (int)id));
         _display.GetPopup().IdPressed += OnDisplayChosen;
@@ -142,6 +158,12 @@ public partial class TableScreen : Control
         }
 
         _clock += delta;
+        if ((_insetCheck -= delta) <= 0)
+        {
+            _insetCheck = 0.5;
+            UpdateSafeMargins();
+        }
+
         _fx.TimeScale = TimeScale;
         ScanForEffects();
 
@@ -366,7 +388,7 @@ public partial class TableScreen : Control
 
     private Control BuildSide()
     {
-        var side = new VBoxContainer { CustomMinimumSize = new Vector2(340, 0) };
+        var side = new VBoxContainer { CustomMinimumSize = new Vector2(_compact ? 0 : 340, 0) };
         side.AddChild(Ui.Label("Last plays", 18, Ui.Highlight));
         side.AddChild(_plays);
         side.AddChild(Ui.Label("Table log", 18, Ui.Highlight));
@@ -392,8 +414,17 @@ public partial class TableScreen : Control
         };
         _drawer.AddChild(shade);
 
-        var column = BuildSide();
+        // Close stays at the top; everything else scrolls, so a long list of plays never pushes it off screen.
+        var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 8);
+        var header = new HBoxContainer();
+        var heading = Ui.Label("Your hand", 18, Ui.Highlight);
+        heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        heading.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        header.AddChild(heading);
+        header.AddChild(Touch(Ui.Button("Close ✕", () => _drawer.Visible = false, 20)));
+        column.AddChild(header);
+
         var tools = new HFlowContainer();
         tools.AddThemeConstantOverride("h_separation", 8);
         tools.AddThemeConstantOverride("v_separation", 8);
@@ -403,12 +434,14 @@ public partial class TableScreen : Control
         }
 
         column.AddChild(tools);
-        column.MoveChild(tools, 0);
-        var heading = Ui.Label("Your hand", 18, Ui.Highlight);
-        column.AddChild(heading);
-        column.MoveChild(heading, 0);
-        var close = Touch(Ui.Button("Close", () => _drawer.Visible = false, 20));
-        column.AddChild(close);
+        var scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        var side = BuildSide();
+        side.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        side.SizeFlagsVertical = SizeFlags.ExpandFill;
+        side.AddThemeConstantOverride("separation", 8);
+        _log.CustomMinimumSize = new Vector2(0, 200);
+        scroll.AddChild(side);
+        column.AddChild(scroll);
 
         var panel = Ui.PanelOf(column, Ui.Panel, Ui.Highlight);
         panel.SetAnchorsAndOffsetsPreset(LayoutPreset.RightWide);
@@ -648,87 +681,84 @@ public partial class TableScreen : Control
         Ui.Clear(_seats);
         foreach (var seat in view.Seats)
         {
-            if (_compact)
+            var box = new VBoxContainer { CustomMinimumSize = new Vector2(_compact ? 150 : 170, 0) };
+            box.AddThemeConstantOverride("separation", _compact ? 2 : 4);
+            var title = seat.Name + (seat.IsDealer ? (_compact ? " (D)" : "  (dealer)") : "");
+            box.AddChild(Ui.Title(title, _compact ? 18 : 19, seat.IsCurrent ? Ui.Highlight : Art.Cream));
+
+            // No card counts: players see each hand only as it's displayed, and keep track themselves (hand displays).
+            var detail = new HBoxContainer();
+            detail.AddThemeConstantOverride("separation", 10);
+            if (seat.InGame && seat.Status is null or PlayerStatus.Active)
             {
-                AddSeatChip(seat);
-                continue;
+                detail.AddChild(HandBacks(seat));
             }
 
-            var box = new VBoxContainer { CustomMinimumSize = new Vector2(170, 0) };
-            var title = seat.Name + (seat.IsDealer ? "  (dealer)" : "");
-            var heading = Ui.Title(title, 19, seat.IsCurrent ? Ui.Highlight : Art.Cream);
-            box.AddChild(heading);
-            box.AddChild(Ui.Label($"Life: {seat.LifePoints}", 15));
-            if (!seat.InGame)
-            {
-                box.AddChild(Ui.Label("Out of the game", 15));
-            }
-            else if (seat.Status is { } status && status != PlayerStatus.Active)
-            {
-                box.AddChild(Ui.Label(status.ToString(), 15));
-            }
-            else
-            {
-                var cards = seat.HasStack ? $"{seat.SpreadCards} cards + a stack" : $"{seat.SpreadCards} cards";
-                box.AddChild(Ui.Label($"{cards}  [{seat.Display}]", 15));
-            }
+            var status = !seat.InGame ? "Out of the game"
+                : seat.Status is { } s && s != PlayerStatus.Active ? s.ToString()
+                : "";
+            var life = Ui.Label($"Life {seat.LifePoints}" + (status.Length > 0 ? $" · {status}" : ""), 15);
+            life.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            detail.AddChild(life);
+            box.AddChild(detail);
 
             if (seat.IsInspecting)
             {
-                box.AddChild(Ui.Label("(inspecting a play)", 14, Ui.Highlight));
-            }
-
-            if (seat.InGame && seat.Status is null or PlayerStatus.Active && !seat.IsViewer)
-            {
-                box.AddChild(MiniHand(seat.SpreadCards + (seat.HasStack ? 1 : 0)));
+                box.AddChild(Ui.Label("Inspecting a play", 14, Ui.Highlight)); // everyone sees who is inspecting
             }
 
             var panel = Ui.PanelOf(box, new Color(Art.LeatherDark, 0.95f), seat.IsCurrent ? Ui.Highlight : null);
+            if (_compact)
+            {
+                ((StyleBoxFlat)panel.GetThemeStylebox("panel")).SetContentMarginAll(7);
+            }
+
             _seatPanels[seat.Player] = panel;
             _seats.AddChild(panel);
         }
     }
 
-    /// <summary>Phones: a two-line seat chip (name, then life and cards), without the fan of card backs.</summary>
-    private void AddSeatChip(SeatView seat)
+    /// <summary>
+    /// A hand as everyone sees it: spread cards as a fan of backs, a stack as one card with a thick edge, and an
+    /// oversized hand (Overflow) as the same standard fan whatever its size.
+    /// </summary>
+    private Control HandBacks(SeatView seat)
     {
-        var box = new VBoxContainer { CustomMinimumSize = new Vector2(150, 0) };
-        box.AddThemeConstantOverride("separation", 0);
-        box.AddChild(Ui.Title(seat.Name + (seat.IsDealer ? " (D)" : ""), 18, seat.IsCurrent ? Ui.Highlight : Art.Cream));
-        string detail;
-        if (!seat.InGame)
+        var size = _compact ? new Vector2(16, 23) : new Vector2(18, 26);
+        var row = new HBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        row.AddThemeConstantOverride("separation", 4);
+        if (seat.HasStack)
         {
-            detail = "Out of the game";
-        }
-        else if (seat.Status is { } status && status != PlayerStatus.Active)
-        {
-            detail = $"Life {seat.LifePoints} · {status}";
-        }
-        else
-        {
-            var cards = seat.SpreadCards + (seat.HasStack ? " + stack" : "");
-            var display = seat.Display == HandDisplay.Standard ? "" : $" [{seat.Display}]";
-            detail = $"Life {seat.LifePoints} · {cards} cards{display}";
+            row.AddChild(StackOfBacks(size));
         }
 
-        box.AddChild(Ui.Label(detail + (seat.IsInspecting ? " · inspecting" : ""), 15));
-        var panel = Ui.PanelOf(box, new Color(Art.LeatherDark, 0.95f), seat.IsCurrent ? Ui.Highlight : null);
-        ((StyleBoxFlat)panel.GetThemeStylebox("panel")).SetContentMarginAll(7);
-        _seatPanels[seat.Player] = panel;
-        _seats.AddChild(panel);
+        var spread = seat.Display == HandDisplay.Overflow ? _table.Options.OverflowHandSize : seat.SpreadCards;
+        if (spread > 0)
+        {
+            var fan = new HBoxContainer();
+            fan.AddThemeConstantOverride("separation", -(int)(size.X * 0.45f));
+            for (var i = 0; i < spread; i++)
+            {
+                fan.AddChild(new CardArt { CustomMinimumSize = size });
+            }
+
+            row.AddChild(fan);
+        }
+
+        return row;
     }
 
-    /// <summary>A small fan of card backs showing how many cards an opponent holds.</summary>
-    private static Control MiniHand(int count)
+    /// <summary>Stacked cards look like a single card, with a slightly thicker edge.</summary>
+    private static Control StackOfBacks(Vector2 size)
     {
-        var fan = new HBoxContainer();
-        fan.AddThemeConstantOverride("separation", -8);
-        for (var i = 0; i < Math.Min(count, 12); i++)
+        var holder = new Control { CustomMinimumSize = size + new Vector2(3, 3) };
+        for (var i = 2; i >= 0; i--)
         {
-            fan.AddChild(new CardArt { CustomMinimumSize = new Vector2(18, 26) });
+            var card = new CardArt { Position = new Vector2(i, 3 - i * 1.5f), Size = size };
+            holder.AddChild(card);
         }
 
-        return fan;
+        return holder;
     }
 
     private void RefreshPile(TableView view)
@@ -781,6 +811,7 @@ public partial class TableScreen : Control
     private void RefreshPlays(TableView view)
     {
         Ui.Clear(_plays);
+        _plays.AddThemeConstantOverride("separation", 6);
         var challengeable = false;
         if (view.RecentPlays.LastOrDefault() is { } latest)
         {
@@ -792,36 +823,89 @@ public partial class TableScreen : Control
             _lastPlay.Text = "";
         }
 
+        var inspecting = _table.HumanInRound ? _table.Round?.InspectingOf(_table.HumanSeat) : null;
+        if (_table.Options.SneakCardsAllowed && view.RecentPlays.Count > 0)
+        {
+            var hint = Ui.Label("A stack shows only its top card. Inspect it to see every card; everyone sees that you're looking.", _compact ? 15 : 13, new Color(Art.Cream, 0.7f));
+            hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            hint.CustomMinimumSize = new Vector2(300, 0);
+            _plays.AddChild(hint);
+        }
+
         foreach (var play in view.RecentPlays.Reverse())
         {
             var row = new HBoxContainer();
-            var hidden = play.CardCount - play.Shown.Count;
-            var cards = CardText.Short(play.Shown) + (hidden > 0 ? $" (+{hidden} hidden)" : "");
-            var suit = play.ChosenSuit is { } s ? $" → {CardText.SuitSymbol(s)}" : "";
-            row.AddChild(Ui.Label($"{_table.NameOf(play.Player)}: {cards}{suit}", _compact ? 17 : 15));
-            if (_table.Options.SneakCardsAllowed && play.Player != _table.HumanSeat)
+            row.AddThemeConstantOverride("separation", 8);
+            var name = Ui.Label(_table.NameOf(play.Player), _compact ? 17 : 15);
+            name.CustomMinimumSize = new Vector2(_compact ? 70 : 60, 0);
+            name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            row.AddChild(name);
+            row.AddChild(PlayCards(play));
+            if (play.ChosenSuit is { } suit)
+            {
+                var called = Ui.Label($"→ {CardText.SuitSymbol(suit)}", _compact ? 20 : 17);
+                called.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                row.AddChild(called);
+            }
+
+            var spacer = new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            row.AddChild(spacer);
+            if (_table.Options.SneakCardsAllowed && play.Player != _table.HumanSeat && _table.HumanInRound)
             {
                 var back = play.PlaysBack;
-                row.AddChild(Touch(Ui.Button("Inspect", () => Send(new InspectPlay(_table.HumanSeat, back)), _compact ? 17 : 13)));
+                var font = _compact ? 17 : 13;
+                if (inspecting == back)
+                {
+                    row.AddChild(Center(Touch(Ui.Button("Hide", () => Send(new StopInspecting(_table.HumanSeat)), font))));
+                }
+                else if (play.CardCount > 1)
+                {
+                    row.AddChild(Center(Touch(Ui.Button("Inspect", () => Send(new InspectPlay(_table.HumanSeat, back)), font))));
+                }
+
                 if (_table.Round?.CanChallenge(_table.HumanSeat, back) == true)
                 {
                     challengeable = true;
-                    row.AddChild(Touch(Ui.Button("Challenge", () => Send(new Challenge(_table.HumanSeat, back)), _compact ? 17 : 13)));
+                    row.AddChild(Center(Touch(Ui.Button("Challenge", () => Send(new Challenge(_table.HumanSeat, back)), font))));
                 }
             }
 
             _plays.AddChild(row);
         }
 
-        if (_table.HumanInRound && _table.Round?.InspectingOf(_table.HumanSeat) is not null)
-        {
-            _plays.AddChild(Touch(Ui.Button("Stop inspecting", () => Send(new StopInspecting(_table.HumanSeat)), _compact ? 17 : 13)));
-        }
-
         if (_compact)
         {
             _more.Text = challengeable ? "☰ More •" : "☰ More"; // a challenge can be made from the drawer
         }
+    }
+
+    private static T Center<T>(T control) where T : Control
+    {
+        control.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        return control;
+    }
+
+    /// <summary>
+    /// A play drawn as cards: shown cards face up in play order; cards still hidden (an uninspected stack) as backs tucked
+    /// under the top card, so it looks like a stack.
+    /// </summary>
+    private Control PlayCards(PlayView play)
+    {
+        var size = _compact ? new Vector2(40, 56) : new Vector2(32, 45);
+        var cards = new HBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var hidden = play.CardCount - play.Shown.Count;
+        cards.AddThemeConstantOverride("separation", hidden > 0 ? -(int)(size.X * 0.65f) : -(int)(size.X * 0.25f));
+        for (var i = 0; i < hidden; i++)
+        {
+            cards.AddChild(new CardArt { CustomMinimumSize = size });
+        }
+
+        foreach (var card in play.Shown)
+        {
+            cards.AddChild(new CardArt { Card = card, CustomMinimumSize = size });
+        }
+
+        return cards;
     }
 
     private void RefreshActions(TableView view)

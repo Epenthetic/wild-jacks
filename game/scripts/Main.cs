@@ -36,10 +36,10 @@ public partial class Main : Control
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        var args = OS.GetCmdlineUserArgs();
+        Device.Configure(GetTree().Root, args); // before the theme, which is larger on phones
         Theme = Ui.CreateTheme();
         AddChild(new WoodBackdrop()); // behind every screen
-        var args = OS.GetCmdlineUserArgs();
-        Device.Configure(GetTree().Root, args);
         _smoke = args.Contains("--smoke") || args.Any(a => a.StartsWith("--screenshot="));
         _screenshotPath = args.FirstOrDefault(a => a.StartsWith("--screenshot="))?["--screenshot=".Length..];
         if (_smoke)

@@ -5,7 +5,7 @@ using WildJacks.Core.Rules;
 namespace WildJacks.Game;
 
 /// <summary>Player preferences that apply to every game: pause length, animation speed, assisted mode by default.</summary>
-public partial class SettingsScreen : CenterContainer
+public partial class SettingsScreen : FitContainer
 {
     public event Action? BackRequested;
 
