@@ -65,6 +65,7 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 
 Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Android and iOS, then Windows; macOS and Linux desktop builds come along; consoles later.
 
+- Phones: landscape first; portrait also for 2-4 players; 5-6 players landscape only.
 - Android and iOS: supported for C# but labeled experimental. iOS exports need a Mac (NativeAOT, Apple signing); Android exports need a newer .NET SDK than desktop.
 - Windows: a normal desktop export (also accepted by the Microsoft Store). Godot 4 has no UWP export.
 - Consoles (Xbox, PlayStation, Switch 1/2): through the Godot Foundation's console program for licensed developers; confirm C# support per console.

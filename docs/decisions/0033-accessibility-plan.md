@@ -15,6 +15,7 @@ Plan these as roadmap step 11. Each becomes a `PlayerSettings` value (ADR 0030),
 - **Colorblind options:** suits must never be told apart by color alone. Suit shapes already differ; add an optional four-color deck, a high-contrast card face, and patterns or icons wherever color carries meaning (current player, warnings, selected cards, assisted hints).
 - **Controller support:** full navigation without a mouse: focus order through the hand, pile, draw pile and action buttons; reorder with shoulder buttons; on-screen button prompts. `Ui.StyleCard` sets `FocusMode = None` today, which must change, and focus must get a clear visible style.
 - **Rumble and haptics:** short, distinct patterns for events (being attacked, your turn, a Lock, being called out) through `Input.StartJoyVibration` on controllers (XInput on Windows) and `Input.VibrateHandheld` on mobile. Use a strength setting with off as an option. Drive it from the same log-event mapping as the animations (`TableScreen.Animate`, ADR 0031), so the feedback matches what is drawn.
+- **Portrait play** on phones for 2-4 players (ADR 0035).
 - **Related, to consider:** reduced motion (animation Off exists), screen-reader announcements of the table log, longer or no time limits for players who need them (within what the rules allow), and larger touch targets on mobile.
 
 ## Consequences

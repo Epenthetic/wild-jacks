@@ -70,4 +70,4 @@ Godot paths and headless run: see [docs/tech-stack.md](docs/tech-stack.md). Godo
 10. Online multiplayer (to be scoped)
 11. Accessibility (planned, ADR 0033): text size, colorblind options, controller navigation, rumble and haptics (XInput, mobile); new UI code should already follow the ADR's guidelines
 
-Undecided: the final game name (players see the working title "Lock & Slam", presented by the mascot Wild Jack; "Wild Jacks" stays the code name, ADR 0032, 0034), phone orientation for the mobile-first layout (platforms: ADR 0035), whether online play is in v1, ideas under consideration in `RULES.md`.
+Undecided: the final game name (players see the working title "Lock & Slam", presented by the mascot Wild Jack; "Wild Jacks" stays the code name, ADR 0032, 0034), whether online play is in v1, ideas under consideration in `RULES.md`.
