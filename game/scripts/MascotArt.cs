@@ -20,22 +20,34 @@ public partial class MascotArt : Control
         DrawColoredPolygon(Art.RoundedRect(frame, Size.X * 0.08f), Art.LeatherDark);
         Art.DrawStitches(this, frame.Grow(-Size.X * 0.035f), Size.X * 0.06f, Art.Rope, 2, 6);
         var portrait = frame.Grow(-Size.X * 0.08f);
-        portrait.Size -= new Vector2(0, Size.Y * 0.12f);
+        portrait.Size -= new Vector2(0, Size.Y * 0.17f);
         Art.DrawWildJack(this, portrait, Art.BarnRed);
 
-        // The logo: the title, with "Jack's" much smaller beside it (ADR 0034).
+        DrawLogo(Size.Y * 0.07f, Size.Y * 0.895f);
+    }
+
+    /// <summary>
+    /// The logo along the bottom, stacked to fit the frame: "Jack's" small above the title's left edge,
+    /// "Card Game" small below its right edge (ADR 0034).
+    /// </summary>
+    private void DrawLogo(float titleSize, float baseline)
+    {
         var font = Art.Slab;
-        var size = (int)(Size.Y * 0.07f);
-        var small = (int)(size * 0.6f);
         var title = GameInfo.Title.ToUpperInvariant();
-        var prefix = GameInfo.LogoPrefix;
-        var titleWidth = font.GetStringSize(title, HorizontalAlignment.Left, -1, size).X;
-        var prefixWidth = font.GetStringSize(prefix, HorizontalAlignment.Left, -1, small).X;
-        var gap = small * 0.4f;
-        var left = (Size.X - titleWidth - prefixWidth - gap) / 2;
-        var baseline = Size.Y * 0.94f;
-        DrawString(font, new Vector2(left, baseline - size * 0.45f), prefix, HorizontalAlignment.Left, -1, small, Art.Cream);
-        DrawString(font, new Vector2(left + prefixWidth + gap, baseline), title, HorizontalAlignment.Left, -1, size, Art.Brass);
+        float Width(string text, float fontSize) => font.GetStringSize(text, HorizontalAlignment.Left, -1, (int)fontSize).X;
+
+        var titleWidth = Width(title, titleSize);
+        if (titleWidth > Size.X * 0.84f)
+        {
+            titleSize *= Size.X * 0.84f / titleWidth; // shrink to fit the frame
+            titleWidth = Width(title, titleSize);
+        }
+
+        var small = titleSize * 0.5f;
+        var left = (Size.X - titleWidth) / 2;
+        DrawString(font, new Vector2(left, baseline - titleSize * 0.85f), GameInfo.LogoPrefix, HorizontalAlignment.Left, -1, (int)small, Art.Cream);
+        DrawString(font, new Vector2(left, baseline), title, HorizontalAlignment.Left, -1, (int)titleSize, Art.Brass);
+        DrawString(font, new Vector2(left + titleWidth - Width(GameInfo.LogoSuffix, small), baseline + small * 1.05f), GameInfo.LogoSuffix, HorizontalAlignment.Left, -1, (int)small, Art.Cream);
     }
 
     /// <summary>The mascot to the left of <paramref name="content"/>, as on every menu screen, optionally saying something.</summary>

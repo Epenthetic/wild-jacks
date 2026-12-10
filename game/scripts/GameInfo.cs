@@ -18,6 +18,9 @@ public static class GameInfo
     /// </summary>
     public const string LogoPrefix = "Jack's";
 
+    /// <summary>Shown small at the title's bottom right in logos, balancing <see cref="LogoPrefix"/>.</summary>
+    public const string LogoSuffix = "Card Game";
+
     /// <summary>Jack introduces the game as his own on the title screen (author's direction).</summary>
     public static readonly string Greeting = $"Howdy, welcome to Jack's (that's me!) {Title.Replace(' ', '\u00A0')} Card Game!!"; // title kept on one line
 }

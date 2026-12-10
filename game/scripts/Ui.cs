@@ -112,7 +112,7 @@ public static class Ui
     }
 
     /// <summary>A heading in the slab serif.</summary>
-    /// <summary>The game's logo: the title, with "Jack's" much smaller at its top left so it isn't read as part of the name.</summary>
+    /// <summary>The game's logo: the title, with "Jack's" small at its top left and "Card Game" small at its bottom right, so neither reads as part of the name.</summary>
     public static Control Logo(int size)
     {
         var row = new HBoxContainer();
@@ -121,6 +121,9 @@ public static class Ui
         prefix.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
         row.AddChild(prefix);
         row.AddChild(Title(GameInfo.Title, size));
+        var suffix = Title(GameInfo.LogoSuffix, size * 2 / 5, Art.Cream);
+        suffix.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
+        row.AddChild(suffix);
         return row;
     }
 

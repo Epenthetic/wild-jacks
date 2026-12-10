@@ -14,7 +14,7 @@ An existing mobile card app already uses a name close to "Wild Jacks" (a differe
 - "Wild Jacks" stays the code name: namespaces, projects, solution, repo and docs.
 - The `user://` folder is pinned to `wild-jacks` (`config/use_custom_user_dir`), so renaming the game again doesn't lose saved player settings.
 - The mascot is called "Wild Jack" for now (`GameInfo.MascotName`), since the Jack is wild.
-- Logos (`Ui.Logo`, the label on `MascotArt`) show the title large with "Jack's" (`GameInfo.LogoPrefix`) much smaller at its top left, in a different color, so it reads as Jack presenting the game and not as part of the official name.
+- Logos (`Ui.Logo`, the label on `MascotArt`) show the title large with "Jack's" (`GameInfo.LogoPrefix`) small at its top left and "Card Game" (`GameInfo.LogoSuffix`) in the same small size at its bottom right for balance, in a different color, so neither reads as part of the official name.
 - Jack presents the game as his own: on the title screen he greets players in a speech bubble (`GameInfo.Greeting`, `MascotArt.Beside(..., says:)`), built from the title so it follows a rename.
 
 ## Consequences
