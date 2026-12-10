@@ -108,3 +108,71 @@ jobs:
           name: ${{ matrix.artifact }}-${{ github.sha }}
           path: ${{ matrix.dir }}
           retention-days: 2 # builds are ~70 MB each; the free plan stores 500 MB. Releases keep theirs separately.
+
+  android:
+    name: Export Android (APK)
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      # Godot needs JDK 17; the runner image already has the Android SDK (ANDROID_HOME) with build-tools.
+      # Godot reads JAVA_HOME and ANDROID_HOME as its default Java and Android SDK paths.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Godot with export templates
+        uses: ./.github/actions/setup-godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          templates: true
+
+      # Signing (ADR 0037): the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets keep one key across builds,
+      # so a new APK installs over the old one. Without them a throwaway key is made, and testers must uninstall first.
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          ks="$RUNNER_TEMP/playtest.keystore"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$ks"
+            pass="$KEYSTORE_PASSWORD"
+            alias=playtest
+          else
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: signing with a throwaway key (uninstall older test builds first)."
+            pass=$(openssl rand -hex 16)
+            alias=playtest
+            keytool -genkeypair -keystore "$ks" -storetype PKCS12 -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$pass" -keypass "$pass" -dname "CN=Lock and Slam test build"
+          fi
+          echo "::add-mask::$pass"
+          {
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$ks"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$alias"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$pass"
+          } >> "$GITHUB_ENV"
+
+      - name: Export
+        run: |
+          mkdir -p build/android
+          godot --headless --path game --import
+          godot --headless --path game --export-release "Android" 2>&1 | tee export.log
+          ls -la build/android
+          test -s build/android/LockAndSlam.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wild-jacks-android-${{ github.sha }}
+          path: build/android/LockAndSlam.apk
+          retention-days: 2

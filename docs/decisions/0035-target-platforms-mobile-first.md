@@ -20,7 +20,7 @@ Findings (December 2026, Godot 4.7.2 .NET):
 - **Design for touch first:** layouts must work on phone screens and with touch (tap to select, drag to reorder, no hover-only information). Mouse, keyboard and controller are added on top (ADR 0033).
 - **Phone orientation (author, 2026-12-10):** landscape is the priority. Portrait is also wanted for 2-4 players, as an accessibility choice (one-handed play). Games of 5-6 players are landscape only. Until a portrait layout exists, `project.godot` sets handheld orientation to sensor landscape (`window/handheld/orientation=4`); a portrait-capable table will switch at runtime with `DisplayServer.ScreenSetOrientation`.
 - **Keep the rules engine portable:** `WildJacks.Core` stays free of Godot and platform code, so any front end can use it.
-- CI gains Android, then iOS export jobs when mobile work starts. The iOS job needs a macOS runner and Apple signing.
+- CI gains Android (done in ADR 0037), then iOS export jobs when mobile work starts. The iOS job needs a macOS runner and Apple signing.
 
 ## Consequences
 

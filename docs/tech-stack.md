@@ -68,7 +68,7 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Android and iOS, then Windows; macOS and Linux desktop builds come along; consoles later.
 
 - Phones: landscape first; portrait also for 2-4 players; 5-6 players landscape only.
-- Android and iOS: supported for C# but labeled experimental. iOS exports need a Mac (NativeAOT, Apple signing); Android exports need a newer .NET SDK than desktop.
+- Android and iOS: supported for C# but labeled experimental. iOS exports need a Mac (NativeAOT, Apple signing); Android exports target .NET 9 (the game project switches when exporting for Android) and are built in CI ([ADR 0037](decisions/0037-android-test-builds.md)).
 - Windows: a normal desktop export (also accepted by the Microsoft Store). Godot 4 has no UWP export.
 - Consoles (Xbox, PlayStation, Switch 1/2): through the Godot Foundation's console program for licensed developers; confirm C# support per console.
 - Web: Godot 4 C# projects can't export to the web; re-check before planning a browser build.
@@ -78,6 +78,7 @@ Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Andr
 - GitHub Actions, `.github/workflows/ci.yml`. On every push to `main`, every pull request and on demand.
 - **test** job: docs check, build, unit tests, headless Godot smoke test.
 - **export** job (not on pull requests): Windows and Linux builds from `game/export_presets.cfg`, uploaded as artifacts for 2 days (about 70 MB each; the free plan stores 500 MB of artifacts).
+- **android** job (not on pull requests): a signed arm64 APK from the `Android` preset, built with JDK 17 and the runner's Android SDK (ADR 0037). Set the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets to keep one signing key across builds.
 - Godot and its .NET export templates come from the official release via `.github/actions/setup-godot` (cached). Bump `GODOT_VERSION` in the workflow together with the SDK version in `game/WildJacks.Game.csproj`.
 - Export locally: install the export templates from the Godot editor (Editor > Manage Export Templates), then `godot --headless --path game --export-release "Windows Desktop"` writes to `build/windows/`.
 
@@ -90,7 +91,7 @@ Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Andr
 | stage | GitHub prerelease | Tag with a hyphen, e.g. `git tag v0.1.0-rc1 && git push origin v0.1.0-rc1` |
 | publish | GitHub release | Plain version tag, e.g. `v0.1.0` |
 
-`release.yml` runs the full CI pipeline, then attaches zipped Windows and Linux builds to the release.
+`release.yml` runs the full CI pipeline, then attaches zipped Windows and Linux builds and the Android APK to the release.
 
 ## Infrastructure as code ([ADR 0027](decisions/0027-releases-and-repo-settings-as-code.md))
 

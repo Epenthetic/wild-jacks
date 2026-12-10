@@ -28,3 +28,7 @@ window/handheld/orientation=4
 
 project/assembly_name="WildJacks.Game"
 project/solution_directory="../"
+
+[rendering]
+
+textures/vram_compression/import_etc2_astc=true

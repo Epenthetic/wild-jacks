@@ -34,6 +34,9 @@ jobs:
             test -d "$dir" || { echo "missing $dir"; exit 1; }
             (cd "$dir" && zip -qr "$GITHUB_WORKSPACE/dist/LockAndSlam-${{ github.ref_name }}-${platform}.zip" .)
           done
+          apk="artifacts/wild-jacks-android-${{ github.sha }}/LockAndSlam.apk"
+          test -f "$apk" || { echo "missing $apk"; exit 1; }
+          cp "$apk" "dist/LockAndSlam-${{ github.ref_name }}-android.apk"
           ls -la dist
 
       - name: Create GitHub release
@@ -42,4 +45,4 @@ jobs:
         run: |
           flags=(--generate-notes --title "Lock & Slam ${{ github.ref_name }}")
           if [[ "${{ github.ref_name }}" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "${{ github.ref_name }}" dist/*.zip --repo "${{ github.repository }}" "${flags[@]}"
+          gh release create "${{ github.ref_name }}" dist/*.zip dist/*.apk --repo "${{ github.repository }}" "${flags[@]}"
