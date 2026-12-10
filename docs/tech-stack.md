@@ -63,9 +63,12 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 
 ## Platforms
 
-- Target: cross-platform. Desktop and mobile exports are supported by Godot 4 C#.
-- Web: Godot 4 C# projects have not supported web export; re-check the current Godot release before planning a browser build.
-- Which platforms ship first is undecided.
+Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Android and iOS, then Windows; macOS and Linux desktop builds come along; consoles later.
+
+- Android and iOS: supported for C# but labeled experimental. iOS exports need a Mac (NativeAOT, Apple signing); Android exports need a newer .NET SDK than desktop.
+- Windows: a normal desktop export (also accepted by the Microsoft Store). Godot 4 has no UWP export.
+- Consoles (Xbox, PlayStation, Switch 1/2): through the Godot Foundation's console program for licensed developers; confirm C# support per console.
+- Web: Godot 4 C# projects can't export to the web; re-check before planning a browser build.
 
 ## CI ([ADR 0026](decisions/0026-ci-on-github-actions.md))
 

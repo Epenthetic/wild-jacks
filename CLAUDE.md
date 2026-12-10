@@ -29,7 +29,7 @@ Stale guides derail development. Any change that makes a decision or alters the 
 
 ## Requirements
 
-- **Cross-platform**, written in C#.
+- **Cross-platform**, written in C#. Mobile first (Android, iOS), then Windows; long term also macOS, Xbox, PlayStation, Switch ([ADR 0035](docs/decisions/0035-target-platforms-mobile-first.md)).
 - **Modular:** build components so they can be expanded or changed on demand based on needs, tests and feedback. Milestone order is flexible.
 - **Pipeline** with dev, test, stage and publish environments, using Terraform for infrastructure (split with CI to be confirmed; see tech-stack.md).
 - **Protected main branch** once the prototype exists: all changes reach `main` through reviewed pull requests, never by pushing directly.
@@ -70,4 +70,4 @@ Godot paths and headless run: see [docs/tech-stack.md](docs/tech-stack.md). Godo
 10. Online multiplayer (to be scoped)
 11. Accessibility (planned, ADR 0033): text size, colorblind options, controller navigation, rumble and haptics (XInput, mobile); new UI code should already follow the ADR's guidelines
 
-Undecided: the final game name (players see the working title "Lock & Slam", presented by the mascot Wild Jack; "Wild Jacks" stays the code name, ADR 0032, 0034), target platforms (Windows/macOS/Linux/mobile), whether online play is in v1, ideas under consideration in `RULES.md`.
+Undecided: the final game name (players see the working title "Lock & Slam", presented by the mascot Wild Jack; "Wild Jacks" stays the code name, ADR 0032, 0034), phone orientation for the mobile-first layout (platforms: ADR 0035), whether online play is in v1, ideas under consideration in `RULES.md`.
