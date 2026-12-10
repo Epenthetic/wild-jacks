@@ -79,9 +79,10 @@ wild-jacks/
     ├── project.godot
     ├── scenes/Main.tscn         # entry scene (script only; UI is built in code)
     └── scripts/
-        ├── Main.cs              # switches screens; theme and backdrop; --smoke, --screenshot, --shot-at, --setup-shot (--show=), --card-sheet, --fx-sheet, --drag-check
+        ├── Main.cs              # switches screens; theme and backdrop; --smoke, --screenshot, --shot-at, --setup-shot (--show=), --card-sheet, --fx-sheet, --drag-check, --phone
         ├── Art.cs               # palette, fonts, vector suits, the cowboy on Jacks, cow Queens, pig Kings, Joker horses, archived donkey (ADR 0028, 0032)
         ├── CardArt.cs           # draws one card (face or back) at any size
+        ├── Device.cs            # phone detection and the smaller phone canvas (ADR 0036)
         ├── GameInfo.cs          # player-facing names (working title) in one place (ADR 0032)
         ├── MascotArt.cs         # the cowboy mascot; Beside() puts it next to any menu screen, with an optional speech bubble
         ├── WoodBackdrop.cs      # walnut planks behind every screen
@@ -92,7 +93,7 @@ wild-jacks/
         ├── SettingsScreen.cs    # edits PlayerSettings
         ├── SetupScreen.cs       # standard or custom game, assisted mode, links to rules and settings
         ├── TableFx.cs           # card flights, banners and shakes over the table (ADR 0031)
-        ├── TableScreen.cs       # the table: seats, pile, hand, actions, last plays, log; maps log events to effects
+        ├── TableScreen.cs       # the table: seats, pile, hand, actions, last plays, log; maps log events to effects; compact phone layout with a drawer (ADR 0036)
         └── Ui.cs                # theme, panels, felt, card buttons
 ```
 

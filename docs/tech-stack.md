@@ -57,6 +57,8 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 # Add --show=custom, --show=rules or --show=settings to capture those screens instead
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --fx-sheet=C:/temp/fx.png
 
+# Add --phone to any windowed run for the phone layout in a phone-shaped window; with --screenshot, --show=more opens its drawer
+
 # Drag-to-reorder check: simulated mouse drag in a real window (headless Godot doesn't route mouse input to the UI)
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --drag-check
 ```

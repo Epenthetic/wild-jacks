@@ -12,11 +12,12 @@ namespace WildJacks.Game;
 /// Entry scene: switches between the setup screen and the table.
 /// Run with <c>-- --smoke</c> for a headless smoke test: a bot plays the human seat through the real UI, then the game quits.
 /// Run (windowed) with <c>-- --screenshot=path.png</c> to save a picture of the table after a few seconds;
-/// add <c>--shot-at=0.4,1.2,6</c> for frames at those seconds (path-1.png, path-2.png, ...), <c>--smoke-players=N</c> (2-6) to change the table size, or <c>--shot-when-out --smoke-seed=N</c> to capture the screen just after the human seat is eliminated.
+/// add <c>--shot-at=0.4,1.2,6</c> for frames at those seconds (path-1.png, path-2.png, ...), <c>--smoke-players=N</c> (2-6) to change the table size, or <c>--shot-when-out --smoke-seed=N</c> to capture the screen just after the human seat is eliminated, or <c>--phone --show=more</c> for the phone drawer.
 /// Run (windowed) with <c>-- --setup-shot=path.png</c> to save a picture of the setup screen; add <c>--show=rules</c>,
 /// <c>--show=settings</c> or <c>--show=custom</c> to capture those instead.
 /// Run (windowed) with <c>-- --fx-sheet=path.png</c> to catch the table effects mid-way.
 /// Run (windowed) with <c>-- --card-sheet=path.png</c> to save every card design at hand and pile size, for art review.
+/// Add <c>--phone</c> to any of these to use the phone layout in a phone-shaped window (see <see cref="Device"/>).
 /// Run with <c>-- --drag-check</c> to check drag-to-reorder with simulated mouse input (see <see cref="DragCheck"/>).
 /// </summary>
 public partial class Main : Control
@@ -38,6 +39,7 @@ public partial class Main : Control
         Theme = Ui.CreateTheme();
         AddChild(new WoodBackdrop()); // behind every screen
         var args = OS.GetCmdlineUserArgs();
+        Device.Configure(GetTree().Root, args);
         _smoke = args.Contains("--smoke") || args.Any(a => a.StartsWith("--screenshot="));
         _screenshotPath = args.FirstOrDefault(a => a.StartsWith("--screenshot="))?["--screenshot=".Length..];
         if (_smoke)
@@ -159,6 +161,11 @@ public partial class Main : Control
 
         if (_screenshotPath is not null && !_shotWhenOut && _smokeSeconds > _shotTimes.Peek())
         {
+            if (OS.GetCmdlineUserArgs().Contains("--show=more"))
+            {
+                screen.OpenDrawer();
+            }
+
             // Saves what the window shows (needs a real window, not --headless); quits after the last time in --shot-at.
             _shotTimes.Dequeue();
             var path = _shotTimes.Count == 0 && _shotNumber == 0 ? _screenshotPath : _screenshotPath.Replace(".png", $"-{++_shotNumber}.png");

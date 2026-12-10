@@ -21,11 +21,12 @@ public partial class TableScreen : Control
     private IReadOnlyList<Card>? _awaitingSuitFor;
 
     private readonly HFlowContainer _seats = new();
-    private readonly CardArt _pileCard = new() { CustomMinimumSize = new Vector2(124, 172), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+    private readonly CardArt _pileCard = new() { SizeFlagsVertical = SizeFlags.ShrinkCenter };
     private readonly Label _tableInfo = Ui.Label("", 16);
     private readonly Label _turnInfo = Ui.Label("", 20, Ui.Highlight);
     private readonly Label _status = Ui.Label("", 16, Ui.Warning);
     private readonly HBoxContainer _hand = new();
+    private readonly ScrollContainer _handScroll = new() { VerticalScrollMode = ScrollContainer.ScrollMode.Disabled };
     private readonly HBoxContainer _suitRow = new() { Visible = false };
     private readonly VBoxContainer _plays = new();
     private readonly RichTextLabel _log = new() { ScrollFollowing = true, SizeFlagsVertical = SizeFlags.ExpandFill };
@@ -50,6 +51,18 @@ public partial class TableScreen : Control
     private double _busyUntil; // effects queue behind each other, so a deal finishes before the first play flies
     private Button _play = null!, _draw = null!, _endTurn = null!, _accept = null!;
 
+    // Phone layout (ADR 0036): no side panel; plays, log and hand tools move to a drawer opened from "More".
+    private readonly bool _compact = Device.Phone;
+    private readonly Label _lastPlay = Ui.Label("", 16, new Color(Art.Cream, 0.85f));
+    private readonly Control _drawer = new() { Visible = false };
+    private Button _sayLastCard = null!, _sayLock = null!, _more = null!;
+
+    /// <summary>Hand card size (see <see cref="Ui.StyleCard{T}"/>): larger on phones, for fingertips.</summary>
+    private int CardSize => _compact ? 38 : 26;
+
+    /// <summary>The smallest strip of an overlapped hand card left showing: enough for its corner and a tap.</summary>
+    private int MinCardStrip => _compact ? 46 : 40;
+
     public TableScreen()
     {
         // Godot needs a parameterless constructor; tables are always created with one below.
@@ -67,6 +80,9 @@ public partial class TableScreen : Control
 
     public event Action? BackToMenu;
 
+    /// <summary>Opens the phone drawer (for screenshots; players use the More button).</summary>
+    public void OpenDrawer() => _drawer.Visible = _compact;
+
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -74,20 +90,34 @@ public partial class TableScreen : Control
         margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         foreach (var side in new[] { "left", "right", "top", "bottom" })
         {
-            margin.AddThemeConstantOverride($"margin_{side}", 16);
+            margin.AddThemeConstantOverride($"margin_{side}", _compact ? 8 : 16);
         }
 
         AddChild(margin);
-        var columns = new HBoxContainer();
-        columns.AddThemeConstantOverride("separation", 16);
-        margin.AddChild(columns);
-
-        columns.AddChild(Ui.FeltOf(BuildMain()));
-        columns.AddChild(BuildSide());
+        CreateControls();
+        if (_compact)
+        {
+            var felt = Ui.FeltOf(BuildCompact());
+            ((StyleBoxFlat)felt.GetThemeStylebox("panel")).SetContentMarginAll(10);
+            margin.AddChild(felt);
+        }
+        else
+        {
+            var columns = new HBoxContainer();
+            columns.AddThemeConstantOverride("separation", 16);
+            margin.AddChild(columns);
+            columns.AddChild(Ui.FeltOf(BuildMain()));
+            columns.AddChild(BuildSide());
+        }
 
         _overlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(_overlay);
         AddChild(BuildOutPrompt());
+        if (_compact)
+        {
+            AddChild(BuildDrawer());
+        }
+
         AddChild(_fx);
 
         _callOut.GetPopup().IdPressed += id => Send(new CallOut(_table.HumanSeat, (int)id));
@@ -137,9 +167,9 @@ public partial class TableScreen : Control
     private Control BuildOutPrompt()
     {
         _outPrompt.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
-        _outPrompt.OffsetTop = 130;
-        _outPrompt.OffsetBottom = 290;
-        _outPrompt.OffsetRight = -360; // centered over the table, clear of the side panel
+        _outPrompt.OffsetTop = _compact ? 90 : 130;
+        _outPrompt.OffsetBottom = _compact ? 250 : 290;
+        _outPrompt.OffsetRight = _compact ? 0 : -360; // centered over the table, clear of the side panel
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 10);
         column.AddChild(Ui.Label("You're out of the game and can't rejoin.", 22, Ui.Highlight));
@@ -155,6 +185,73 @@ public partial class TableScreen : Control
 
     // ------------------------------------------------------------------ layout
 
+    /// <summary>Creates the controls both layouts share; the layout methods only arrange them.</summary>
+    private void CreateControls()
+    {
+        var buttonFont = _compact ? 20 : 18;
+        _pileCard.CustomMinimumSize = new Vector2(124, 172);
+        _draw = Ui.StyleCard(new Button { TooltipText = "Draw a card" }, null, size: _compact ? 36 : 40, caption: "Draw");
+        _draw.Pressed += () => Send(new DrawCard(_table.HumanSeat));
+        _draw.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+
+        foreach (var suit in Enum.GetValues<Suit>())
+        {
+            _suitRow.AddChild(Touch(Ui.Button($"Call {CardText.SuitSymbol(suit)}", () => PlaySelected(suit), 20)));
+        }
+
+        _suitRow.AddChild(Touch(Ui.Button("Cancel", () => { _awaitingSuitFor = null; _selectionVersion++; })));
+        _suitRow.AddThemeConstantOverride("separation", 8);
+
+        _handScroll.CustomMinimumSize = new Vector2(0, CardSize * 3.9f + 4);
+        _hand.AddThemeConstantOverride("separation", 6);
+        _hand.Alignment = BoxContainer.AlignmentMode.Center;
+        _hand.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _handScroll.AddChild(_hand);
+        _handScroll.Resized += FitHand;
+
+        _play = Touch(Ui.Button("Play selected", () => PlaySelected(null), buttonFont));
+        _accept = Touch(Ui.Button("Accept attack", () => Send(new AcceptAttack(_table.HumanSeat)), buttonFont));
+        _endTurn = Touch(Ui.Button("End turn", () => Send(new EndTurn(_table.HumanSeat)), buttonFont));
+        _sayLastCard = Touch(Ui.Button("\"Last card!\"", () => Send(new Announce(_table.HumanSeat, Announcement.LastCard)), _compact ? 20 : 16));
+        _sayLock = Touch(Ui.Button("\"Lock!\"", () => Send(new Announce(_table.HumanSeat, Announcement.Lock)), _compact ? 20 : 16));
+        Touch(_callOut);
+        Touch(_display);
+        if (_compact)
+        {
+            _callOut.AddThemeFontSizeOverride("font_size", 20);
+            foreach (var box in new[] { _withLastCard, _withLock })
+            {
+                // A pill with a clear on/off look: the bare check icon is too small to see or tap on a phone.
+                box.AddThemeFontSizeOverride("font_size", 17);
+                box.CustomMinimumSize = new Vector2(0, 48);
+                box.AddThemeStyleboxOverride("normal", Ui.Box(new Color(Art.LeatherDark, 0.6f), new Color(Art.Rope, 0.5f), radius: 10, margin: 8, borderWidth: 2));
+                box.AddThemeStyleboxOverride("hover", Ui.Box(new Color(Art.LeatherDark, 0.6f), Art.Rope, radius: 10, margin: 8, borderWidth: 2));
+                box.AddThemeStyleboxOverride("pressed", Ui.Box(Art.Leather, Art.Brass, radius: 10, margin: 8, borderWidth: 3));
+                box.AddThemeStyleboxOverride("hover_pressed", Ui.Box(Art.Leather, Art.Brass, radius: 10, margin: 8, borderWidth: 3));
+            }
+
+            _withLastCard.Text = "Say \"Last card\" with play";
+            _withLock.Text = "Call \"Lock\" with play";
+            _more = Touch(Ui.Button("☰ More", () => _drawer.Visible = !_drawer.Visible, 20));
+            foreach (var label in new[] { _turnInfo, _status, _assist, _lastPlay })
+            {
+                label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                label.CustomMinimumSize = new Vector2(280, 0);
+            }
+        }
+    }
+
+    /// <summary>On phones, buttons get a fingertip-sized minimum height.</summary>
+    private T Touch<T>(T button) where T : Control
+    {
+        if (_compact)
+        {
+            button.CustomMinimumSize = new Vector2(button.CustomMinimumSize.X, Math.Max(button.CustomMinimumSize.Y, 58));
+        }
+
+        return button;
+    }
+
     private Control BuildMain()
     {
         var main = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -167,9 +264,6 @@ public partial class TableScreen : Control
 
         var center = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, SizeFlagsVertical = SizeFlags.ExpandFill };
         center.AddThemeConstantOverride("separation", 24);
-        _draw = Ui.StyleCard(new Button { TooltipText = "Draw a card" }, null, size: 40, caption: "Draw");
-        _draw.Pressed += () => Send(new DrawCard(_table.HumanSeat));
-        _draw.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         center.AddChild(_draw);
         center.AddChild(_pileCard);
         var info = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
@@ -180,27 +274,11 @@ public partial class TableScreen : Control
 
         main.AddChild(_status);
         main.AddChild(_assist);
-
-        foreach (var suit in Enum.GetValues<Suit>())
-        {
-            _suitRow.AddChild(Ui.Button($"Call {CardText.SuitSymbol(suit)}", () => PlaySelected(suit), 20));
-        }
-
-        _suitRow.AddChild(Ui.Button("Cancel", () => { _awaitingSuitFor = null; _selectionVersion++; }));
         main.AddChild(_suitRow);
-
-        var handScroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, 124), VerticalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        _hand.AddThemeConstantOverride("separation", 6);
-        _hand.Alignment = BoxContainer.AlignmentMode.Center;
-        _hand.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        handScroll.AddChild(_hand);
-        main.AddChild(handScroll);
+        main.AddChild(_handScroll);
 
         var turnActions = new HBoxContainer();
         turnActions.AddThemeConstantOverride("separation", 8);
-        _play = Ui.Button("Play selected", () => PlaySelected(null), 18);
-        _accept = Ui.Button("Accept attack", () => Send(new AcceptAttack(_table.HumanSeat)), 18);
-        _endTurn = Ui.Button("End turn", () => Send(new EndTurn(_table.HumanSeat)), 18);
         turnActions.AddChild(_play);
         turnActions.AddChild(_accept);
         turnActions.AddChild(_endTurn);
@@ -210,15 +288,80 @@ public partial class TableScreen : Control
 
         var anyTime = new HBoxContainer();
         anyTime.AddThemeConstantOverride("separation", 8);
-        anyTime.AddChild(Ui.Button("\"Last card!\"", () => Send(new Announce(_table.HumanSeat, Announcement.LastCard))));
-        anyTime.AddChild(Ui.Button("\"Lock!\"", () => Send(new Announce(_table.HumanSeat, Announcement.Lock))));
+        anyTime.AddChild(_sayLastCard);
+        anyTime.AddChild(_sayLock);
         anyTime.AddChild(_callOut);
-        anyTime.AddChild(_display);
-        anyTime.AddChild(Ui.Button("◀ Move", () => MoveSelected(-1)));
-        anyTime.AddChild(Ui.Button("Move ▶", () => MoveSelected(1)));
-        anyTime.AddChild(Ui.Button("Sort", SortHand));
+        foreach (var tool in HandTools())
+        {
+            anyTime.AddChild(tool);
+        }
+
         main.AddChild(anyTime);
         return main;
+    }
+
+    /// <summary>Hand display, moving and sorting: in the bottom row on wide screens, in the drawer on phones.</summary>
+    private IEnumerable<Control> HandTools()
+    {
+        yield return _display;
+        yield return Touch(Ui.Button("◀ Move", () => MoveSelected(-1), _compact ? 20 : 16));
+        yield return Touch(Ui.Button("Move ▶", () => MoveSelected(1), _compact ? 20 : 16));
+        yield return Touch(Ui.Button("Sort", SortHand, _compact ? 20 : 16));
+    }
+
+    /// <summary>
+    /// The phone layout: seats across the top, announcements under the left thumb, turn actions under the right thumb,
+    /// the pile and table info between them, and the hand along the bottom (ADR 0036).
+    /// </summary>
+    private Control BuildCompact()
+    {
+        var main = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        main.AddThemeConstantOverride("separation", 8);
+
+        var top = new HBoxContainer();
+        top.AddThemeConstantOverride("separation", 8);
+        _seats.AddThemeConstantOverride("h_separation", 8);
+        _seats.AddThemeConstantOverride("v_separation", 6);
+        _seats.Alignment = FlowContainer.AlignmentMode.Center;
+        _seats.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        top.AddChild(_seats);
+        _more.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        top.AddChild(_more);
+        main.AddChild(top);
+
+        var middle = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        middle.AddThemeConstantOverride("separation", 16);
+        middle.AddChild(ThumbColumn(_sayLastCard, _sayLock, _callOut));
+
+        var center = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, Alignment = BoxContainer.AlignmentMode.Center };
+        center.AddThemeConstantOverride("separation", 16);
+        center.AddChild(_draw);
+        center.AddChild(_pileCard);
+        var info = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        info.AddThemeConstantOverride("separation", 4);
+        foreach (var control in new Control[] { _tableInfo, _turnInfo, _lastPlay, _status, _assist, _suitRow })
+        {
+            info.AddChild(control);
+        }
+
+        center.AddChild(info);
+        middle.AddChild(center);
+        middle.AddChild(ThumbColumn(_play, _accept, _endTurn, _withLastCard, _withLock));
+        main.AddChild(middle);
+        main.AddChild(_handScroll);
+        return main;
+    }
+
+    private static VBoxContainer ThumbColumn(params Control[] controls)
+    {
+        var column = new VBoxContainer { CustomMinimumSize = new Vector2(210, 0), Alignment = BoxContainer.AlignmentMode.Center };
+        column.AddThemeConstantOverride("separation", 8);
+        foreach (var control in controls)
+        {
+            column.AddChild(control);
+        }
+
+        return column;
     }
 
     private Control BuildSide()
@@ -227,11 +370,54 @@ public partial class TableScreen : Control
         side.AddChild(Ui.Label("Last plays", 18, Ui.Highlight));
         side.AddChild(_plays);
         side.AddChild(Ui.Label("Table log", 18, Ui.Highlight));
-        _log.AddThemeFontSizeOverride("normal_font_size", 14);
+        _log.AddThemeFontSizeOverride("normal_font_size", _compact ? 16 : 14);
         side.AddChild(Ui.PanelOf(_log, Ui.Panel));
         side.GetChild<PanelContainer>(side.GetChildCount() - 1).SizeFlagsVertical = SizeFlags.ExpandFill;
-        side.AddChild(Ui.Button("Leave game", () => BackToMenu?.Invoke()));
+        side.AddChild(Touch(Ui.Button("Leave game", () => BackToMenu?.Invoke(), _compact ? 20 : 16)));
         return side;
+    }
+
+    /// <summary>Phones: a panel sliding over the right of the table with the plays, the log and the hand tools. Tapping outside closes it.</summary>
+    private Control BuildDrawer()
+    {
+        _drawer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        var shade = new ColorRect { Color = new Color(0, 0, 0, 0.45f) };
+        shade.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        shade.GuiInput += e =>
+        {
+            if (e is InputEventMouseButton { Pressed: true })
+            {
+                _drawer.Visible = false;
+            }
+        };
+        _drawer.AddChild(shade);
+
+        var column = BuildSide();
+        column.AddThemeConstantOverride("separation", 8);
+        var tools = new HFlowContainer();
+        tools.AddThemeConstantOverride("h_separation", 8);
+        tools.AddThemeConstantOverride("v_separation", 8);
+        foreach (var tool in HandTools())
+        {
+            tools.AddChild(tool);
+        }
+
+        column.AddChild(tools);
+        column.MoveChild(tools, 0);
+        var heading = Ui.Label("Your hand", 18, Ui.Highlight);
+        column.AddChild(heading);
+        column.MoveChild(heading, 0);
+        var close = Touch(Ui.Button("Close", () => _drawer.Visible = false, 20));
+        column.AddChild(close);
+
+        var panel = Ui.PanelOf(column, Ui.Panel, Ui.Highlight);
+        panel.SetAnchorsAndOffsetsPreset(LayoutPreset.RightWide);
+        panel.OffsetLeft = -460;
+        panel.OffsetTop = 8;
+        panel.OffsetBottom = -8;
+        panel.OffsetRight = -8;
+        _drawer.AddChild(panel);
+        return _drawer;
     }
 
     // ------------------------------------------------------------------ animation
@@ -433,7 +619,7 @@ public partial class TableScreen : Control
 
     private Rect2? HandLandingRect()
     {
-        var size = new Vector2(26 * 2.8f, 26 * 3.9f);
+        var size = new Vector2(CardSize * 2.8f, CardSize * 3.9f);
         var area = ((Control)_hand.GetParent()).GetGlobalRect();
         return new Rect2(area.GetCenter() - size / 2, size);
     }
@@ -462,6 +648,12 @@ public partial class TableScreen : Control
         Ui.Clear(_seats);
         foreach (var seat in view.Seats)
         {
+            if (_compact)
+            {
+                AddSeatChip(seat);
+                continue;
+            }
+
             var box = new VBoxContainer { CustomMinimumSize = new Vector2(170, 0) };
             var title = seat.Name + (seat.IsDealer ? "  (dealer)" : "");
             var heading = Ui.Title(title, 19, seat.IsCurrent ? Ui.Highlight : Art.Cream);
@@ -495,6 +687,35 @@ public partial class TableScreen : Control
             _seatPanels[seat.Player] = panel;
             _seats.AddChild(panel);
         }
+    }
+
+    /// <summary>Phones: a two-line seat chip (name, then life and cards), without the fan of card backs.</summary>
+    private void AddSeatChip(SeatView seat)
+    {
+        var box = new VBoxContainer { CustomMinimumSize = new Vector2(150, 0) };
+        box.AddThemeConstantOverride("separation", 0);
+        box.AddChild(Ui.Title(seat.Name + (seat.IsDealer ? " (D)" : ""), 18, seat.IsCurrent ? Ui.Highlight : Art.Cream));
+        string detail;
+        if (!seat.InGame)
+        {
+            detail = "Out of the game";
+        }
+        else if (seat.Status is { } status && status != PlayerStatus.Active)
+        {
+            detail = $"Life {seat.LifePoints} · {status}";
+        }
+        else
+        {
+            var cards = seat.SpreadCards + (seat.HasStack ? " + stack" : "");
+            var display = seat.Display == HandDisplay.Standard ? "" : $" [{seat.Display}]";
+            detail = $"Life {seat.LifePoints} · {cards} cards{display}";
+        }
+
+        box.AddChild(Ui.Label(detail + (seat.IsInspecting ? " · inspecting" : ""), 15));
+        var panel = Ui.PanelOf(box, new Color(Art.LeatherDark, 0.95f), seat.IsCurrent ? Ui.Highlight : null);
+        ((StyleBoxFlat)panel.GetThemeStylebox("panel")).SetContentMarginAll(7);
+        _seatPanels[seat.Player] = panel;
+        _seats.AddChild(panel);
     }
 
     /// <summary>A small fan of card backs showing how many cards an opponent holds.</summary>
@@ -536,31 +757,56 @@ public partial class TableScreen : Control
                 new HandCard { Card = slot.Card, FaceVisible = slot.Visible, Moved = MoveCard, TooltipText = "Click to select, drag to move" },
                 slot.Visible ? slot.Card : null,
                 order >= 0 ? $"{order + 1}" : null,
-                selected: order >= 0);
+                selected: order >= 0,
+                size: CardSize);
             var card = slot.Card;
             button.Pressed += () => ToggleSelected(card);
             _hand.AddChild(button);
             FlipIn(button, card);
         }
+
+        FitHand();
+    }
+
+    /// <summary>Overlaps the hand cards when they don't fit side by side, keeping a tappable strip of each; scrolls past that.</summary>
+    private void FitHand()
+    {
+        var count = _hand.GetChildCount();
+        var width = _handScroll.Size.X > 0 ? _handScroll.Size.X : GetViewportRect().Size.X - 80;
+        var card = CardSize * 2.8f;
+        var separation = count <= 1 ? 6 : (width - 4 - count * card) / (count - 1);
+        _hand.AddThemeConstantOverride("separation", (int)Math.Clamp(separation, MinCardStrip - card, 6));
     }
 
     private void RefreshPlays(TableView view)
     {
         Ui.Clear(_plays);
+        var challengeable = false;
+        if (view.RecentPlays.LastOrDefault() is { } latest)
+        {
+            var unseen = latest.CardCount - latest.Shown.Count;
+            _lastPlay.Text = $"Last play: {_table.NameOf(latest.Player)}, {CardText.Short(latest.Shown)}" + (unseen > 0 ? $" (+{unseen} hidden)" : "");
+        }
+        else
+        {
+            _lastPlay.Text = "";
+        }
+
         foreach (var play in view.RecentPlays.Reverse())
         {
             var row = new HBoxContainer();
             var hidden = play.CardCount - play.Shown.Count;
             var cards = CardText.Short(play.Shown) + (hidden > 0 ? $" (+{hidden} hidden)" : "");
             var suit = play.ChosenSuit is { } s ? $" → {CardText.SuitSymbol(s)}" : "";
-            row.AddChild(Ui.Label($"{_table.NameOf(play.Player)}: {cards}{suit}", 15));
+            row.AddChild(Ui.Label($"{_table.NameOf(play.Player)}: {cards}{suit}", _compact ? 17 : 15));
             if (_table.Options.SneakCardsAllowed && play.Player != _table.HumanSeat)
             {
                 var back = play.PlaysBack;
-                row.AddChild(Ui.Button("Inspect", () => Send(new InspectPlay(_table.HumanSeat, back)), 13));
+                row.AddChild(Touch(Ui.Button("Inspect", () => Send(new InspectPlay(_table.HumanSeat, back)), _compact ? 17 : 13)));
                 if (_table.Round?.CanChallenge(_table.HumanSeat, back) == true)
                 {
-                    row.AddChild(Ui.Button("Challenge", () => Send(new Challenge(_table.HumanSeat, back)), 13));
+                    challengeable = true;
+                    row.AddChild(Touch(Ui.Button("Challenge", () => Send(new Challenge(_table.HumanSeat, back)), _compact ? 17 : 13)));
                 }
             }
 
@@ -569,7 +815,12 @@ public partial class TableScreen : Control
 
         if (_table.HumanInRound && _table.Round?.InspectingOf(_table.HumanSeat) is not null)
         {
-            _plays.AddChild(Ui.Button("Stop inspecting", () => Send(new StopInspecting(_table.HumanSeat)), 13));
+            _plays.AddChild(Touch(Ui.Button("Stop inspecting", () => Send(new StopInspecting(_table.HumanSeat)), _compact ? 17 : 13)));
+        }
+
+        if (_compact)
+        {
+            _more.Text = challengeable ? "☰ More •" : "☰ More"; // a challenge can be made from the drawer
         }
     }
 

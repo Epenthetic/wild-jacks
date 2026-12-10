@@ -41,6 +41,7 @@ Use the template below. Keep records short and free of rule text (see 0003).
 | 0033 | [Accessibility plan](0033-accessibility-plan.md) | Proposed |
 | 0034 | [Working title "Lock & Slam"](0034-working-title-lock-and-slam.md) | Accepted |
 | 0035 | [Target platforms: mobile first](0035-target-platforms-mobile-first.md) | Accepted |
+| 0036 | [Phone landscape layout](0036-phone-landscape-layout.md) | Accepted |
 
 ## Template
 

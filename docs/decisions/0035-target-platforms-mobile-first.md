@@ -24,6 +24,6 @@ Findings (December 2026, Godot 4.7.2 .NET):
 
 ## Consequences
 
-- The current table layout (desktop size, 1440x900) must be reworked for phones before a mobile release: landscape first, then a portrait layout for 2-4 players.
+- The current table layout (desktop size, 1440x900) must be reworked for phones before a mobile release: landscape first (done in ADR 0036), then a portrait layout for 2-4 players.
 - The experimental label on C# mobile is a risk: test on real devices early and keep Godot up to date.
 - Console work needs developer program applications (Microsoft, Sony, Nintendo) well before it starts.
