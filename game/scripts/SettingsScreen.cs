@@ -42,6 +42,19 @@ public partial class SettingsScreen : FitContainer
         column.AddChild(assisted);
         column.AddChild(Ui.Hint("Reminds you to announce, and warns before a stack that would come back to hit you."));
 
+        column.AddChild(Ui.Title("Updates", 26));
+        column.AddChild(Ui.Hint($"Installed version: {Updates.InstalledVersion}"));
+        var updates = new HBoxContainer();
+        updates.AddThemeConstantOverride("separation", 12);
+        if (Updates.LatestDownloadUrl is { } latest)
+        {
+            updates.AddChild(Ui.Button("Download latest", () => OS.ShellOpen(latest), 18));
+        }
+
+        updates.AddChild(Ui.Button("All versions", () => OS.ShellOpen(Updates.AllReleasesUrl), 18));
+        column.AddChild(updates);
+        column.AddChild(Ui.Hint("Opens GitHub in your browser (sign in first). Install the download over this version."));
+
         column.AddChild(Ui.Button("Back", () => BackRequested?.Invoke(), 20));
         AddChild(MascotArt.Beside(Ui.PanelOf(column, Ui.Panel), 180));
     }

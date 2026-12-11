@@ -95,6 +95,14 @@ jobs:
           version: ${{ env.GODOT_VERSION }}
           templates: true
 
+      # Settings > Updates shows this version (ADR 0040): the tag for releases, otherwise dev-<commit>.
+      - name: Version stamp
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then version="${{ github.ref_name }}"; else version="dev-${GITHUB_SHA::7}"; fi
+          sed -i "s|^config/version=.*|config/version=\"$version\"|" game/project.godot
+          grep -q "config/version=\"$version\"" game/project.godot
+          echo "Version: $version"
+
       # The player rules are private (ADR 0003, 0039): they come from the PLAYER_RULES_BASE64 secret, never from the repo.
       - name: Player rules
         env:
@@ -174,6 +182,14 @@ jobs:
             echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$alias"
             echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$pass"
           } >> "$GITHUB_ENV"
+
+      # Settings > Updates shows this version (ADR 0040): the tag for releases, otherwise dev-<commit>.
+      - name: Version stamp
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then version="${{ github.ref_name }}"; else version="dev-${GITHUB_SHA::7}"; fi
+          sed -i "s|^config/version=.*|config/version=\"$version\"|" game/project.godot
+          grep -q "config/version=\"$version\"" game/project.godot
+          echo "Version: $version"
 
       # The player rules are private (ADR 0003, 0039): they come from the PLAYER_RULES_BASE64 secret, never from the repo.
       - name: Player rules

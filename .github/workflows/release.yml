@@ -47,3 +47,21 @@ jobs:
           flags=(--generate-notes --title "Lock & Slam ${{ github.ref_name }}")
           if [[ "${{ github.ref_name }}" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "${{ github.ref_name }}" dist/*.zip dist/*.apk --repo "${{ github.repository }}" "${flags[@]}"
+
+      # A fixed "playtest" release always holds the newest build under constant names, so the game's
+      # Settings > Updates can link to it (ADR 0040). Its files are replaced on every release.
+      - name: Update the latest-build download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p latest
+          for platform in windows linux; do cp "dist/LockAndSlam-${{ github.ref_name }}-${platform}.zip" "latest/LockAndSlam-${platform}.zip"; done
+          cp "dist/LockAndSlam-${{ github.ref_name }}-android.apk" latest/LockAndSlam-android.apk
+          notes="Always the newest build, currently ${{ github.ref_name }}. Every release replaces these files."
+          if gh release view playtest > /dev/null 2>&1; then
+            gh release upload playtest latest/* --clobber
+            gh release edit playtest --notes "$notes"
+          else
+            gh release create playtest latest/* --target "${{ github.sha }}" --prerelease --title "Lock & Slam latest build" --notes "$notes"
+          fi

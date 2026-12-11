@@ -91,7 +91,8 @@ wild-jacks/
         ├── HandCard.cs          # a hand card: click to select, drag onto another card to reorder
         ├── PlayerSettings.cs    # player preferences (pause, animation, assisted) saved to user://settings.cfg (ADR 0030)
         ├── RulesScreen.cs       # shows the player rules from game/rules/ (gitignored until published)
-        ├── SettingsScreen.cs    # edits PlayerSettings
+        ├── SettingsScreen.cs    # edits PlayerSettings; Updates section
+        ├── Updates.cs           # installed version and download links (ADR 0040)
         ├── SetupScreen.cs       # standard or custom game, assisted mode, links to rules and settings
         ├── TableFx.cs           # card flights, banners and shakes over the table (ADR 0031)
         ├── TableScreen.cs       # the table: seats, pile, hand, actions, last plays, log; maps log events to effects; compact phone layout with a drawer (ADR 0036)
