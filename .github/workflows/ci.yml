@@ -82,6 +82,8 @@ jobs:
             dir: build/linux
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history for the Android version code
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -102,6 +104,10 @@ jobs:
           sed -i "s|^config/version=.*|config/version=\"$version\"|" game/project.godot
           grep -q "config/version=\"$version\"" game/project.godot
           echo "Version: $version"
+          # Android installs an update only over a lower version code: use the commit count, which only grows on main.
+          code=$(git rev-list --count HEAD)
+          sed -i "s|^version/code=.*|version/code=$code|; s|^version/name=.*|version/name=\"${version#v}\"|" game/export_presets.cfg
+          echo "Android version code: $code"
 
       # The player rules are private (ADR 0003, 0039): they come from the PLAYER_RULES_BASE64 secret, never from the repo.
       - name: Player rules
@@ -137,6 +143,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history for the Android version code
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -190,6 +198,10 @@ jobs:
           sed -i "s|^config/version=.*|config/version=\"$version\"|" game/project.godot
           grep -q "config/version=\"$version\"" game/project.godot
           echo "Version: $version"
+          # Android installs an update only over a lower version code: use the commit count, which only grows on main.
+          code=$(git rev-list --count HEAD)
+          sed -i "s|^version/code=.*|version/code=$code|; s|^version/name=.*|version/name=\"${version#v}\"|" game/export_presets.cfg
+          echo "Android version code: $code"
 
       # The player rules are private (ADR 0003, 0039): they come from the PLAYER_RULES_BASE64 secret, never from the repo.
       - name: Player rules

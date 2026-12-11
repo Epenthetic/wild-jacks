@@ -11,7 +11,7 @@ Playtesters install builds from GitHub releases. Finding the newest release on a
 
 - **Fixed download:** `release.yml` keeps one prerelease, tagged `playtest`. Every release replaces its files with the new build under fixed names: `LockAndSlam-android.apk`, `LockAndSlam-windows.zip` and `LockAndSlam-linux.zip`. The release notes say which version it holds.
 - **Settings > Updates:** shows the installed version, plus "Download latest" (this platform's file in `playtest`) and "All versions" (the releases page). Both open the browser, where the player is signed in to GitHub. No token is in the game.
-- **Version stamp:** CI writes `application/config/version` in `project.godot` before exporting: the tag for releases, otherwise `dev-<commit>`. Local builds show `dev`.
+- **Version stamp:** CI writes `application/config/version` in `project.godot` before exporting: the tag for releases, otherwise `dev-<commit>`. Local builds show `dev`. It also sets the Android `version/code` to the commit count (always higher for a later commit on `main`) and `version/name` to the version, so each update installs over the last.
 - **Swappable:** the links live in `game/scripts/Updates.cs`. Store builds must replace them with the store's own update path.
 
 ## Consequences
