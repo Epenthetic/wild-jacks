@@ -1,6 +1,6 @@
 # 0003. Keep the game rules private in a gitignored RULES.md
 
-- **Status:** Accepted
+- **Status:** Superseded by 0045
 - **Date:** 2026-12-09
 
 ## Context

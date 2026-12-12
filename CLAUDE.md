@@ -10,7 +10,7 @@ A turn-based card game for 2+ players, adapted from a home game played for decad
 | Tools, versions, commands, platforms | [docs/tech-stack.md](docs/tech-stack.md) |
 | Engine phases, actions, events | [docs/game-loop-state.md](docs/game-loop-state.md) |
 | Why things are the way they are | [docs/decisions/](docs/decisions/README.md) |
-| The game rules | `RULES.md` (private, see below) |
+| The game rules | [RULES.md](RULES.md) |
 
 Project skills in `.claude/skills/`: `update-docs`, `record-rule-answer`, `implement-rule`. Use them.
 
@@ -20,9 +20,7 @@ Stale guides derail development. Any change that makes a decision or alters the 
 
 ## Game rules: read first, never change
 
-- The full rules are in **`RULES.md`** at the repo root. Read it before working on any gameplay code.
-- `RULES.md` is **private and gitignored**. Do not commit it, quote it in commits, PRs or issues, or copy rule details into any tracked file (including docs and this one) until the author says the rules can be published.
-  - A fresh clone (for example a cloud session) won't have `RULES.md`. If it's missing, ask the author for it rather than guessing the rules.
+- The full rules are in **`RULES.md`** at the repo root. Read it before working on any gameplay code. `game/rules/player-rules.md` is the version players read in the game; keep the two in step ([ADR 0045](docs/decisions/0045-rules-tracked-in-the-repo.md)).
 - **Never change a game rule without the author's permission.** Only suggest a change when something seems overlooked or contradictory, and add it to the "Open questions" section of `RULES.md` instead of picking an answer silently.
 - When the author answers a question, follow the `record-rule-answer` skill.
 - While a question in `RULES.md` is open, keep the behavior behind a `GameOptions` setting (or fail loudly), so the answer can be switched in later without a rewrite.
@@ -54,7 +52,7 @@ Godot paths and headless run: see [docs/tech-stack.md](docs/tech-stack.md). Godo
 - Events, actions and results are immutable records. `Round` and `Game` hold mutable state privately and change only through their public methods.
 - New rules go in the `Round` partial file for their concern; values go in `GameOptions` (follow the `implement-rule` skill).
 - Test round layouts: players are 0..n-1, the dealer is the last player, so player 0 goes first.
-- Commits, PRs and tracked files must not contain rule text.
+- Docs, comments and commits point to `RULES.md` instead of restating rules. The repo stays private: making it public would publish the rules.
 
 ## Status / roadmap
 
@@ -64,7 +62,7 @@ Godot paths and headless run: see [docs/tech-stack.md](docs/tech-stack.md). Godo
 4. ~~Core: dealing, turns, power cards, answers, stacking, limits, scoring, elimination, next dealer~~
 5. ~~Announcements, callouts, Lock claims, cooldown, hand order and displays (with limits and Overflow), play review, reaction delay, sneak cards, inspecting and challenges (option); `IAgent` + `SimpleAgent`~~
 6. ~~Docs structure: architecture, tech stack, game loop, decision records, skills~~
-7. Godot UI for local play: first playable table done (`LocalTable`, `TableView`, code-built UI in a clean modern Southern style: cowboy Jacks, cow Queens, pig Kings, horse Jokers, the cowboy mascot on menu screens (ADR 0028, 0032), smoke test, `TacticalAgent` opponents, 3-10 s pause setting, watching after elimination, measured agent tuning, drag-to-reorder, animation as a cosmetic layer (ADR 0031), phone landscape layout, first phone playtest fixes and portrait for 2-4 players (ADR 0036, 0038, 0041); 171 tests)
+7. Godot UI for local play: first playable table done (`LocalTable`, `TableView`, code-built UI in a clean modern Southern style: cowboy Jacks, cow Queens, pig Kings, horse Jokers, the cowboy mascot on menu screens (ADR 0028, 0032), smoke test, `TacticalAgent` opponents, 3-10 s pause setting, watching after elimination, measured agent tuning, drag-to-reorder, animation as a cosmetic layer (ADR 0031), phone landscape layout, first phone playtest fixes and portrait for 2-4 players (ADR 0036, 0038, 0041); 172 tests)
 8. ~~Settings menus (game length, custom options, assisted mode)~~: standard/custom setup, assisted hints, saved player settings, rules screen (ADR 0030)
 9. ~~Git repo~~ (private GitHub repo `Epenthetic/wild-jacks`, branch `main`); CI on GitHub Actions (build, tests, smoke test, Windows/Linux exports, Android APK), tag-based stage/publish releases, Terraform for repo settings; still to do: branch protection (needs GitHub Pro or a public repo)
 10. Online multiplayer (to be scoped)

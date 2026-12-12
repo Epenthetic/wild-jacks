@@ -2,7 +2,7 @@
 <!-- threat-model-format: 1 -->
 
 Draft written by an agent from the source on 2026-12-12. Statements marked `(assumed)` are not in the repository; an
-owner must confirm or correct them. Rule text never goes in this file.
+owner must confirm or correct them.
 
 ## System
 A single-player card game (C# rules engine `src/WildJacks.Core`, Godot .NET front end `game/`) for Android, Windows and
@@ -27,8 +27,8 @@ Online multiplayer is planned but not built.
   Trusted for: everything.
 
 ## Assets
-- A1 Private rules text (`RULES.md`, `game/rules/player-rules.md`, secret `PLAYER_RULES_BASE64`): confidential until the
-  author publishes the rules. Builds and release assets contain the player rules.
+- A1 Rules text (`RULES.md`, `game/rules/player-rules.md`): tracked since ADR 0045, so it is as private as the repository
+  and its history. Making the repository public publishes it. Builds and release assets contain the player rules.
 - A2 Android signing key (secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`; a copy kept outside the
   repository): whoever holds it can ship an update that installs over testers' builds.
 - A3 Release integrity: the APK and zips on GitHub releases, including the fixed `playtest` release that the game links to.
@@ -37,7 +37,7 @@ Online multiplayer is planned but not built.
   once online play exists.
 
 ## Wanted
-- W1 A repository secret (A1, A2) or the write token (A4) reachable by code from a pull request, or printed to a log.
+- W1 A repository secret (A2) or the write token (A4) reachable by code from a pull request, or printed to a log.
   Where: S1. Why: the repository has no branch protection, so CI is the main gate. (assumed)
 - W2 Third-party code downloaded or run by CI without a check that could end up in a signed release. Where: S1, S2.
   Why: a signed APK installs over testers' builds. (assumed)
@@ -45,7 +45,7 @@ Online multiplayer is planned but not built.
   Where: S3. (assumed)
 - W4 A view or action path that shows a player a hidden card or lets them act for another seat. Where: S4.
   Why: it must hold before online play. (assumed)
-- W5 Private rules text, keys or Terraform state in tracked files. Where: S6. (assumed)
+- W5 Keys or Terraform state in tracked files. Where: S6. (assumed)
 
 ## Not wanted
 (None stated yet. Owners: add the report classes you close as not actionable.)
@@ -70,7 +70,7 @@ Online multiplayer is planned but not built.
     `android` (`if: github.event_name != 'pull_request'`).
   - I2 Secrets reach steps only through `env:`, are decoded into files (the keystore under `$RUNNER_TEMP`), and the
     keystore password goes only to the Android `Export` step, never to `GITHUB_ENV`. Enforced:
-    `.github/workflows/ci.yml` steps `Signing key`, `Export` (android job) and `Player rules`.
+    `.github/workflows/ci.yml` steps `Signing key`, `Export` (android job).
   - I2a Every third-party action is pinned to a full commit SHA. Enforced: `uses:` lines in `.github/workflows/*.yml`
     and `.github/actions/setup-godot/action.yml`.
   - I3 Only the release workflow has `contents: write`, and it runs only on `v*` tag pushes. Enforced:
@@ -131,8 +131,7 @@ Online multiplayer is planned but not built.
 - reached by: P5 (and P1 through pull requests that edit these files)
 - input: staged diffs, Terraform variables and state
 - invariants:
-  - I13 Private rules, the player rules folder, Terraform state and variable files are ignored by git. Enforced:
-    `.gitignore` (`RULES.md`, `game/rules/`, `*.tfstate`, `*.tfvars`).
+  - I13 Terraform state and variable files are ignored by git. Enforced: `.gitignore` (`*.tfstate`, `*.tfvars`).
   - I14 The commit-message helper sends the staged diff only to `OLLAMA_HOST` (default `http://localhost:11434`) and
     never blocks a commit. Enforced: `tools/draft_commit_msg.py`, `.githooks/prepare-commit-msg`.
   - I15 Terraform reads the repository and manages only environments and (optional) branch protection. Enforced:

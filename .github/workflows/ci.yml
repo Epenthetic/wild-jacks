@@ -1,5 +1,4 @@
 # Build, test and package Wild Jacks. See docs/tech-stack.md ("CI") and ADR 0026.
-# RULES.md is private and never present here: nothing in CI may need it.
 name: CI
 
 on:
@@ -116,17 +115,9 @@ jobs:
           sed -i "s|^version/code=.*|version/code=$code|; s|^version/name=.*|version/name=\"${version#v}\"|" game/export_presets.cfg
           echo "Android version code: $code"
 
-      # The player rules are private (ADR 0003, 0039): they come from the PLAYER_RULES_BASE64 secret, never from the repo.
-      - name: Player rules
-        env:
-          RULES_BASE64: ${{ secrets.PLAYER_RULES_BASE64 }}
-        run: |
-          if [ -n "$RULES_BASE64" ]; then
-            mkdir -p game/rules
-            echo "$RULES_BASE64" | base64 -d > game/rules/player-rules.md
-          else
-            echo "::warning::No PLAYER_RULES_BASE64 secret: this build's Rules screen will be empty."
-          fi
+      # Packed into the build by the rules/*.md include filter (ADR 0045).
+      - name: Check the player rules
+        run: test -s game/rules/player-rules.md
 
       - name: Export
         run: |
@@ -205,17 +196,9 @@ jobs:
           sed -i "s|^version/code=.*|version/code=$code|; s|^version/name=.*|version/name=\"${version#v}\"|" game/export_presets.cfg
           echo "Android version code: $code"
 
-      # The player rules are private (ADR 0003, 0039): they come from the PLAYER_RULES_BASE64 secret, never from the repo.
-      - name: Player rules
-        env:
-          RULES_BASE64: ${{ secrets.PLAYER_RULES_BASE64 }}
-        run: |
-          if [ -n "$RULES_BASE64" ]; then
-            mkdir -p game/rules
-            echo "$RULES_BASE64" | base64 -d > game/rules/player-rules.md
-          else
-            echo "::warning::No PLAYER_RULES_BASE64 secret: this build's Rules screen will be empty."
-          fi
+      # Packed into the build by the rules/*.md include filter (ADR 0045).
+      - name: Check the player rules
+        run: test -s game/rules/player-rules.md
 
       - name: Export
         env:

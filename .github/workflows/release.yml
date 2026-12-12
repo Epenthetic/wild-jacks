@@ -14,7 +14,7 @@ permissions:
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
-    secrets: inherit # player rules and signing key (ADR 0037, 0039)
+    secrets: inherit # the signing key (ADR 0037)
 
   release:
     name: Release ${{ github.ref_name }}

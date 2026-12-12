@@ -5,7 +5,7 @@ description: Add or change a Wild Jacks game rule in the C# rules engine (WildJa
 
 # Implement a rule
 
-1. **Read the rule in `RULES.md`** (private). If it's ambiguous, add an Open question instead of guessing; if work must continue, implement the most natural reading behind a `GameOptions` value or one isolated spot (ADR 0010).
+1. **Read the rule in `RULES.md`**. If it's ambiguous, add an Open question instead of guessing; if work must continue, implement the most natural reading behind a `GameOptions` value or one isolated spot (ADR 0010).
 2. **Pick the concern file** in `src/WildJacks.Core/Rules/Round/`:
    - `Round.Turns.cs` - starting card, drawing, playing, stacking, turn order
    - `Round.Attacks.cs` - power-card effects and answers
@@ -22,4 +22,4 @@ description: Add or change a Wild Jacks game rule in the C# rules engine (WildJa
 6. **Agents:** if the rule adds a choice, teach `SimpleAgent` to handle it so `RoundRunner` simulations keep passing.
 7. Run `dotnet test WildJacks.sln` and build `game/WildJacks.Game.csproj`.
 8. **Docs:** follow the `update-docs` skill (game-loop-state.md for new actions/events/phases; a decision record for design choices).
-9. Code comments name mechanics briefly; never paste rule text.
+9. Code comments name mechanics briefly; point to `RULES.md` instead of restating rules. If players would notice the change, update `game/rules/player-rules.md` too.

@@ -6,8 +6,8 @@ using Godot;
 namespace WildJacks.Game;
 
 /// <summary>
-/// Shows the player-facing rules from <c>res://rules/player-rules.md</c>. That file is private and gitignored until the
-/// author publishes the rules (ADR 0003, 0030), so builds without it say so instead.
+/// Shows the player-facing rules from <c>res://rules/player-rules.md</c>. It is the players' version of
+/// RULES.md (ADR 0030, 0045); a build without it says so instead.
 /// </summary>
 public partial class RulesScreen : MarginContainer
 {

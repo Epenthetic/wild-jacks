@@ -2,13 +2,13 @@
 
 One file per decision, numbered in order. Records are never rewritten: to change a decision, add a new record and mark the old one `Superseded by NNNN`.
 
-Use the template below. Keep records short and free of rule text (see 0003).
+Use the template below. Keep records short and free of restated rules (see 0045).
 
 | # | Decision | Status |
 | - | -------- | ------ |
 | 0001 | [Use Godot 4 (.NET) with C#](0001-godot-dotnet-csharp.md) | Accepted |
 | 0002 | [Keep the rules engine as a pure C# library](0002-pure-csharp-rules-engine.md) | Accepted |
-| 0003 | [Keep the game rules private in a gitignored RULES.md](0003-private-rules-file.md) | Accepted |
+| 0003 | [Keep the game rules private in a gitignored RULES.md](0003-private-rules-file.md) | Superseded by 0045 |
 | 0004 | [Actions in, events out](0004-actions-in-events-out.md) | Accepted |
 | 0005 | [Deterministic randomness](0005-deterministic-randomness.md) | Accepted |
 | 0006 | [Explicit game clock](0006-explicit-game-clock.md) | Accepted |
@@ -44,12 +44,13 @@ Use the template below. Keep records short and free of rule text (see 0003).
 | 0036 | [Phone landscape layout](0036-phone-landscape-layout.md) | Accepted |
 | 0037 | [Android test builds in CI](0037-android-test-builds.md) | Accepted |
 | 0038 | [First phone playtest: hand visibility, inspecting, menus](0038-playtest-1-table-information.md) | Accepted |
-| 0039 | [Private player rules in CI builds](0039-private-rules-in-ci-builds.md) | Accepted |
+| 0039 | [Private player rules in CI builds](0039-private-rules-in-ci-builds.md) | Superseded by 0045 |
 | 0040 | [In-game update links](0040-update-links.md) | Accepted |
 | 0041 | [Phone portrait layout for small tables](0041-phone-portrait-layout.md) | Accepted |
 | 0042 | [First accessibility settings](0042-accessibility-settings.md) | Accepted |
 | 0043 | [Controller and keyboard navigation](0043-controller-navigation.md) | Accepted |
 | 0044 | [Security audit fixes: CI supply chain, dev flags, inspect index](0044-security-audit-fixes.md) | Accepted |
+| 0045 | [Track the rules in the private repo](0045-rules-tracked-in-the-repo.md) | Accepted |
 
 ## Template
 

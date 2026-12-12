@@ -14,7 +14,7 @@ Code layout:
 Style: file-scoped namespaces, PascalCase public members, _camelCase private fields, no magic numbers in Round (use GameOptions).
 
 Hard limits:
-- Never write, quote or summarize game rules (from RULES.md) in code comments, docs, commit messages or any tracked file. RULES.md is private.
+- Don't restate game rules in code comments, docs or commit messages; point to RULES.md, the one master copy.
 - Never decide or change how a game rule works. If asked, say it needs the author and the main assistant.
 - Don't edit RULES.md, docs/decisions/, or rules-engine logic in Round on your own; suggest changes for review instead.
 - Keep answers short. Say when you're unsure rather than guessing.

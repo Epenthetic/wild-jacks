@@ -1,8 +1,8 @@
 # Game loop and engine state
 
-_Last updated: 2026-12-09. Update in the same commit as any change to phases, actions, events or the game flow._
+_Last updated: 2026-12-12. Update in the same commit as any change to phases, actions, events or the game flow._
 
-This describes how the engine moves through a game. It names mechanics but doesn't restate the rules; values (counts, timings, penalties) live in `GameOptions`, and the rules themselves in the private `RULES.md`.
+This describes how the engine moves through a game. It names mechanics but doesn't restate the rules; values (counts, timings, penalties) live in `GameOptions`, and the rules themselves in [RULES.md](../RULES.md).
 
 ## Game level (`Game`)
 

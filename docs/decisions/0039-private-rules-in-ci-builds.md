@@ -1,6 +1,6 @@
 # 0039. Private player rules in CI builds
 
-- **Status:** Accepted
+- **Status:** Superseded by 0045
 - **Date:** 2026-12-10
 
 ## Context

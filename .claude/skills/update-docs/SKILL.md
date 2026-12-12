@@ -22,6 +22,6 @@ Stale guides derail agentic development, so docs change in the **same commit** a
 
 ## Rules for doc content
 
-- No rule text in tracked docs: name mechanics, but keep values and rule details in the private `RULES.md` (see ADR 0003).
+- Don't restate rules in docs: name mechanics, but keep values and rule details in `RULES.md` (see ADR 0045).
 - Keep docs short and factual; link to decision records instead of repeating reasoning.
 - If a doc disagrees with the code, the code wins: fix the doc.

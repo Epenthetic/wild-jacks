@@ -1,8 +1,8 @@
 # Architecture
 
-_Last updated: 2026-12-09. Update this file in the same commit as any structural change (see [ADR 0013](decisions/0013-docs-and-decision-records.md))._
+_Last updated: 2026-12-12. Update this file in the same commit as any structural change (see [ADR 0013](decisions/0013-docs-and-decision-records.md))._
 
-Wild Jacks is split into a pure C# rules engine and a Godot presentation layer. Rules are private: see [ADR 0003](decisions/0003-private-rules-file.md).
+Wild Jacks is split into a pure C# rules engine and a Godot presentation layer. The game rules are in [RULES.md](../RULES.md).
 
 ## Layers
 
@@ -32,7 +32,7 @@ tests/WildJacks.Core.Tests     xUnit, exact layouts + agent simulations
 ```text
 wild-jacks/
 ├── CLAUDE.md                    # entry point for agents; points here
-├── RULES.md                     # private rules, gitignored
+├── RULES.md                     # the game rules (master copy, ADR 0045)
 ├── WildJacks.sln                # Core + Tests + Game
 ├── docs/
 │   ├── architecture.md          # this file
@@ -93,7 +93,7 @@ wild-jacks/
         ├── PadCheck.cs          # --pad-check: simulated controller input to test focus, select and move (needs a window)
         ├── HandCard.cs          # a hand card: click to select, drag onto another card to reorder
         ├── PlayerSettings.cs    # player preferences (pause, animation, assisted) saved to user://settings.cfg (ADR 0030)
-        ├── RulesScreen.cs       # shows the player rules from game/rules/ (gitignored until published)
+        ├── RulesScreen.cs       # shows the player rules from game/rules/ (ADR 0045)
         ├── SettingsScreen.cs    # edits PlayerSettings; Updates section
         ├── Updates.cs           # installed version and download links (ADR 0040)
         ├── SetupScreen.cs       # standard or custom game, assisted mode, links to rules and settings

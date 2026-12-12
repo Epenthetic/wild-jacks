@@ -1,8 +1,3 @@
-# Private game rules - do not publish until the author approves
-RULES.md
-# Player-facing rules shown in the game's Rules screen: private for the same reason
-game/rules/
-
 # .NET
 bin/
 obj/
