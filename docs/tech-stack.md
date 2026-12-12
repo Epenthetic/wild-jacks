@@ -45,6 +45,7 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 # Smoke test: a bot plays the human seat through the real UI at 20x speed until the game ends
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path game -- --smoke
 # Add --smoke-seed=N for a repeatable deal, --smoke-players=N (2-6) for a different table size
+# These flags work only in the editor or other debug builds; release exports ignore the command line (ADR 0044).
 
 # Screenshot of the table after a few seconds (opens a window briefly)
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --screenshot=C:/temp/table.png
@@ -81,7 +82,8 @@ Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Andr
 - **export** job (not on pull requests): Windows and Linux builds from `game/export_presets.cfg`, uploaded as artifacts for 2 days (about 70 MB each; the free plan stores 500 MB of artifacts).
 - **android** job (not on pull requests): a signed arm64 APK from the `Android` preset, built with JDK 17 and the runner's Android SDK (ADR 0037). Set the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets to keep one signing key across builds.
 - **Player rules** (export and android jobs): the private `player-rules.md` comes from the `PLAYER_RULES_BASE64` secret, so builds include the Rules screen text (ADR 0039).
-- Godot and its .NET export templates come from the official release via `.github/actions/setup-godot` (cached). Bump `GODOT_VERSION` in the workflow together with the SDK version in `game/WildJacks.Game.csproj`.
+- Godot and its .NET export templates come from the official release via `.github/actions/setup-godot` (cached), checked against SHA-512 values pinned in the workflow (ADR 0044). Bump `GODOT_VERSION` together with `GODOT_SHA512` and `GODOT_TEMPLATES_SHA512` (from the release's `SHA512-SUMS.txt`) and the SDK version in `game/WildJacks.Game.csproj`.
+- Third-party actions are pinned to full commit SHAs with the version in a comment (ADR 0044); update them by SHA, not by tag. The keystore password goes only to the Android `Export` step.
 - Export locally: install the export templates from the Godot editor (Editor > Manage Export Templates), then `godot --headless --path game --export-release "Windows Desktop"` writes to `build/windows/`.
 
 ## Environments and releases ([ADR 0027](decisions/0027-releases-and-repo-settings-as-code.md))

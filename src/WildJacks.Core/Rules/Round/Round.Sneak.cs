@@ -22,8 +22,21 @@ public sealed partial class Round
         && _seats.TryGetValue(player, out var seat)
         && seat.Status == PlayerStatus.Active;
 
-    /// <summary>The recent play <paramref name="player"/> is inspecting (plays back when they started), or null. Public: the UI shows everyone an indicator.</summary>
-    public int? InspectingOf(int player) => _seats[player].Inspecting;
+    /// <summary>
+    /// How many plays back the play <paramref name="player"/> is inspecting is now, or null. Null once that play leaves the
+    /// reviewable plays, and for players who are no longer active (they can't inspect). Public: the UI shows everyone an indicator.
+    /// </summary>
+    public int? InspectingOf(int player)
+    {
+        var seat = _seats[player];
+        if (seat.InspectingPlay is not { } index || seat.Status != PlayerStatus.Active)
+        {
+            return null;
+        }
+
+        var playsBack = _playCount - 1 - index;
+        return playsBack >= 0 && playsBack < _options.ReviewablePlays ? playsBack : null;
+    }
 
     /// <summary>How many plays back an open sneak play is, or null. For agents and assisted mode only.</summary>
     public int? OpenSneakPlaysBack =>
@@ -87,19 +100,19 @@ public sealed partial class Round
         }
 
         var play = PlayHistory.ElementAt(_playCount - 1 - playsBack);
-        seat.Inspecting = playsBack;
+        seat.InspectingPlay = _playCount - 1 - playsBack; // absolute, so later plays don't shift it onto another stack
         Emit(new PlayInspected(seat.Id, playsBack, play.Cards));
         return null;
     }
 
     private string? TryStopInspecting(Seat seat)
     {
-        if (seat.Inspecting is null)
+        if (seat.InspectingPlay is null)
         {
             return "You aren't inspecting a play.";
         }
 
-        seat.Inspecting = null;
+        seat.InspectingPlay = null;
         Emit(new InspectingStopped(seat.Id));
         return null;
     }

@@ -37,10 +37,16 @@ public partial class Main : Control
     private int _shotNumber;
     private double _outSeconds;
 
+    /// <summary>
+    /// The dev and test flags (smoke test, screenshots, previews). Only debug builds (the editor) read them: a shipped
+    /// export ignores its command line, so another app can't start a bot game or write screenshots to a path it picks.
+    /// </summary>
+    private static string[] DevArgs() => OS.IsDebugBuild() ? OS.GetCmdlineUserArgs() : System.Array.Empty<string>();
+
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var args = OS.GetCmdlineUserArgs();
+        var args = DevArgs();
         Device.Configure(GetTree().Root, args); // before the theme, which is larger on phones
         Ui.TextScale = args.FirstOrDefault(a => a.StartsWith("--text-scale=")) is { } scaleArg
             ? int.Parse(scaleArg["--text-scale=".Length..]) // preview only, not saved
@@ -183,7 +189,7 @@ public partial class Main : Control
 
         if (_screenshotPath is not null && !_shotWhenOut && _smokeSeconds > _shotTimes.Peek())
         {
-            if (OS.GetCmdlineUserArgs().Contains("--show=more"))
+            if (DevArgs().Contains("--show=more"))
             {
                 screen.OpenDrawer();
             }
@@ -193,7 +199,7 @@ public partial class Main : Control
             var path = _shotTimes.Count == 0 && _shotNumber == 0 ? _screenshotPath : _screenshotPath.Replace(".png", $"-{++_shotNumber}.png");
             GetViewport().GetTexture().GetImage().SavePng(path);
             GD.Print($"Screenshot saved to {path}");
-            if (OS.GetCmdlineUserArgs().Contains("--turn"))
+            if (DevArgs().Contains("--turn"))
             {
                 var size = DisplayServer.WindowGetSize(); // turn the "phone" between shots, to check the layout rebuild
                 DisplayServer.WindowSetSize(new Vector2I(size.Y, size.X));

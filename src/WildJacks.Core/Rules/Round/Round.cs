@@ -324,8 +324,11 @@ public sealed partial class Round
         /// <summary>The turn number last charged to the Split budget.</summary>
         public int SplitChargedTurn { get; set; } = -1;
 
-        /// <summary>The play being inspected (plays back), shown to everyone as an indicator; null when not inspecting.</summary>
-        public int? Inspecting { get; set; }
+        /// <summary>
+        /// The play being inspected, as its absolute index in the round's plays (not plays back, which shifts as new plays
+        /// are made); null when not inspecting. Read it through <see cref="Round.InspectingOf"/>.
+        /// </summary>
+        public int? InspectingPlay { get; set; }
 
         /// <summary>Caught sneaking after later turns were taken: the next turn is skipped.</summary>
         public bool LosesNextTurn { get; set; }

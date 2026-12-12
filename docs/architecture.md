@@ -79,7 +79,7 @@ wild-jacks/
     ├── project.godot
     ├── scenes/Main.tscn         # entry scene (script only; UI is built in code)
     └── scripts/
-        ├── Main.cs              # switches screens; theme and backdrop; --smoke, --screenshot, --shot-at, --setup-shot (--show=), --card-sheet, --fx-sheet, --drag-check, --pad-check, --pad, --phone (--portrait, --turn)
+        ├── Main.cs              # switches screens; theme and backdrop; --smoke, --screenshot, --shot-at, --setup-shot (--show=), --card-sheet, --fx-sheet, --drag-check, --pad-check, --pad, --phone (--portrait, --turn); debug builds only
         ├── Art.cs               # palette, fonts, vector suits, the cowboy on Jacks, cow Queens, pig Kings, Joker horses, archived donkey (ADR 0028, 0032)
         ├── CardArt.cs           # draws one card (face or back) at any size
         ├── Controller.cs        # controller/keyboard mode, focus helpers, A/B mapping (ADR 0043)

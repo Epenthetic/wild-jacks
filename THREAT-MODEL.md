@@ -1,0 +1,145 @@
+# Threat model: Wild Jacks (Lock & Slam)
+<!-- threat-model-format: 1 -->
+
+Draft written by an agent from the source on 2026-12-12. Statements marked `(assumed)` are not in the repository; an
+owner must confirm or correct them. Rule text never goes in this file.
+
+## System
+A single-player card game (C# rules engine `src/WildJacks.Core`, Godot .NET front end `game/`) for Android, Windows and
+Linux, played offline against computer opponents. The game has no network code; the Android build asks for no internet
+permission (`game/export_presets.cfg` `permissions/internet=false`). GitHub Actions builds, tests, signs and publishes
+releases from a private repository with one maintainer; testers install release assets from GitHub, reached through the
+in-game Updates links. Tests (`tests/`), `tools/` and `infra/` do not ship; the dev flags in `game/scripts/Main.cs`
+compile into the game but only debug builds read them (`Main.DevArgs`).
+Online multiplayer is planned but not built.
+
+## Principals
+- P1 Pull request author: anyone who can open a pull request, including from a fork (assumed: the repository may be made
+  public later). Controls: the code, workflows and scripts in their branch, which CI runs on `pull_request`.
+  Trusted for: nothing.
+- P2 Upstream supplier: GitHub Actions (`actions/*` by major tag), Godot release downloads, NuGet packages.
+  Controls: the build tools CI runs. Trusted for: providing the tools at the pinned version, nothing more.
+- P3 Future online opponent (assumed, not built): another player at the same table. Controls: their own actions.
+  Trusted for: acting only for their own seat, seeing only what the table shows them.
+- P4 Device user: the person running the game. Controls: `user://settings.cfg`, command-line arguments, the device.
+  Trusted for: their own device and game.
+- P5 Maintainer: pushes to `main`, pushes version tags, holds the repository secrets and the Terraform state.
+  Trusted for: everything.
+
+## Assets
+- A1 Private rules text (`RULES.md`, `game/rules/player-rules.md`, secret `PLAYER_RULES_BASE64`): confidential until the
+  author publishes the rules. Builds and release assets contain the player rules.
+- A2 Android signing key (secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`; a copy kept outside the
+  repository): whoever holds it can ship an update that installs over testers' builds.
+- A3 Release integrity: the APK and zips on GitHub releases, including the fixed `playtest` release that the game links to.
+- A4 The `GITHUB_TOKEN` with `contents: write` in the release workflow.
+- A5 Hidden game information: other players' hands and cards hidden in stacks. A fairness asset today; a security asset
+  once online play exists.
+
+## Wanted
+- W1 A repository secret (A1, A2) or the write token (A4) reachable by code from a pull request, or printed to a log.
+  Where: S1. Why: the repository has no branch protection, so CI is the main gate. (assumed)
+- W2 Third-party code downloaded or run by CI without a check that could end up in a signed release. Where: S1, S2.
+  Why: a signed APK installs over testers' builds. (assumed)
+- W3 An in-game update link or a release step that could lead testers to a file other than the owner's build.
+  Where: S3. (assumed)
+- W4 A view or action path that shows a player a hidden card or lets them act for another seat. Where: S4.
+  Why: it must hold before online play. (assumed)
+- W5 Private rules text, keys or Terraform state in tracked files. Where: S6. (assumed)
+
+## Not wanted
+(None stated yet. Owners: add the report classes you close as not actionable.)
+
+## Validation
+- V1 A CI finding names the trigger event, who can cause it (P1, P2), the job and step, and the secret or permission it
+  reaches. (assumed)
+- V2 An engine finding shows the `TableView` field or `Round.Apply` path that exposes a card or accepts another seat's
+  action, as a test with `TestKit.Layout` (`tests/WildJacks.Core.Tests/Rules/TestKit.cs`); run `dotnet test WildJacks.sln`.
+- V3 Game-side checks run with Godot: `--smoke` (headless), `--drag-check` and `--pad-check` (need a window); see
+  `docs/tech-stack.md`.
+- V4 A crash or wrong value caused only by the device user editing their own settings file is self-impact (P4), not a
+  finding, unless another principal can write that file. (assumed)
+
+## Surfaces
+### S1 CI and release pipeline
+- paths: `.github/workflows/*.yml`
+- reached by: P1, P2, P5
+- input: pull request code and workflows (P1); action and tool releases (P2); version tags and secrets (P5)
+- invariants:
+  - I1 Jobs that read secrets do not run for pull requests. Enforced: `.github/workflows/ci.yml` jobs `export` and
+    `android` (`if: github.event_name != 'pull_request'`).
+  - I2 Secrets reach steps only through `env:`, are decoded into files (the keystore under `$RUNNER_TEMP`), and the
+    keystore password goes only to the Android `Export` step, never to `GITHUB_ENV`. Enforced:
+    `.github/workflows/ci.yml` steps `Signing key`, `Export` (android job) and `Player rules`.
+  - I2a Every third-party action is pinned to a full commit SHA. Enforced: `uses:` lines in `.github/workflows/*.yml`
+    and `.github/actions/setup-godot/action.yml`.
+  - I3 Only the release workflow has `contents: write`, and it runs only on `v*` tag pushes. Enforced:
+    `.github/workflows/release.yml` `on.push.tags`, `permissions`.
+  - I4 No workflow uses `pull_request_target` or `workflow_run`. Enforced: `.github/workflows/*.yml` triggers.
+- sinks: `gh release create` and `gh release upload --clobber`; APK signing; the release environments `stage`/`publish`.
+
+### S2 Toolchain downloads
+- paths: `.github/actions/setup-godot/action.yml`, `game/WildJacks.Game.csproj`, `src/**/*.csproj`, `tests/**/*.csproj`
+- reached by: P2
+- input: the Godot editor and export templates, NuGet packages, cached copies of both
+- invariants:
+  - I5 Godot and its templates come over HTTPS from `github.com/godotengine/godot` releases at the version in
+    `GODOT_VERSION`, and each archive, downloaded or restored from cache, must match the SHA-512 pinned in
+    `GODOT_SHA512` / `GODOT_TEMPLATES_SHA512` before it is unpacked. Enforced: `.github/actions/setup-godot/action.yml`
+    steps `Download and verify Godot`, `Download, verify and install export templates`.
+- sinks: the Godot binary and templates that build and sign every release; package restore
+
+### S3 Update links and release distribution
+- paths: `game/scripts/Updates.cs`, `game/scripts/SettingsScreen.cs`, `.github/workflows/release.yml`
+- reached by: P5 (and P1/P2 through S1)
+- input: release assets; the URLs the game opens
+- invariants:
+  - I6 Every URL the game opens is built from the compile-time constant `Repo`; none comes from data or input.
+    Enforced: `game/scripts/Updates.cs` `Repo`, `LatestDownloadUrl`, `AllReleasesUrl`.
+  - I7 Release APKs are signed with the repository keystore when the secrets are set, so Android accepts an update only
+    from the same key. Enforced: `.github/workflows/ci.yml` step `Signing key`; `game/export_presets.cfg` preset `Android`.
+- sinks: `OS.ShellOpen`; the `playtest` release files that testers install
+
+### S4 Rules engine and table view
+- paths: `src/WildJacks.Core/**`
+- reached by: P3 (future), P4
+- input: player actions (`PlayerAction` records) and the order and timing of them
+- invariants:
+  - I8 A table view gives the viewer their own hand only; other seats show counts and display only, and in sneak-card
+    games only a stack's top card unless the viewer is inspecting that play (tracked by absolute play index, and only
+    while the viewer is active). Enforced: `src/WildJacks.Core/Play/TableView.cs` `For`,
+    `src/WildJacks.Core/Rules/Round/Round.Sneak.cs` `InspectingOf`.
+  - I9 The local table accepts actions only for the human's own seat. Enforced: `src/WildJacks.Core/Play/LocalTable.cs` `Apply`.
+  - I10 An action that isn't allowed changes nothing. Enforced: `src/WildJacks.Core/Rules/Round/Round.cs` `Apply`
+    (validate, then mutate).
+- sinks: `Round` state (hands, pile, life points)
+
+### S5 Local game inputs
+- paths: `game/scripts/PlayerSettings.cs`, `game/scripts/Main.cs`, `game/scripts/RulesScreen.cs`
+- reached by: P4
+- input: `user://settings.cfg`, command-line arguments (debug builds only), the bundled rules markdown
+- invariants:
+  - I11 Saved settings are clamped or checked against their allowed values on load. Enforced:
+    `game/scripts/PlayerSettings.cs` `Load`.
+  - I12 Rules markdown is escaped before it becomes BBCode (`[` becomes `[lb]`). Enforced: `game/scripts/RulesScreen.cs` `Inline`.
+  - I12a Release exports ignore command-line arguments: dev and test flags (smoke test, screenshot paths, previews)
+    are read only when `OS.IsDebugBuild()`. Enforced: `game/scripts/Main.cs` `DevArgs`.
+- sinks: `RichTextLabel` BBCode; screenshot paths from dev flags (`SavePng`)
+
+### S6 Repository content and dev tooling
+- paths: `.gitignore`, `.githooks/*`, `tools/*.py`, `infra/terraform/**`
+- reached by: P5 (and P1 through pull requests that edit these files)
+- input: staged diffs, Terraform variables and state
+- invariants:
+  - I13 Private rules, the player rules folder, Terraform state and variable files are ignored by git. Enforced:
+    `.gitignore` (`RULES.md`, `game/rules/`, `*.tfstate`, `*.tfvars`).
+  - I14 The commit-message helper sends the staged diff only to `OLLAMA_HOST` (default `http://localhost:11434`) and
+    never blocks a commit. Enforced: `tools/draft_commit_msg.py`, `.githooks/prepare-commit-msg`.
+  - I15 Terraform reads the repository and manages only environments and (optional) branch protection. Enforced:
+    `infra/terraform/github/main.tf`.
+- sinks: the local Ollama endpoint; GitHub repository settings
+
+## Global invariants
+- G1 No secret value (keystore, passwords, tokens) is in a tracked file. Enforced: `.gitignore`; secrets live in GitHub
+  repository secrets and outside the repository.
+- G2 Release builds are produced only by CI from a maintainer's version tag. Enforced: `.github/workflows/release.yml`.

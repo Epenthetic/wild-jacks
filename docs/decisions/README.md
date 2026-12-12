@@ -49,6 +49,7 @@ Use the template below. Keep records short and free of rule text (see 0003).
 | 0041 | [Phone portrait layout for small tables](0041-phone-portrait-layout.md) | Accepted |
 | 0042 | [First accessibility settings](0042-accessibility-settings.md) | Accepted |
 | 0043 | [Controller and keyboard navigation](0043-controller-navigation.md) | Accepted |
+| 0044 | [Security audit fixes: CI supply chain, dev flags, inspect index](0044-security-audit-fixes.md) | Accepted |
 
 ## Template
 

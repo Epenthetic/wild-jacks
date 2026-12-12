@@ -176,6 +176,23 @@ public class LocalTableTests
     }
 
     [Fact]
+    public void An_inspected_play_stays_the_one_shown_when_later_plays_arrive()
+    {
+        var options = Instant with { SneakCardsAllowed = true };
+        var r = Layout(options, "5H", NeverLegalOn5H(), "6H 2C 6S KD", "6D 2D 6C 4D", "3D");
+        var game = new Game(options, 3, new Random(0));
+        r.Play(0, "6H 2C 6S");
+        r.Ok(new InspectPlay(2));
+
+        r.Play(1, "6D 2D 6C"); // a later stack moves into the slot that was inspected
+
+        Assert.Equal(1, r.InspectingOf(2));
+        var view = TableView.For(game, r, options, 2, p => $"P{p}");
+        Assert.Equal(Cs("6C"), view.RecentPlays[^1].Shown); // never inspected: top card only
+        Assert.Equal(Cs("6H 2C 6S"), view.RecentPlays[^2].Shown);
+    }
+
+    [Fact]
     public void Log_lines_hide_other_players_draws_and_sneak_stacks()
     {
         var text = new EventText(viewer: 0, p => p == 0 ? "You" : $"Bot {p}", showOthersStacks: false);
