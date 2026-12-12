@@ -57,7 +57,7 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 # Add --show=custom, --show=rules or --show=settings to capture those screens instead
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --fx-sheet=C:/temp/fx.png
 
-# Add --phone to any windowed run for the phone layout in a phone-shaped window; with --screenshot, --show=more opens its drawer
+# Add --phone to any windowed run for the phone layout in a phone-shaped window (--portrait stands it upright); with --screenshot, --show=more opens its drawer and --turn turns the window after each shot
 
 # Drag-to-reorder check: simulated mouse drag in a real window (headless Godot doesn't route mouse input to the UI)
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --drag-check
@@ -67,7 +67,7 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 
 Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Android and iOS, then Windows; macOS and Linux desktop builds come along; consoles later.
 
-- Phones: landscape first; portrait also for 2-4 players; 5-6 players landscape only.
+- Phones: landscape first; portrait also for 2-4 players (Settings > Table orientation); 5-6 players and the menus landscape only (ADR 0041).
 - Android and iOS: supported for C# but labeled experimental. iOS exports need a Mac (NativeAOT, Apple signing); Android exports target .NET 9 (the game project switches when exporting for Android) and are built in CI ([ADR 0037](decisions/0037-android-test-builds.md)).
 - Windows: a normal desktop export (also accepted by the Microsoft Store). Godot 4 has no UWP export.
 - Consoles (Xbox, PlayStation, Switch 1/2): through the Godot Foundation's console program for licensed developers; confirm C# support per console.

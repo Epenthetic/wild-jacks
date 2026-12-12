@@ -17,7 +17,8 @@ namespace WildJacks.Game;
 /// <c>--show=settings</c> or <c>--show=custom</c> to capture those instead.
 /// Run (windowed) with <c>-- --fx-sheet=path.png</c> to catch the table effects mid-way.
 /// Run (windowed) with <c>-- --card-sheet=path.png</c> to save every card design at hand and pile size, for art review.
-/// Add <c>--phone</c> to any of these to use the phone layout in a phone-shaped window (see <see cref="Device"/>).
+/// Add <c>--phone</c> to any of these to use the phone layout in a phone-shaped window (see <see cref="Device"/>), plus
+/// <c>--portrait</c> to stand it upright; with <c>--screenshot</c>, <c>--turn</c> turns the window after each shot.
 /// Run with <c>-- --drag-check</c> to check drag-to-reorder with simulated mouse input (see <see cref="DragCheck"/>).
 /// </summary>
 public partial class Main : Control
@@ -171,6 +172,12 @@ public partial class Main : Control
             var path = _shotTimes.Count == 0 && _shotNumber == 0 ? _screenshotPath : _screenshotPath.Replace(".png", $"-{++_shotNumber}.png");
             GetViewport().GetTexture().GetImage().SavePng(path);
             GD.Print($"Screenshot saved to {path}");
+            if (OS.GetCmdlineUserArgs().Contains("--turn"))
+            {
+                var size = DisplayServer.WindowGetSize(); // turn the "phone" between shots, to check the layout rebuild
+                DisplayServer.WindowSetSize(new Vector2I(size.Y, size.X));
+            }
+
             if (_shotTimes.Count == 0)
             {
                 GetTree().Quit();
@@ -230,6 +237,7 @@ public partial class Main : Control
 
     private void ShowSetup()
     {
+        Device.AllowPortrait(false); // menus are laid out for landscape
         var setup = new SetupScreen();
         setup.StartRequested += (options, players, assisted) => StartGame(options, players, timeScale: 1, seed: null, assisted);
         setup.RulesRequested += () =>
@@ -253,6 +261,7 @@ public partial class Main : Control
     {
         var rng = seed is { } s ? new System.Random(s) : new System.Random();
         var table = new LocalTable(options, players, humanSeat: 0, rng);
+        Device.AllowPortrait(players <= Device.MaxPortraitPlayers);
         var screen = new TableScreen(table) { TimeScale = timeScale, Assisted = assisted };
         screen.BackToMenu += ShowSetup;
         _smokeTable = table;

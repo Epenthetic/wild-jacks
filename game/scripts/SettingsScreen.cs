@@ -37,6 +37,18 @@ public partial class SettingsScreen : FitContainer
         animation.ItemSelected += i => PlayerSettings.Animation = (AnimationSpeed)animation.GetItemId((int)i);
         column.AddChild(Ui.Row("Card animation", animation));
 
+        if (Device.Phone)
+        {
+            var orientation = new OptionButton();
+            orientation.AddItem("Turn with the phone", (int)TableOrientation.Auto);
+            orientation.AddItem("Always landscape", (int)TableOrientation.Landscape);
+            orientation.AddItem("Always portrait", (int)TableOrientation.Portrait);
+            orientation.Selected = orientation.GetItemIndex((int)PlayerSettings.TableOrientation);
+            orientation.ItemSelected += i => PlayerSettings.TableOrientation = (TableOrientation)orientation.GetItemId((int)i);
+            column.AddChild(Ui.Row("Table orientation", orientation));
+            column.AddChild(Ui.Hint($"For games of up to {Device.MaxPortraitPlayers} players. Bigger tables and the menus stay landscape."));
+        }
+
         var assisted = new CheckBox { Text = "Assisted mode for new games", ButtonPressed = PlayerSettings.Assisted };
         assisted.Toggled += on => PlayerSettings.Assisted = on;
         column.AddChild(assisted);

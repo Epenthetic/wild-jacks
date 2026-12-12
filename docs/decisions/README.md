@@ -46,6 +46,7 @@ Use the template below. Keep records short and free of rule text (see 0003).
 | 0038 | [First phone playtest: hand visibility, inspecting, menus](0038-playtest-1-table-information.md) | Accepted |
 | 0039 | [Private player rules in CI builds](0039-private-rules-in-ci-builds.md) | Accepted |
 | 0040 | [In-game update links](0040-update-links.md) | Accepted |
+| 0041 | [Phone portrait layout for small tables](0041-phone-portrait-layout.md) | Accepted |
 
 ## Template
 

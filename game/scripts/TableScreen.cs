@@ -79,7 +79,7 @@ public partial class TableScreen : Control
     }
 
     /// <summary>Hand card size (see <see cref="Ui.StyleCard{T}"/>): larger on phones, for fingertips.</summary>
-    private int CardSize => _compact ? 38 : 26;
+    private int CardSize => !_compact ? 26 : Device.Portrait ? 46 : 38; // portrait has height to spare
 
     /// <summary>The smallest strip of an overlapped hand card left showing: enough for its corner and a tap.</summary>
     private int MinCardStrip => _compact ? 46 : 40;
@@ -114,9 +114,8 @@ public partial class TableScreen : Control
         CreateControls();
         if (_compact)
         {
-            var felt = Ui.FeltOf(BuildCompact());
-            ((StyleBoxFlat)felt.GetThemeStylebox("panel")).SetContentMarginAll(10);
-            margin.AddChild(felt);
+            Arrange();
+            Device.OrientationChanged += OnOrientationChanged;
         }
         else
         {
@@ -134,6 +133,7 @@ public partial class TableScreen : Control
         if (_compact)
         {
             AddChild(BuildDrawer()); // above the effects, so flying cards don't cross it
+            ArrangeDrawer();
         }
 
         _callOut.GetPopup().IdPressed += id => Send(new CallOut(_table.HumanSeat, (int)id));
@@ -143,6 +143,7 @@ public partial class TableScreen : Control
 
     public override void _ExitTree()
     {
+        Device.OrientationChanged -= OnOrientationChanged;
         if (_nextRound.GetParent() is null)
         {
             _nextRound.QueueFree();
@@ -263,6 +264,60 @@ public partial class TableScreen : Control
         }
     }
 
+    // ------------------------------------------------------------------ phone layouts
+
+    private Control? _phoneLayout;
+    private PanelContainer _drawerPanel = null!;
+
+    /// <summary>The controls the phone layouts arrange; they live on when the phone turns and the layout is rebuilt.</summary>
+    private IEnumerable<Control> PhoneControls() => new Control[]
+    {
+        _seats, _more, _sayLastCard, _sayLock, _callOut, _draw, _pileCard, _tableInfo, _turnInfo, _lastPlay, _status, _assist,
+        _suitRow, _play, _accept, _endTurn, _withLastCard, _withLock, _handScroll,
+    };
+
+    /// <summary>Phones: lays the table out for the way the phone is held (ADR 0036, 0041).</summary>
+    private void Arrange()
+    {
+        foreach (var control in PhoneControls())
+        {
+            control.GetParent()?.RemoveChild(control);
+        }
+
+        if (_phoneLayout is not null)
+        {
+            _margin.RemoveChild(_phoneLayout);
+            _phoneLayout.QueueFree();
+        }
+
+        var upright = Device.Portrait;
+        _pileCard.CustomMinimumSize = upright ? new Vector2(156, 216) : new Vector2(124, 172);
+        var drawSize = upright ? 50 : 36;
+        _draw.CustomMinimumSize = new Vector2(drawSize * 2.8f, drawSize * 3.9f);
+        _handScroll.CustomMinimumSize = new Vector2(0, CardSize * 3.9f + 4);
+        var felt = Ui.FeltOf(upright ? BuildPortrait() : BuildCompact());
+        ((StyleBoxFlat)felt.GetThemeStylebox("panel")).SetContentMarginAll(10);
+        _phoneLayout = felt;
+        _margin.AddChild(felt);
+    }
+
+    private void OnOrientationChanged()
+    {
+        Arrange();
+        ArrangeDrawer();
+        _signature = int.MinValue; // refresh, so the hand refits its new width
+    }
+
+    /// <summary>The drawer covers the right side in landscape and nearly the whole screen in portrait.</summary>
+    private void ArrangeDrawer()
+    {
+        _drawerPanel.SetAnchorsAndOffsetsPreset(Device.Portrait ? LayoutPreset.FullRect : LayoutPreset.RightWide);
+        _drawerPanel.OffsetLeft = Device.Portrait ? 8 : -460;
+        _drawerPanel.OffsetTop = Device.Portrait ? 40 : 8;
+        _drawerPanel.OffsetBottom = -8;
+        _drawerPanel.OffsetRight = -8;
+    }
+
     /// <summary>On phones, buttons get a fingertip-sized minimum height.</summary>
     private T Touch<T>(T button) where T : Control
     {
@@ -366,12 +421,76 @@ public partial class TableScreen : Control
             info.AddChild(control);
         }
 
+        foreach (var label in new[] { _tableInfo, _turnInfo, _lastPlay, _status, _assist })
+        {
+            label.HorizontalAlignment = HorizontalAlignment.Left; // the portrait layout centers them
+        }
+
+        _suitRow.Alignment = BoxContainer.AlignmentMode.Begin;
+
         center.AddChild(info);
         middle.AddChild(center);
         middle.AddChild(ThumbColumn(_play, _accept, _endTurn, _withLastCard, _withLock));
         main.AddChild(middle);
         main.AddChild(_handScroll);
         return main;
+    }
+
+    /// <summary>
+    /// The phone held upright, for tables of up to <see cref="Device.MaxPortraitPlayers"/> players: seats on top, the pile
+    /// and table info in the middle, then the "with play" toggles, two rows of buttons within thumb reach, and the hand
+    /// along the bottom (ADR 0041).
+    /// </summary>
+    private Control BuildPortrait()
+    {
+        var main = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        main.AddThemeConstantOverride("separation", 10);
+
+        var top = new HBoxContainer();
+        top.AddThemeConstantOverride("separation", 8);
+        _seats.AddThemeConstantOverride("h_separation", 8);
+        _seats.AddThemeConstantOverride("v_separation", 6);
+        _seats.Alignment = FlowContainer.AlignmentMode.Center;
+        _seats.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        top.AddChild(_seats);
+        _more.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        top.AddChild(_more);
+        main.AddChild(top);
+
+        var table = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill, Alignment = BoxContainer.AlignmentMode.Center };
+        table.AddThemeConstantOverride("separation", 12);
+        var pile = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        pile.AddThemeConstantOverride("separation", 32);
+        pile.AddChild(_draw);
+        pile.AddChild(_pileCard);
+        table.AddChild(pile);
+        foreach (var label in new[] { _tableInfo, _turnInfo, _lastPlay, _status, _assist })
+        {
+            label.HorizontalAlignment = HorizontalAlignment.Center;
+            table.AddChild(label);
+        }
+
+        main.AddChild(table);
+        _suitRow.Alignment = BoxContainer.AlignmentMode.Center;
+        main.AddChild(_suitRow);
+        main.AddChild(ButtonRow(_withLastCard, _withLock));
+        main.AddChild(ButtonRow(_sayLastCard, _sayLock, _callOut));
+        main.AddChild(ButtonRow(_play, _accept, _endTurn));
+        main.AddChild(_handScroll);
+        return main;
+    }
+
+    private static HBoxContainer ButtonRow(params Control[] controls)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 8);
+        foreach (var control in controls)
+        {
+            control.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            row.AddChild(control);
+        }
+
+        return row;
     }
 
     private static VBoxContainer ThumbColumn(params Control[] controls)
@@ -443,13 +562,8 @@ public partial class TableScreen : Control
         scroll.AddChild(side);
         column.AddChild(scroll);
 
-        var panel = Ui.PanelOf(column, Ui.Panel, Ui.Highlight);
-        panel.SetAnchorsAndOffsetsPreset(LayoutPreset.RightWide);
-        panel.OffsetLeft = -460;
-        panel.OffsetTop = 8;
-        panel.OffsetBottom = -8;
-        panel.OffsetRight = -8;
-        _drawer.AddChild(panel);
+        _drawerPanel = Ui.PanelOf(column, Ui.Panel, Ui.Highlight);
+        _drawer.AddChild(_drawerPanel); // placed by ArrangeDrawer
         return _drawer;
     }
 

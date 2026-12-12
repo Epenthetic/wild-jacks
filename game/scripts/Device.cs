@@ -14,11 +14,25 @@ public static class Device
     /// <summary>The logical canvas on phones: about 60 logical pixels is a comfortable fingertip (roughly 7 mm).</summary>
     public static readonly Vector2I PhoneCanvas = new(1280, 600);
 
+    /// <summary>The same canvas turned upright, for portrait tables (ADR 0041).</summary>
+    public static readonly Vector2I PhonePortraitCanvas = new(600, 1280);
+
+    /// <summary>Tables with at most this many players may turn upright on phones; bigger tables need the width.</summary>
+    public const int MaxPortraitPlayers = 4;
+
     /// <summary>Screens whose short side is under this many inches count as phones.</summary>
     private const float PhoneShortSideInches = 4.2f;
 
     /// <summary>True when screens should use the compact, touch-first layout.</summary>
     public static bool Phone { get; private set; }
+
+    /// <summary>True when a phone's screen is taller than wide (the phone layout in portrait).</summary>
+    public static bool Portrait { get; private set; }
+
+    /// <summary>Raised when <see cref="Portrait"/> changes, after the canvas has turned.</summary>
+    public static event Action? OrientationChanged;
+
+    private static Window? _root;
 
     public static void Configure(Window root, string[] args)
     {
@@ -29,12 +43,55 @@ public static class Device
             return;
         }
 
-        root.ContentScaleSize = PhoneCanvas;
+        _root = root;
         if (preview && !OS.HasFeature("mobile") && DisplayServer.GetName() != "headless")
         {
-            var size = new Vector2I(1560, 720); // a 19.5:9 phone in landscape
+            // A 19.5:9 phone; --portrait stands it upright, scaled to fit the monitor.
+            var screen = DisplayServer.ScreenGetSize();
+            var size = new Vector2I(1560, 720);
+            if (args.Contains("--portrait"))
+            {
+                var height = Math.Min(1560, (int)(screen.Y * 0.9f));
+                size = new Vector2I(height * 9 / 19, height);
+            }
+
             DisplayServer.WindowSetSize(size);
-            DisplayServer.WindowSetPosition(DisplayServer.ScreenGetPosition() + (DisplayServer.ScreenGetSize() - size) / 2);
+            DisplayServer.WindowSetPosition(DisplayServer.ScreenGetPosition() + (screen - size) / 2);
+        }
+
+        root.SizeChanged += FitCanvas;
+        FitCanvas();
+    }
+
+    /// <summary>
+    /// Phones: which way screens may turn. Menus and tables of more than <see cref="MaxPortraitPlayers"/> stay landscape;
+    /// smaller tables follow the player's setting (ADR 0041).
+    /// </summary>
+    public static void AllowPortrait(bool allowed)
+    {
+        if (!Phone || !OS.HasFeature("mobile"))
+        {
+            return;
+        }
+
+        DisplayServer.ScreenSetOrientation(!allowed ? DisplayServer.ScreenOrientation.SensorLandscape : PlayerSettings.TableOrientation switch
+        {
+            TableOrientation.Landscape => DisplayServer.ScreenOrientation.SensorLandscape,
+            TableOrientation.Portrait => DisplayServer.ScreenOrientation.SensorPortrait,
+            _ => DisplayServer.ScreenOrientation.Sensor,
+        });
+    }
+
+    /// <summary>Turns the logical canvas with the window, so the phone layout keeps the same scale either way up.</summary>
+    private static void FitCanvas()
+    {
+        var size = _root!.Size;
+        var portrait = size.Y > size.X;
+        _root.ContentScaleSize = portrait ? PhonePortraitCanvas : PhoneCanvas;
+        if (portrait != Portrait)
+        {
+            Portrait = portrait;
+            OrientationChanged?.Invoke();
         }
     }
 
