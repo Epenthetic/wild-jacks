@@ -12,6 +12,16 @@ public partial class SettingsScreen : FitContainer
 {
     public event Action? BackRequested;
 
+    /// <summary>B on a controller (or Escape) goes back, like the Back button.</summary>
+    public override void _UnhandledInput(InputEvent e)
+    {
+        if (e.IsActionPressed("ui_cancel"))
+        {
+            AcceptEvent();
+            BackRequested?.Invoke();
+        }
+    }
+
     /// <summary>Raised after the text size changes; the owner rebuilds the theme and this screen.</summary>
     public event Action? TextScaleChanged;
 

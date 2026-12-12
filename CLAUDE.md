@@ -68,6 +68,6 @@ Godot paths and headless run: see [docs/tech-stack.md](docs/tech-stack.md). Godo
 8. ~~Settings menus (game length, custom options, assisted mode)~~: standard/custom setup, assisted hints, saved player settings, rules screen (ADR 0030)
 9. ~~Git repo~~ (private GitHub repo `Epenthetic/wild-jacks`, branch `main`); CI on GitHub Actions (build, tests, smoke test, Windows/Linux exports, Android APK), tag-based stage/publish releases, Terraform for repo settings; still to do: branch protection (needs GitHub Pro or a public repo)
 10. Online multiplayer (to be scoped)
-11. Accessibility (ADR 0033, in progress): done: text size, four-color deck, turn marker, vibration for phones and controllers, phone portrait (ADR 0041, 0042); to do: controller navigation, high-contrast cards. New UI code takes font sizes from `Ui.FontSize`
+11. Accessibility (ADR 0033, in progress): done: text size, four-color deck, turn marker, vibration for phones and controllers, phone portrait, controller navigation (ADR 0041-0043); to do: high-contrast cards, screen reader. New UI code takes font sizes from `Ui.FontSize` and stays focusable
 
 Undecided: the final game name (players see the working title "Lock & Slam", presented by the mascot Wild Jack; "Wild Jacks" stays the code name, ADR 0032, 0034), whether online play is in v1, ideas under consideration in `RULES.md`.

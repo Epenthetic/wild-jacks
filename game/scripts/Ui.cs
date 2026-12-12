@@ -63,7 +63,7 @@ public static class Ui
             theme.SetStylebox("hover", type, Box(Art.Leather.Lightened(0.12f), Art.Rope, radius: 10, margin: 8, borderWidth: 2));
             theme.SetStylebox("pressed", type, Box(Art.LeatherDark, Art.Brass, radius: 10, margin: 8, borderWidth: 2));
             theme.SetStylebox("disabled", type, Box(new Color(Art.Leather, 0.35f), new Color(Art.LeatherDark, 0.35f), radius: 10, margin: 8, borderWidth: 2));
-            theme.SetStylebox("focus", type, new StyleBoxEmpty());
+            theme.SetStylebox("focus", type, FocusRing());
             theme.SetColor("font_color", type, Art.Cream);
             theme.SetColor("font_hover_color", type, Art.Paper);
             theme.SetColor("font_pressed_color", type, Art.Brass);
@@ -71,10 +71,12 @@ public static class Ui
             theme.SetColor("font_disabled_color", type, new Color(Art.Cream, 0.4f));
         }
 
-        foreach (var state in new[] { "normal", "hover", "pressed", "disabled", "focus", "hover_pressed" })
+        foreach (var state in new[] { "normal", "hover", "pressed", "disabled", "hover_pressed" })
         {
             theme.SetStylebox(state, "CheckBox", new StyleBoxEmpty());
         }
+
+        theme.SetStylebox("focus", "CheckBox", FocusRing());
 
         theme.SetColor("font_color", "CheckBox", Art.Cream);
         theme.SetColor("font_hover_color", "CheckBox", Art.Paper);
@@ -97,6 +99,24 @@ public static class Ui
         theme.SetStylebox("panel", "TooltipPanel", Box(Art.Walnut, Art.Rope, radius: 6, margin: 6, borderWidth: 1));
         theme.SetColor("font_color", "TooltipLabel", Art.Cream);
         return theme;
+    }
+
+    /// <summary>
+    /// The focus ring: a bright outline while a controller or keyboard is in use, nothing for mouse and touch (ADR 0043).
+    /// Not color alone: the ring is a thick outline around the control.
+    /// </summary>
+    private static StyleBox FocusRing()
+    {
+        if (!Controller.Active)
+        {
+            return new StyleBoxEmpty();
+        }
+
+        var ring = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = Art.Paper, DrawCenter = false };
+        ring.SetBorderWidthAll(3);
+        ring.SetCornerRadiusAll(12);
+        ring.SetExpandMarginAll(3);
+        return ring;
     }
 
     /// <summary>A label and a control side by side, the control filling the rest of the row.</summary>
@@ -163,7 +183,7 @@ public static class Ui
 
     public static Button Button(string text, Action onPressed, int size = 16)
     {
-        var button = new Button { Text = text, FocusMode = Control.FocusModeEnum.None };
+        var button = new Button { Text = text, FocusMode = Control.FocusModeEnum.All }; // controllers navigate by focus
         button.AddThemeFontSizeOverride("font_size", FontSize(size));
         button.Pressed += onPressed;
         return button;
@@ -183,7 +203,7 @@ public static class Ui
         button.Text = "";
         button.TooltipText = button.TooltipText.Length > 0 ? button.TooltipText : card is { } c0 ? CardText.Short(c0) : "";
         button.CustomMinimumSize = new Vector2(size * 2.8f, size * 3.9f);
-        button.FocusMode = Control.FocusModeEnum.None;
+        button.FocusMode = Control.FocusModeEnum.All;
         foreach (var state in new[] { "normal", "hover", "pressed", "disabled", "focus", "hover_pressed" })
         {
             button.AddThemeStyleboxOverride(state, new StyleBoxEmpty());
@@ -194,6 +214,8 @@ public static class Ui
         button.AddChild(art);
         button.MouseEntered += () => art.Hovered = !button.Disabled;
         button.MouseExited += () => art.Hovered = false;
+        button.FocusEntered += () => art.Focused = Controller.Active;
+        button.FocusExited += () => art.Focused = false;
         return button;
     }
 

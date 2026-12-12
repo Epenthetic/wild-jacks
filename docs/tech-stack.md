@@ -61,6 +61,7 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 
 # Drag-to-reorder check: simulated mouse drag in a real window (headless Godot doesn't route mouse input to the UI)
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --drag-check
+& "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --pad-check   # controller navigation; --pad previews controller focus
 ```
 
 ## Platforms

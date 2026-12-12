@@ -48,6 +48,7 @@ Use the template below. Keep records short and free of rule text (see 0003).
 | 0040 | [In-game update links](0040-update-links.md) | Accepted |
 | 0041 | [Phone portrait layout for small tables](0041-phone-portrait-layout.md) | Accepted |
 | 0042 | [First accessibility settings](0042-accessibility-settings.md) | Accepted |
+| 0043 | [Controller and keyboard navigation](0043-controller-navigation.md) | Accepted |
 
 ## Template
 

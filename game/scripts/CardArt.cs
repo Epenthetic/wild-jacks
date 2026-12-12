@@ -53,9 +53,18 @@ public partial class CardArt : Control
         set { _hovered = value; QueueRedraw(); }
     }
 
+    /// <summary>Has controller or keyboard focus: lifted, with a light outline outside the selection ring.</summary>
+    public bool Focused
+    {
+        get => _focused;
+        set { _focused = value; QueueRedraw(); }
+    }
+
+    private bool _focused;
+
     public override void _Draw()
     {
-        var lift = Selected ? -Size.Y * 0.08f : Hovered ? -Size.Y * 0.03f : 0;
+        var lift = Selected ? -Size.Y * 0.08f : Hovered || Focused ? -Size.Y * 0.03f : 0;
         var body = new Rect2(new Vector2(0, lift), Size);
         var radius = Size.X * 0.1f;
 
@@ -74,6 +83,11 @@ public partial class CardArt : Control
         if (Selected)
         {
             DrawPolyline(Close(Art.RoundedRect(body.Grow(1.5f), radius + 1.5f)), Art.Brass, 3, true);
+        }
+
+        if (Focused)
+        {
+            DrawPolyline(Close(Art.RoundedRect(body.Grow(5), radius + 5)), Art.Paper, 3, true);
         }
 
         if (Badge is { } badge)

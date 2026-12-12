@@ -102,7 +102,102 @@ public partial class TableScreen : Control
     public event Action? BackToMenu;
 
     /// <summary>Opens the phone drawer (for screenshots; players use the More button).</summary>
-    public void OpenDrawer() => _drawer.Visible = _compact;
+    public void OpenDrawer() => SetDrawer(_compact);
+
+    private Button _drawerClose = null!;
+
+    /// <summary>Opens or closes the phone drawer; with a controller, focus moves into it and back out.</summary>
+    private void SetDrawer(bool open)
+    {
+        _drawer.Visible = open;
+        if (Controller.Active)
+        {
+            if (open)
+            {
+                _drawerClose.GrabFocus();
+            }
+            else
+            {
+                FocusDefault();
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ controller (ADR 0043)
+
+    private readonly Label _padHints = Ui.Label("Ⓐ select · Ⓧ play · Ⓨ draw, end turn or accept · LB/RB move card · Back sort", 14, new Color(Art.Cream, 0.75f));
+
+    /// <summary>Where controller focus starts: the drawer when open, else the hand, else the first button that can be used.</summary>
+    public void FocusDefault()
+    {
+        if (_drawer.Visible)
+        {
+            Controller.Focus(_drawerClose, _drawer);
+            return;
+        }
+
+        if (_hand.GetChildCount() > 0)
+        {
+            _hand.GetChild<Control>(0).GrabFocus();
+            return;
+        }
+
+        var ready = new Control[] { _draw, _play, _accept, _endTurn }.FirstOrDefault(b => b is BaseButton { Disabled: false });
+        Controller.Focus(ready, this);
+    }
+
+    private void OnInputModeChanged() => _padHints.Visible = Controller.Active;
+
+    public override void _UnhandledInput(InputEvent e)
+    {
+        if (e is InputEventJoypadButton { Pressed: true } pad)
+        {
+            switch (pad.ButtonIndex)
+            {
+                case JoyButton.X when !_play.Disabled:
+                    PlaySelected(null);
+                    break;
+                case JoyButton.Y:
+                    var next = new[] { _draw, _endTurn, _accept }.FirstOrDefault(b => !b.Disabled);
+                    next?.EmitSignal(BaseButton.SignalName.Pressed);
+                    break;
+                case JoyButton.LeftShoulder:
+                    MoveSelected(-1);
+                    break;
+                case JoyButton.RightShoulder:
+                    MoveSelected(1);
+                    break;
+                case JoyButton.Back:
+                    SortHand();
+                    break;
+                case JoyButton.Start when _compact:
+                    SetDrawer(!_drawer.Visible);
+                    break;
+                default:
+                    return;
+            }
+
+            AcceptEvent();
+        }
+        else if (e.IsActionPressed("ui_cancel"))
+        {
+            if (_drawer.Visible)
+            {
+                SetDrawer(false);
+            }
+            else if (_awaitingSuitFor is not null)
+            {
+                _awaitingSuitFor = null;
+                _selectionVersion++;
+            }
+            else
+            {
+                return;
+            }
+
+            AcceptEvent();
+        }
+    }
 
     public override void _Ready()
     {
@@ -136,6 +231,10 @@ public partial class TableScreen : Control
             ArrangeDrawer();
         }
 
+        _padHints.AutowrapMode = TextServer.AutowrapMode.WordSmart; // never widens the table
+        _padHints.CustomMinimumSize = new Vector2(280, 0);
+        Controller.ModeChanged += OnInputModeChanged;
+        OnInputModeChanged();
         _callOut.GetPopup().IdPressed += id => Send(new CallOut(_table.HumanSeat, (int)id));
         _display.GetPopup().IdPressed += OnDisplayChosen;
         Refresh();
@@ -144,6 +243,7 @@ public partial class TableScreen : Control
     public override void _ExitTree()
     {
         Device.OrientationChanged -= OnOrientationChanged;
+        Controller.ModeChanged -= OnInputModeChanged;
         if (_nextRound.GetParent() is null)
         {
             _nextRound.QueueFree();
@@ -255,8 +355,9 @@ public partial class TableScreen : Control
 
             _withLastCard.Text = "Say \"Last card\" with play";
             _withLock.Text = "Call \"Lock\" with play";
-            _more = Touch(Ui.Button("☰ More", () => _drawer.Visible = !_drawer.Visible, 20));
-            foreach (var label in new[] { _turnInfo, _status, _assist, _lastPlay })
+            _more = Touch(Ui.Button("☰ More", () => SetDrawer(!_drawer.Visible), 20));
+            _padHints.Text += " · Start more";
+            foreach (var label in new[] { _turnInfo, _status, _assist, _lastPlay, _padHints })
             {
                 label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
                 label.CustomMinimumSize = new Vector2(280, 0);
@@ -273,7 +374,7 @@ public partial class TableScreen : Control
     private IEnumerable<Control> PhoneControls() => new Control[]
     {
         _seats, _more, _sayLastCard, _sayLock, _callOut, _draw, _pileCard, _tableInfo, _turnInfo, _lastPlay, _status, _assist,
-        _suitRow, _play, _accept, _endTurn, _withLastCard, _withLock, _handScroll,
+        _suitRow, _play, _accept, _endTurn, _withLastCard, _withLock, _handScroll, _padHints,
     };
 
     /// <summary>Phones: lays the table out for the way the phone is held (ADR 0036, 0041).</summary>
@@ -377,6 +478,7 @@ public partial class TableScreen : Control
         }
 
         main.AddChild(anyTime);
+        main.AddChild(_padHints);
         return main;
     }
 
@@ -419,12 +521,12 @@ public partial class TableScreen : Control
         center.AddChild(_pileCard);
         var info = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         info.AddThemeConstantOverride("separation", 4);
-        foreach (var control in new Control[] { _tableInfo, _turnInfo, _lastPlay, _status, _assist, _suitRow })
+        foreach (var control in new Control[] { _tableInfo, _turnInfo, _lastPlay, _status, _assist, _suitRow, _padHints })
         {
             info.AddChild(control);
         }
 
-        foreach (var label in new[] { _tableInfo, _turnInfo, _lastPlay, _status, _assist })
+        foreach (var label in new[] { _tableInfo, _turnInfo, _lastPlay, _status, _assist, _padHints })
         {
             label.HorizontalAlignment = HorizontalAlignment.Left; // the portrait layout centers them
         }
@@ -467,7 +569,7 @@ public partial class TableScreen : Control
         pile.AddChild(_draw);
         pile.AddChild(_pileCard);
         table.AddChild(pile);
-        foreach (var label in new[] { _tableInfo, _turnInfo, _lastPlay, _status, _assist })
+        foreach (var label in new[] { _tableInfo, _turnInfo, _lastPlay, _status, _assist, _padHints })
         {
             label.HorizontalAlignment = HorizontalAlignment.Center;
             table.AddChild(label);
@@ -531,7 +633,7 @@ public partial class TableScreen : Control
         {
             if (e is InputEventMouseButton { Pressed: true })
             {
-                _drawer.Visible = false;
+                SetDrawer(false);
             }
         };
         _drawer.AddChild(shade);
@@ -544,7 +646,8 @@ public partial class TableScreen : Control
         heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         heading.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         header.AddChild(heading);
-        header.AddChild(Touch(Ui.Button("Close ✕", () => _drawer.Visible = false, 20)));
+        _drawerClose = Touch(Ui.Button("Close ✕", () => SetDrawer(false), 20));
+        header.AddChild(_drawerClose);
         column.AddChild(header);
 
         var tools = new HFlowContainer();
@@ -792,6 +895,10 @@ public partial class TableScreen : Control
         RefreshHand(view);
         RefreshPlays(view);
         RefreshActions(view);
+        if (Controller.Active && GetViewport().GuiGetFocusOwner() is null)
+        {
+            FocusDefault(); // the focused control was rebuilt away
+        }
     }
 
     private void RefreshSeats(TableView view)
@@ -899,6 +1006,10 @@ public partial class TableScreen : Control
 
     private void RefreshHand(TableView view)
     {
+        // Keep controller focus on the same card (or the same place) across the rebuild.
+        var focused = GetViewport().GuiGetFocusOwner();
+        var focusedCard = focused is HandCard held && held.GetParent() == _hand ? held.Card : (Card?)null;
+        var focusedIndex = focusedCard is not null ? focused!.GetIndex() : -1;
         Ui.Clear(_hand);
         foreach (var slot in view.MyHand)
         {
@@ -913,6 +1024,15 @@ public partial class TableScreen : Control
             button.Pressed += () => ToggleSelected(card);
             _hand.AddChild(button);
             FlipIn(button, card);
+            if (focusedCard == card)
+            {
+                button.GrabFocus();
+            }
+        }
+
+        if (focusedIndex >= 0 && GetViewport().GuiGetFocusOwner() is null && _hand.GetChildCount() > 0)
+        {
+            _hand.GetChild<Control>(Math.Min(focusedIndex, _hand.GetChildCount() - 1)).GrabFocus();
         }
 
         FitHand();

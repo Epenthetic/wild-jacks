@@ -27,5 +27,5 @@ ADR 0033 plans text size, colorblind options, rumble and haptics, and controller
 ## Consequences
 
 - New UI code must take font sizes from `Ui.FontSize` and leave room for 130% text.
-- Still to do from ADR 0033: controller navigation, a high-contrast card face, screen-reader output.
+- Still to do from ADR 0033: a high-contrast card face and screen-reader output. Controller navigation followed in ADR 0043.
 - Vibration hasn't been felt on a real phone or controller yet.

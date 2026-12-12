@@ -19,8 +19,10 @@ namespace WildJacks.Game;
 /// Run (windowed) with <c>-- --card-sheet=path.png</c> to save every card design at hand and pile size, for art review.
 /// Add <c>--phone</c> to any of these to use the phone layout in a phone-shaped window (see <see cref="Device"/>), plus
 /// <c>--portrait</c> to stand it upright; with <c>--screenshot</c>, <c>--turn</c> turns the window after each shot.
-/// Add <c>--text-scale=130</c> or <c>--four-color</c> to preview those settings without saving them.
+/// Add <c>--text-scale=130</c> or <c>--four-color</c> to preview those settings without saving them, and <c>--pad</c> to
+/// show controller focus without a controller.
 /// Run with <c>-- --drag-check</c> to check drag-to-reorder with simulated mouse input (see <see cref="DragCheck"/>).
+/// Run with <c>-- --pad-check</c> to check controller navigation with simulated controller input (see <see cref="PadCheck"/>).
 /// </summary>
 public partial class Main : Control
 {
@@ -45,6 +47,13 @@ public partial class Main : Control
             : PlayerSettings.TextScale;
         Art.FourColorDeck = args.Contains("--four-color") || PlayerSettings.FourColorDeck; // the flag previews without saving
         Theme = Ui.CreateTheme();
+        Controller.MapButtons();
+        Controller.ModeChanged += OnInputModeChanged;
+        if (args.Contains("--pad"))
+        {
+            Controller.Activate(); // preview controller focus without a controller
+        }
+
         AddChild(new WoodBackdrop()); // behind every screen
         _smoke = args.Contains("--smoke") || args.Any(a => a.StartsWith("--screenshot="));
         _screenshotPath = args.FirstOrDefault(a => a.StartsWith("--screenshot="))?["--screenshot=".Length..];
@@ -132,6 +141,13 @@ public partial class Main : Control
                 GD.Print("Screenshot saved.");
                 GetTree().Quit();
             };
+            return;
+        }
+
+        if (args.Contains("--pad-check"))
+        {
+            StartGame(GameOptions.Quick, 3, timeScale: 0.01, seed: 7); // nearly frozen, so the hand doesn't change mid-check
+            AddChild(new PadCheck(_smokeTable!));
             return;
         }
 
@@ -291,6 +307,34 @@ public partial class Main : Control
 
         _screen = next;
         AddChild(next);
+        if (Controller.Active)
+        {
+            CallDeferred(MethodName.FocusScreen);
+        }
+    }
+
+    public override void _Input(InputEvent e) => Controller.Observe(e);
+
+    /// <summary>The focus ring shows only for controllers and the keyboard (ADR 0043); give the screen a starting point.</summary>
+    private void OnInputModeChanged()
+    {
+        Theme = Ui.CreateTheme();
+        if (Controller.Active && GetViewport().GuiGetFocusOwner() is null)
+        {
+            FocusScreen();
+        }
+    }
+
+    private void FocusScreen()
+    {
+        if (_screen is TableScreen table)
+        {
+            table.FocusDefault();
+        }
+        else if (_screen is not null)
+        {
+            Controller.FocusFirst(_screen);
+        }
     }
 
     /// <summary>Plays the human seat with a bot, using the same table calls as the buttons, until the game ends.</summary>

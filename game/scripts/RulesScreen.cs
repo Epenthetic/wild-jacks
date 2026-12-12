@@ -15,6 +15,16 @@ public partial class RulesScreen : MarginContainer
 
     public event Action? BackRequested;
 
+    /// <summary>B on a controller (or Escape) goes back, like the Back button.</summary>
+    public override void _UnhandledInput(InputEvent e)
+    {
+        if (e.IsActionPressed("ui_cancel"))
+        {
+            AcceptEvent();
+            BackRequested?.Invoke();
+        }
+    }
+
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
