@@ -1,6 +1,6 @@
 # 0033. Accessibility plan
 
-- **Status:** Proposed (planned, not built yet)
+- **Status:** Accepted, in progress: portrait (ADR 0041); text size, four-color deck, turn marker and vibration (ADR 0042). Controller navigation is next.
 - **Date:** 2026-12-09
 
 ## Context

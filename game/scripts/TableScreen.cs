@@ -241,11 +241,11 @@ public partial class TableScreen : Control
         Touch(_display);
         if (_compact)
         {
-            _callOut.AddThemeFontSizeOverride("font_size", 20);
+            _callOut.AddThemeFontSizeOverride("font_size", Ui.FontSize(20));
             foreach (var box in new[] { _withLastCard, _withLock })
             {
                 // A pill with a clear on/off look: the bare check icon is too small to see or tap on a phone.
-                box.AddThemeFontSizeOverride("font_size", 17);
+                box.AddThemeFontSizeOverride("font_size", Ui.FontSize(17));
                 box.CustomMinimumSize = new Vector2(0, 48);
                 box.AddThemeStyleboxOverride("normal", Ui.Box(new Color(Art.LeatherDark, 0.6f), new Color(Art.Rope, 0.5f), radius: 10, margin: 8, borderWidth: 2));
                 box.AddThemeStyleboxOverride("hover", Ui.Box(new Color(Art.LeatherDark, 0.6f), Art.Rope, radius: 10, margin: 8, borderWidth: 2));
@@ -354,8 +354,10 @@ public partial class TableScreen : Control
         main.AddChild(_suitRow);
         main.AddChild(_handScroll);
 
-        var turnActions = new HBoxContainer();
-        turnActions.AddThemeConstantOverride("separation", 8);
+        // Rows wrap, so larger text sizes (ADR 0042) don't push the side panel off screen.
+        var turnActions = new HFlowContainer();
+        turnActions.AddThemeConstantOverride("h_separation", 8);
+        turnActions.AddThemeConstantOverride("v_separation", 8);
         turnActions.AddChild(_play);
         turnActions.AddChild(_accept);
         turnActions.AddChild(_endTurn);
@@ -363,8 +365,9 @@ public partial class TableScreen : Control
         turnActions.AddChild(_withLock);
         main.AddChild(turnActions);
 
-        var anyTime = new HBoxContainer();
-        anyTime.AddThemeConstantOverride("separation", 8);
+        var anyTime = new HFlowContainer();
+        anyTime.AddThemeConstantOverride("h_separation", 8);
+        anyTime.AddThemeConstantOverride("v_separation", 8);
         anyTime.AddChild(_sayLastCard);
         anyTime.AddChild(_sayLock);
         anyTime.AddChild(_callOut);
@@ -511,7 +514,7 @@ public partial class TableScreen : Control
         side.AddChild(Ui.Label("Last plays", 18, Ui.Highlight));
         side.AddChild(_plays);
         side.AddChild(Ui.Label("Table log", 18, Ui.Highlight));
-        _log.AddThemeFontSizeOverride("normal_font_size", _compact ? 16 : 14);
+        _log.AddThemeFontSizeOverride("normal_font_size", Ui.FontSize(_compact ? 16 : 14));
         side.AddChild(Ui.PanelOf(_log, Ui.Panel));
         side.GetChild<PanelContainer>(side.GetChildCount() - 1).SizeFlagsVertical = SizeFlags.ExpandFill;
         side.AddChild(Touch(Ui.Button("Leave game", () => BackToMenu?.Invoke(), _compact ? 20 : 16)));
@@ -595,6 +598,7 @@ public partial class TableScreen : Control
         var stagger = (float)Math.Max(0, _busyUntil - _clock);
         for (; _fxIndex < round.Log.Count; _fxIndex++)
         {
+            Haptics.Play(GetTree(), round.Log[_fxIndex], _table.HumanSeat); // also when animation is off
             if (_fx.Enabled)
             {
                 stagger = Animate(round, round.Log[_fxIndex], stagger);
@@ -797,7 +801,8 @@ public partial class TableScreen : Control
         {
             var box = new VBoxContainer { CustomMinimumSize = new Vector2(_compact ? 150 : 170, 0) };
             box.AddThemeConstantOverride("separation", _compact ? 2 : 4);
-            var title = seat.Name + (seat.IsDealer ? (_compact ? " (D)" : "  (dealer)") : "");
+            // The turn marker shows the current player by shape too, not only by the highlight color (ADR 0033).
+            var title = (seat.IsCurrent ? "▶ " : "") + seat.Name + (seat.IsDealer ? (_compact ? " (D)" : "  (dealer)") : "");
             box.AddChild(Ui.Title(title, _compact ? 18 : 19, seat.IsCurrent ? Ui.Highlight : Art.Cream));
 
             // No card counts: players see each hand only as it's displayed, and keep track themselves (hand displays).

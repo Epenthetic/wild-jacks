@@ -118,13 +118,13 @@ public partial class CardArt : Control
         switch (card.Rank)
         {
             case Rank.Jack:
-                Art.DrawWildJack(this, center, ink == Art.Ink ? Art.Felt : Art.BarnRed);
+                Art.DrawWildJack(this, center, Art.IsRed(suit) ? Art.BarnRed : Art.Felt);
                 break;
             case Rank.Queen:
-                Art.DrawCowQueen(this, center, ink == Art.Ink ? Art.Denim : Art.BarnRed);
+                Art.DrawCowQueen(this, center, Art.IsRed(suit) ? Art.BarnRed : Art.Denim);
                 break;
             case Rank.King:
-                Art.DrawPigKing(this, center, ink == Art.Ink ? Art.Denim : Art.BarnRed);
+                Art.DrawPigKing(this, center, Art.IsRed(suit) ? Art.BarnRed : Art.Denim);
                 break;
             default:
                 Art.DrawSuit(this, suit, center.GetCenter(), Mathf.Min(center.Size.X, center.Size.Y) * (card.Rank == Rank.Ace ? 0.95f : 0.7f));

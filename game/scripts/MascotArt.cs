@@ -85,7 +85,7 @@ public partial class MascotArt : Control
             CustomMinimumSize = new Vector2(width - 28, 0),
         };
         label.AddThemeFontOverride("font", Art.Slab);
-        label.AddThemeFontSizeOverride("font_size", 20);
+        label.AddThemeFontSizeOverride("font_size", Ui.FontSize(20));
         label.AddThemeColorOverride("font_color", Art.Ink);
 
         var box = new StyleBoxFlat { BgColor = Art.Cream, BorderColor = Art.Rope, ContentMarginLeft = 14, ContentMarginRight = 14, ContentMarginTop = 10, ContentMarginBottom = 10 };

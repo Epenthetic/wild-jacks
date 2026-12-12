@@ -34,7 +34,18 @@ public static class Art
     public static readonly Color Whiskers = new("4a2e1c");
     public static readonly Color Sky = new("ead9b8");
 
-    public static Color SuitColor(Suit? suit) => suit is Suit.Hearts or Suit.Diamonds ? BarnRed : Ink;
+    /// <summary>Four-color deck (ADR 0042): diamonds blue and clubs green, so no two suits share a color.</summary>
+    public static readonly Color DiamondBlue = new("1f5fa8");
+    public static readonly Color ClubGreen = new("2b7a3d");
+
+    public static bool IsRed(Suit? suit) => suit is Suit.Hearts or Suit.Diamonds;
+
+    /// <summary>Set from <see cref="PlayerSettings.FourColorDeck"/> at startup and when the setting changes.</summary>
+    public static bool FourColorDeck { get; set; }
+
+    public static Color SuitColor(Suit? suit) => FourColorDeck && suit is Suit.Diamonds ? DiamondBlue
+        : FourColorDeck && suit is Suit.Clubs ? ClubGreen
+        : IsRed(suit) ? BarnRed : Ink;
 
     // ------------------------------------------------------------------ fonts
 

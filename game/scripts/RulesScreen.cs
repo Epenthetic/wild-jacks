@@ -31,7 +31,7 @@ public partial class RulesScreen : MarginContainer
             SizeFlagsVertical = SizeFlags.ExpandFill,
             SelectionEnabled = true,
         };
-        var fontSize = Device.Phone ? 24 : 17; // phones show the 1280x600 canvas on a small screen (ADR 0036)
+        var fontSize = Ui.FontSize(Device.Phone ? 24 : 17); // phones show the 1280x600 canvas on a small screen (ADR 0036)
         text.AddThemeFontSizeOverride("normal_font_size", fontSize);
         text.AddThemeFontSizeOverride("bold_font_size", fontSize);
         text.AddThemeFontOverride("bold_font", Art.Slab);
@@ -84,15 +84,15 @@ public partial class RulesScreen : MarginContainer
 
             if (line.StartsWith("# "))
             {
-                output.Append($"[font_size=34][color=#e2b04a][b]{Inline(line[2..])}[/b][/color][/font_size]\n");
+                output.Append($"[font_size={Ui.FontSize(34)}][color=#e2b04a][b]{Inline(line[2..])}[/b][/color][/font_size]\n");
             }
             else if (line.StartsWith("## "))
             {
-                output.Append($"\n[font_size=26][color=#e2b04a][b]{Inline(line[3..])}[/b][/color][/font_size]\n");
+                output.Append($"\n[font_size={Ui.FontSize(26)}][color=#e2b04a][b]{Inline(line[3..])}[/b][/color][/font_size]\n");
             }
             else if (line.StartsWith("### "))
             {
-                output.Append($"[font_size=20][color=#c9a66b][b]{Inline(line[4..])}[/b][/color][/font_size]\n");
+                output.Append($"[font_size={Ui.FontSize(20)}][color=#c9a66b][b]{Inline(line[4..])}[/b][/color][/font_size]\n");
             }
             else if (Regex.Match(line, @"^(\s*)- (.*)$") is { Success: true } bullet)
             {

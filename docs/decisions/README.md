@@ -38,7 +38,7 @@ Use the template below. Keep records short and free of rule text (see 0003).
 | 0030 | [Menus, player settings and an in-game rules screen](0030-menus-player-settings-and-rules-screen.md) | Accepted |
 | 0031 | [Table animation as a cosmetic layer](0031-table-animation-as-a-cosmetic-layer.md) | Accepted |
 | 0032 | [Cowboy Jacks, the mascot everywhere, and a working title](0032-cowboy-jacks-mascot-and-working-title.md) | Accepted |
-| 0033 | [Accessibility plan](0033-accessibility-plan.md) | Proposed |
+| 0033 | [Accessibility plan](0033-accessibility-plan.md) | Accepted (in progress) |
 | 0034 | [Working title "Lock & Slam"](0034-working-title-lock-and-slam.md) | Accepted |
 | 0035 | [Target platforms: mobile first](0035-target-platforms-mobile-first.md) | Accepted |
 | 0036 | [Phone landscape layout](0036-phone-landscape-layout.md) | Accepted |
@@ -47,6 +47,7 @@ Use the template below. Keep records short and free of rule text (see 0003).
 | 0039 | [Private player rules in CI builds](0039-private-rules-in-ci-builds.md) | Accepted |
 | 0040 | [In-game update links](0040-update-links.md) | Accepted |
 | 0041 | [Phone portrait layout for small tables](0041-phone-portrait-layout.md) | Accepted |
+| 0042 | [First accessibility settings](0042-accessibility-settings.md) | Accepted |
 
 ## Template
 

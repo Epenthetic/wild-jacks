@@ -85,6 +85,7 @@ wild-jacks/
         ├── Device.cs            # phone detection, the phone canvas (turns with the phone), orientation, safe-area insets (ADR 0036, 0038, 0041)
         ├── FitContainer.cs      # centers a menu; on phones scales it to fill the screen (ADR 0038)
         ├── GameInfo.cs          # player-facing names (working title) in one place (ADR 0032)
+        ├── Haptics.cs           # vibration patterns for table events, phones and controllers (ADR 0042)
         ├── MascotArt.cs         # the cowboy mascot; Beside() puts it next to any menu screen, with an optional speech bubble
         ├── WoodBackdrop.cs      # walnut planks behind every screen
         ├── DragCheck.cs         # --drag-check: simulated mouse drag to test hand reordering (needs a window)

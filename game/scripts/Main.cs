@@ -19,6 +19,7 @@ namespace WildJacks.Game;
 /// Run (windowed) with <c>-- --card-sheet=path.png</c> to save every card design at hand and pile size, for art review.
 /// Add <c>--phone</c> to any of these to use the phone layout in a phone-shaped window (see <see cref="Device"/>), plus
 /// <c>--portrait</c> to stand it upright; with <c>--screenshot</c>, <c>--turn</c> turns the window after each shot.
+/// Add <c>--text-scale=130</c> or <c>--four-color</c> to preview those settings without saving them.
 /// Run with <c>-- --drag-check</c> to check drag-to-reorder with simulated mouse input (see <see cref="DragCheck"/>).
 /// </summary>
 public partial class Main : Control
@@ -39,6 +40,10 @@ public partial class Main : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var args = OS.GetCmdlineUserArgs();
         Device.Configure(GetTree().Root, args); // before the theme, which is larger on phones
+        Ui.TextScale = args.FirstOrDefault(a => a.StartsWith("--text-scale=")) is { } scaleArg
+            ? int.Parse(scaleArg["--text-scale=".Length..]) // preview only, not saved
+            : PlayerSettings.TextScale;
+        Art.FourColorDeck = args.Contains("--four-color") || PlayerSettings.FourColorDeck; // the flag previews without saving
         Theme = Ui.CreateTheme();
         AddChild(new WoodBackdrop()); // behind every screen
         _smoke = args.Contains("--smoke") || args.Any(a => a.StartsWith("--screenshot="));
@@ -246,13 +251,21 @@ public partial class Main : Control
             rules.BackRequested += ShowSetup;
             Swap(rules);
         };
-        setup.SettingsRequested += () =>
-        {
-            var settings = new SettingsScreen();
-            settings.BackRequested += ShowSetup;
-            Swap(settings);
-        };
+        setup.SettingsRequested += ShowSettings;
         Swap(setup);
+    }
+
+    private void ShowSettings()
+    {
+        var settings = new SettingsScreen();
+        settings.BackRequested += ShowSetup;
+        settings.TextScaleChanged += () =>
+        {
+            Ui.TextScale = PlayerSettings.TextScale;
+            Theme = Ui.CreateTheme();
+            ShowSettings(); // rebuild, so the screen shows the new size at once
+        };
+        Swap(settings);
     }
 
     private LocalTable? _smokeTable;

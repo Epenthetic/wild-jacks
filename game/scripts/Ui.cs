@@ -53,7 +53,7 @@ public static class Ui
     /// <summary>The theme every screen inherits: leather buttons, cream text, walnut popups.</summary>
     public static Theme CreateTheme()
     {
-        var theme = new Theme { DefaultFontSize = 16 };
+        var theme = new Theme { DefaultFontSize = FontSize(16) };
         theme.SetColor("font_color", "Label", Art.Cream);
         theme.SetColor("default_color", "RichTextLabel", Art.Cream);
 
@@ -88,7 +88,7 @@ public static class Ui
         if (Device.Phone)
         {
             // Dropdowns open as separate popups that don't scale with the screen: give them fingertip-sized rows.
-            theme.SetFontSize("font_size", "PopupMenu", 26);
+            theme.SetFontSize("font_size", "PopupMenu", FontSize(26));
             theme.SetConstant("v_separation", "PopupMenu", 30);
             theme.SetConstant("h_separation", "PopupMenu", 16);
             theme.SetStylebox("panel", "PopupMenu", Box(Art.Walnut, Art.Rope, radius: 10, margin: 14, borderWidth: 2));
@@ -143,10 +143,16 @@ public static class Ui
         return label;
     }
 
+    /// <summary>The player's text size in percent (ADR 0042); set from <see cref="PlayerSettings.TextScale"/>.</summary>
+    public static int TextScale { get; set; } = 100;
+
+    /// <summary>Every font size goes through here, so the text size setting reaches all text (ADR 0033).</summary>
+    public static int FontSize(int size) => (int)Math.Round(size * TextScale / 100f);
+
     public static Label Label(string text, int size = 16, Color? color = null)
     {
         var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.Off };
-        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeFontSizeOverride("font_size", FontSize(size));
         if (color is { } c)
         {
             label.AddThemeColorOverride("font_color", c);
@@ -158,7 +164,7 @@ public static class Ui
     public static Button Button(string text, Action onPressed, int size = 16)
     {
         var button = new Button { Text = text, FocusMode = Control.FocusModeEnum.None };
-        button.AddThemeFontSizeOverride("font_size", size);
+        button.AddThemeFontSizeOverride("font_size", FontSize(size));
         button.Pressed += onPressed;
         return button;
     }

@@ -12,6 +12,14 @@ public enum AnimationSpeed
     Fast,
 }
 
+/// <summary>How strongly phones and controllers vibrate on table events (ADR 0042).</summary>
+public enum Vibration
+{
+    Off,
+    Light,
+    Strong,
+}
+
 /// <summary>Which way a phone shows tables small enough to stand upright (ADR 0041).</summary>
 public enum TableOrientation
 {
@@ -32,6 +40,12 @@ public static class PlayerSettings
     private static AnimationSpeed _animation = AnimationSpeed.Normal;
     private static bool _assisted;
     private static TableOrientation _tableOrientation = TableOrientation.Auto;
+    private static int _textScale = 100;
+    private static bool _fourColorDeck;
+    private static Vibration _vibration = Vibration.Light;
+
+    /// <summary>Text and control sizes the player can pick, in percent.</summary>
+    public static readonly int[] TextScales = { 100, 115, 130 };
 
     /// <summary>Pause after each play, within the range the rules allow.</summary>
     public static int PauseSeconds
@@ -64,6 +78,26 @@ public static class PlayerSettings
         set { _tableOrientation = value; Save(); }
     }
 
+    /// <summary>Text and control size in percent (one of <see cref="TextScales"/>), applied as the window's content scale.</summary>
+    public static int TextScale
+    {
+        get { Load(); return _textScale; }
+        set { _textScale = Array.IndexOf(TextScales, value) >= 0 ? value : 100; Save(); }
+    }
+
+    /// <summary>Diamonds blue and clubs green, so suits never share a color.</summary>
+    public static bool FourColorDeck
+    {
+        get { Load(); return _fourColorDeck; }
+        set { _fourColorDeck = value; Save(); }
+    }
+
+    public static Vibration Vibration
+    {
+        get { Load(); return _vibration; }
+        set { _vibration = value; Save(); }
+    }
+
     /// <summary>Seconds a card takes to fly across the table; 0 when animation is off.</summary>
     public static float FlightSeconds => Animation switch
     {
@@ -89,6 +123,10 @@ public static class PlayerSettings
         _pauseSeconds = Math.Clamp((int)config.GetValue(Section, "pause_seconds", _pauseSeconds), (int)GameOptions.MinTurnReactionDelay.TotalSeconds, (int)GameOptions.MaxTurnReactionDelay.TotalSeconds);
         _animation = Enum.TryParse<AnimationSpeed>((string)config.GetValue(Section, "animation", _animation.ToString()), out var speed) ? speed : AnimationSpeed.Normal;
         _assisted = (bool)config.GetValue(Section, "assisted", _assisted);
+        var scale = (int)config.GetValue(Section, "text_scale", _textScale);
+        _textScale = Array.IndexOf(TextScales, scale) >= 0 ? scale : 100;
+        _fourColorDeck = (bool)config.GetValue(Section, "four_color_deck", _fourColorDeck);
+        _vibration = Enum.TryParse<Vibration>((string)config.GetValue(Section, "vibration", _vibration.ToString()), out var vibration) ? vibration : Vibration.Light;
         _tableOrientation = Enum.TryParse<TableOrientation>((string)config.GetValue(Section, "table_orientation", _tableOrientation.ToString()), out var orientation) ? orientation : TableOrientation.Auto;
     }
 
@@ -99,6 +137,9 @@ public static class PlayerSettings
         config.SetValue(Section, "animation", _animation.ToString());
         config.SetValue(Section, "assisted", _assisted);
         config.SetValue(Section, "table_orientation", _tableOrientation.ToString());
+        config.SetValue(Section, "text_scale", _textScale);
+        config.SetValue(Section, "four_color_deck", _fourColorDeck);
+        config.SetValue(Section, "vibration", _vibration.ToString());
         config.Save(Path);
     }
 }
