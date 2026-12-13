@@ -32,6 +32,7 @@ public partial class Main : Control
     private SimpleAgent? _smokeDriver;
     private double _smokeSeconds;
     private string? _screenshotPath;
+    private bool _shotSelected;
     private bool _reportedOut;
     private bool _shotWhenOut;
     private readonly Queue<double> _shotTimes = new(new[] { 6.0 });
@@ -193,6 +194,13 @@ public partial class Main : Control
                 GetTree().Quit();
                 return;
             }
+        }
+
+        if (!_shotSelected && _screenshotPath is not null && !_shotWhenOut && _smokeSeconds > _shotTimes.Peek() - 0.3
+            && DevArgs().FirstOrDefault(a => a.StartsWith("--select=")) is { } select)
+        {
+            _shotSelected = true;
+            screen.SelectForShot(select["--select=".Length..].Split(',').Select(int.Parse));
         }
 
         if (_screenshotPath is not null && !_shotWhenOut && _smokeSeconds > _shotTimes.Peek())

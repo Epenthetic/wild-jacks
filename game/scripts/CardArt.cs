@@ -27,7 +27,7 @@ public partial class CardArt : Control
         set { _card = value; QueueRedraw(); }
     }
 
-    /// <summary>Small brass tag in the top-right corner, such as the play order "1".</summary>
+    /// <summary>Brass tag in the lower left corner, such as the play order "1": the next hand card never covers that edge.</summary>
     public string? Badge
     {
         get => _badge;
@@ -99,11 +99,11 @@ public partial class CardArt : Control
 
         if (Badge is { } badge)
         {
-            var r = Mathf.Max(9, Size.X * 0.15f);
-            var c = body.Position + new Vector2(body.Size.X - r * 0.6f, r * 0.6f);
+            var r = Mathf.Max(9, Size.X * 0.17f);
+            var c = body.Position + new Vector2(r * 1.05f, body.Size.Y - r * 1.05f);
             DrawCircle(c, r, Art.Brass);
-            DrawCircle(c, r, Art.LeatherDark, false, 1.5f, true);
-            DrawCentered(Art.Body, badge, c, (int)(r * 1.2f), Art.Ink);
+            DrawCircle(c, r, Art.Ink, false, 2, true);
+            DrawCentered(Art.Slab, badge, c, (int)(r * 1.5f), Colors.Black);
         }
     }
 
@@ -177,16 +177,12 @@ public partial class CardArt : Control
         var main = new Rect2(body.Position + new Vector2(w * 0.39f, h * 0.94f - w * 0.52f), new Vector2(w * 0.56f, w * 0.52f));
         if (card.IsJoker)
         {
-            // "JOKER" down the edge; the two Jokers also differ by name and color, not only by the horse.
-            var baby = card.Joker == JokerKind.Baby;
-            var color = baby ? Art.ContrastRed : Colors.Black;
             for (var i = 0; i < 5; i++)
             {
-                DrawFitted("JOKER"[i].ToString(), new Vector2(indexCenter, body.Position.Y + h * (0.14f + 0.18f * i)), (int)(h * 0.2f), w * 0.26f, color);
+                DrawFitted("JOKER"[i].ToString(), new Vector2(indexCenter, body.Position.Y + h * (0.14f + 0.18f * i)), (int)(h * 0.2f), w * 0.26f, Art.ContrastRed);
             }
 
-            Art.DrawJoker(this, new Rect2(body.Position + new Vector2(w * 0.39f, h * 0.94f - w * 0.6f), new Vector2(w * 0.56f, w * 0.6f)), card.Joker);
-            DrawFitted(baby ? "Baby" : "Adult", body.Position + new Vector2(w * 0.655f, h * 0.13f), (int)(h * 0.17f), w * 0.52f, color);
+            Art.DrawJoker(this, new Rect2(body.Position + new Vector2(w * 0.39f, h * 0.2f), new Vector2(w * 0.54f, h * 0.6f)), card.Joker);
             return;
         }
 

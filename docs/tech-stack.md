@@ -59,7 +59,7 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 # Add --show=custom, --show=rules or --show=settings to capture those screens instead
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --fx-sheet=C:/temp/fx.png
 
-# Add --phone to any windowed run for the phone layout in a phone-shaped window (--portrait stands it upright); with --screenshot, --show=more opens its drawer and --turn turns the window after each shot; --text-scale=130, --four-color and --high-contrast preview those settings (the last two also with --card-sheet)
+# Add --phone to any windowed run for the phone layout in a phone-shaped window (--portrait stands it upright); with --screenshot, --show=more opens its drawer, --select=3,2 selects hand cards by position (from 0) in that order and --turn turns the window after each shot; --text-scale=130, --four-color and --high-contrast preview those settings (the last two also with --card-sheet)
 
 # Drag-to-reorder check: simulated mouse drag in a real window (headless Godot doesn't route mouse input to the UI)
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --drag-check

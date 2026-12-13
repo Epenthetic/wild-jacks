@@ -13,8 +13,9 @@ ADR 0033 plans a high-contrast card face for players with low vision. The standa
 - **One large index on the left edge,** rank over suit. Hand cards overlap from the right, so that edge always shows. There is no upside-down index, which leaves room for the large one.
 - **Pure white with a black border.** Suit colors have a contrast of at least 7:1 on white. It combines with the four-color deck, whose blue and green get darker versions.
 - **Characters stay,** smaller, in the lower right corner, so the cards keep their identity.
-- **Jokers** are spelled down the edge and labeled "Adult" (black) or "Baby" (red), so the two aren't told apart by the horse alone.
+- **Jokers** are spelled down the edge. They aren't labeled Adult or Baby (the author's call): they play the same, and the horse shows which is which.
 - **A thicker ring** marks selected cards.
+- **Play-order numbers** on selected cards moved to the lower left corner of both faces, and are larger. Stack order matters, and the old spot (top right) was hidden whenever hand cards overlapped.
 - **Settings shows four sample cards** that change with both card settings.
 - **Checkboxes** have a light outline for everyone: the built-in unchecked box was nearly invisible on the dark panels.
 

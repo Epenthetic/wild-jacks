@@ -1181,6 +1181,7 @@ public partial class TableScreen : Control
         var card = CardSize * 2.8f;
         var separation = count <= 1 ? 6 : (width - 4 - count * card) / (count - 1);
         _hand.AddThemeConstantOverride("separation", (int)Math.Clamp(separation, MinCardStrip - card, 6));
+        _handScroll.ClipContents = separation < MinCardStrip - card; // only when it scrolls, so lifted cards keep their tops
     }
 
     private void RefreshPlays(TableView view)
@@ -1492,6 +1493,15 @@ public partial class TableScreen : Control
         }
 
         _awaitingSuitFor = null;
+        _selectionVersion++;
+    }
+
+    /// <summary>For screenshots: selects hand cards by position (from 0), in the given order.</summary>
+    public void SelectForShot(IEnumerable<int> positions)
+    {
+        var cards = _hand.GetChildren().OfType<HandCard>().Select(c => c.Card).ToList();
+        _selected.Clear();
+        _selected.AddRange(positions.Where(i => i < cards.Count).Select(i => cards[i]));
         _selectionVersion++;
     }
 
