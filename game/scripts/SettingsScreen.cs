@@ -1,12 +1,13 @@
 using System;
 using Godot;
+using WildJacks.Core.Cards;
 using WildJacks.Core.Rules;
 
 namespace WildJacks.Game;
 
 /// <summary>
 /// Player preferences that apply to every game, in two columns: play (pause, animation, assisted mode, orientation) and
-/// accessibility (text size, four-color deck, vibration) with updates.
+/// accessibility (text size, card colors and contrast, vibration) with updates.
 /// </summary>
 public partial class SettingsScreen : FitContainer
 {
@@ -95,9 +96,24 @@ public partial class SettingsScreen : FitContainer
         column.AddChild(Ui.Row("Text size", textScale));
 
         var fourColor = new CheckBox { Text = "Four-color deck", ButtonPressed = PlayerSettings.FourColorDeck };
-        fourColor.Toggled += on => Art.FourColorDeck = PlayerSettings.FourColorDeck = on;
+        var sample = SampleCards();
+        fourColor.Toggled += on =>
+        {
+            Art.FourColorDeck = PlayerSettings.FourColorDeck = on;
+            Redraw(sample);
+        };
         column.AddChild(fourColor);
         column.AddChild(Ui.Hint("Diamonds blue and clubs green, so no two suits share a color."));
+
+        var contrast = new CheckBox { Text = "High-contrast cards", ButtonPressed = PlayerSettings.HighContrastCards };
+        contrast.Toggled += on =>
+        {
+            Art.HighContrastCards = PlayerSettings.HighContrastCards = on;
+            Redraw(sample);
+        };
+        column.AddChild(contrast);
+        column.AddChild(Ui.Hint("White cards with large numbers and darker suits."));
+        column.AddChild(sample);
 
         var vibration = new OptionButton();
         foreach (var level in Enum.GetValues<Vibration>())
@@ -128,6 +144,27 @@ public partial class SettingsScreen : FitContainer
     }
 
     private void RaiseTextScaleChanged() => TextScaleChanged?.Invoke();
+
+    /// <summary>One card of each suit, to show what the card settings do.</summary>
+    private static HBoxContainer SampleCards()
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 10);
+        foreach (var card in new[] { Card.Of(Rank.Ten, Suit.Hearts), Card.Of(Rank.Seven, Suit.Spades), Card.Of(Rank.Queen, Suit.Diamonds), Card.Of(Rank.Four, Suit.Clubs) })
+        {
+            row.AddChild(new CardArt { Card = card, CustomMinimumSize = new Vector2(62, 86) });
+        }
+
+        return row;
+    }
+
+    private static void Redraw(HBoxContainer cards)
+    {
+        foreach (var child in cards.GetChildren())
+        {
+            ((CardArt)child).QueueRedraw();
+        }
+    }
 
     private static VBoxContainer Column(HBoxContainer columns, string heading)
     {

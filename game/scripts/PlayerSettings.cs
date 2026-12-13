@@ -45,6 +45,7 @@ public static class PlayerSettings
     private static TableOrientation _tableOrientation = TableOrientation.Auto;
     private static int _textScale = 100;
     private static bool _fourColorDeck;
+    private static bool _highContrastCards;
     private static Vibration _vibration = Vibration.Light;
     private static bool _tips = true;
     private static bool _practiceDone;
@@ -96,6 +97,13 @@ public static class PlayerSettings
     {
         get { Load(); return _fourColorDeck; }
         set { _fourColorDeck = value; Save(); }
+    }
+
+    /// <summary>White cards with large indices and darker suit colors.</summary>
+    public static bool HighContrastCards
+    {
+        get { Load(); return _highContrastCards; }
+        set { _highContrastCards = value; Save(); }
     }
 
     public static Vibration Vibration
@@ -170,6 +178,7 @@ public static class PlayerSettings
         var scale = (int)config.GetValue(Section, "text_scale", _textScale);
         _textScale = Array.IndexOf(TextScales, scale) >= 0 ? scale : 100;
         _fourColorDeck = (bool)config.GetValue(Section, "four_color_deck", _fourColorDeck);
+        _highContrastCards = (bool)config.GetValue(Section, "high_contrast_cards", _highContrastCards);
         _vibration = Enum.TryParse<Vibration>((string)config.GetValue(Section, "vibration", _vibration.ToString()), out var vibration) ? vibration : Vibration.Light;
         _tips = (bool)config.GetValue(Section, "tips", _tips);
         _practiceDone = (bool)config.GetValue(Section, "practice_done", _practiceDone);
@@ -193,6 +202,7 @@ public static class PlayerSettings
         config.SetValue(Section, "table_orientation", _tableOrientation.ToString());
         config.SetValue(Section, "text_scale", _textScale);
         config.SetValue(Section, "four_color_deck", _fourColorDeck);
+        config.SetValue(Section, "high_contrast_cards", _highContrastCards);
         config.SetValue(Section, "vibration", _vibration.ToString());
         config.SetValue(Section, "tips", _tips);
         config.SetValue(Section, "practice_done", _practiceDone);

@@ -43,9 +43,21 @@ public static class Art
     /// <summary>Set from <see cref="PlayerSettings.FourColorDeck"/> at startup and when the setting changes.</summary>
     public static bool FourColorDeck { get; set; }
 
-    public static Color SuitColor(Suit? suit) => FourColorDeck && suit is Suit.Diamonds ? DiamondBlue
+    /// <summary>High-contrast cards (ADR 0047): white faces, large indices and darker suits (at least 7:1 on white).</summary>
+    public static bool HighContrastCards { get; set; }
+
+    public static readonly Color ContrastRed = new("a80000");
+    public static readonly Color ContrastBlue = new("0b3fa0");
+    public static readonly Color ContrastGreen = new("0a5c1f");
+
+    public static Color SuitColor(Suit? suit) => HighContrastCards ? ContrastSuitColor(suit)
+        : FourColorDeck && suit is Suit.Diamonds ? DiamondBlue
         : FourColorDeck && suit is Suit.Clubs ? ClubGreen
         : IsRed(suit) ? BarnRed : Ink;
+
+    private static Color ContrastSuitColor(Suit? suit) => FourColorDeck && suit is Suit.Diamonds ? ContrastBlue
+        : FourColorDeck && suit is Suit.Clubs ? ContrastGreen
+        : IsRed(suit) ? ContrastRed : Colors.Black;
 
     // ------------------------------------------------------------------ fonts
 

@@ -73,7 +73,14 @@ public partial class CardArt : Control
 
         if (Card is { } card)
         {
-            DrawFace(card, body, radius);
+            if (Art.HighContrastCards)
+            {
+                DrawContrastFace(card, body, radius);
+            }
+            else
+            {
+                DrawFace(card, body, radius);
+            }
         }
         else
         {
@@ -82,7 +89,7 @@ public partial class CardArt : Control
 
         if (Selected)
         {
-            DrawPolyline(Close(Art.RoundedRect(body.Grow(1.5f), radius + 1.5f)), Art.Brass, 3, true);
+            DrawPolyline(Close(Art.RoundedRect(body.Grow(1.5f), radius + 1.5f)), Art.Brass, Art.HighContrastCards ? 6 : 3, true);
         }
 
         if (Focused)
@@ -129,20 +136,67 @@ public partial class CardArt : Control
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
 
         var center = new Rect2(body.Position + new Vector2(w * 0.1f, h * 0.24f), new Vector2(w * 0.8f, h * 0.52f));
-        switch (card.Rank)
+        if (!DrawPicture(card.Rank, suit, center))
+        {
+            Art.DrawSuit(this, suit, center.GetCenter(), Mathf.Min(center.Size.X, center.Size.Y) * (card.Rank == Rank.Ace ? 0.95f : 0.7f));
+        }
+    }
+
+    /// <summary>The character on a Jack, Queen or King; false for other ranks.</summary>
+    private bool DrawPicture(Rank rank, Suit suit, Rect2 box)
+    {
+        switch (rank)
         {
             case Rank.Jack:
-                Art.DrawWildJack(this, center, Art.IsRed(suit) ? Art.BarnRed : Art.Felt);
-                break;
+                Art.DrawWildJack(this, box, Art.IsRed(suit) ? Art.BarnRed : Art.Felt);
+                return true;
             case Rank.Queen:
-                Art.DrawCowQueen(this, center, Art.IsRed(suit) ? Art.BarnRed : Art.Denim);
-                break;
+                Art.DrawCowQueen(this, box, Art.IsRed(suit) ? Art.BarnRed : Art.Denim);
+                return true;
             case Rank.King:
-                Art.DrawPigKing(this, center, Art.IsRed(suit) ? Art.BarnRed : Art.Denim);
-                break;
+                Art.DrawPigKing(this, box, Art.IsRed(suit) ? Art.BarnRed : Art.Denim);
+                return true;
             default:
-                Art.DrawSuit(this, suit, center.GetCenter(), Mathf.Min(center.Size.X, center.Size.Y) * (card.Rank == Rank.Ace ? 0.95f : 0.7f));
-                break;
+                return false;
+        }
+    }
+
+    /// <summary>
+    /// High-contrast face (ADR 0047): one large index with the suit under it, down the left edge, where it stays visible
+    /// when hand cards overlap. The suit or a small picture fills the rest.
+    /// </summary>
+    private void DrawContrastFace(Card card, Rect2 body, float radius)
+    {
+        var w = body.Size.X;
+        var h = body.Size.Y;
+        DrawColoredPolygon(Art.RoundedRect(body, radius), Colors.White);
+        var border = Mathf.Max(1.5f, w * 0.025f);
+        DrawPolyline(Close(Art.RoundedRect(body.Grow(-border / 2), radius - border / 2)), Colors.Black, border, true);
+
+        var indexCenter = body.Position.X + w * 0.2f;
+        var main = new Rect2(body.Position + new Vector2(w * 0.39f, h * 0.94f - w * 0.52f), new Vector2(w * 0.56f, w * 0.52f));
+        if (card.IsJoker)
+        {
+            // "JOKER" down the edge; the two Jokers also differ by name and color, not only by the horse.
+            var baby = card.Joker == JokerKind.Baby;
+            var color = baby ? Art.ContrastRed : Colors.Black;
+            for (var i = 0; i < 5; i++)
+            {
+                DrawFitted("JOKER"[i].ToString(), new Vector2(indexCenter, body.Position.Y + h * (0.14f + 0.18f * i)), (int)(h * 0.2f), w * 0.26f, color);
+            }
+
+            Art.DrawJoker(this, new Rect2(body.Position + new Vector2(w * 0.39f, h * 0.94f - w * 0.6f), new Vector2(w * 0.56f, w * 0.6f)), card.Joker);
+            DrawFitted(baby ? "Baby" : "Adult", body.Position + new Vector2(w * 0.655f, h * 0.13f), (int)(h * 0.17f), w * 0.52f, color);
+            return;
+        }
+
+        var suit = card.Suit!.Value;
+        var ink = Art.SuitColor(suit);
+        DrawFitted(RankText(card.Rank), new Vector2(indexCenter, body.Position.Y + h * 0.18f), (int)(h * 0.35f), w * 0.31f, ink);
+        Art.DrawSuit(this, suit, new Vector2(indexCenter, body.Position.Y + h * 0.5f), h * 0.2f);
+        if (!DrawPicture(card.Rank, suit, main))
+        {
+            Art.DrawSuit(this, suit, main.GetCenter(), main.Size.Y);
         }
     }
 
@@ -190,6 +244,15 @@ public partial class CardArt : Control
         var extent = font.GetStringSize(text, HorizontalAlignment.Left, -1, size);
         var baseline = center.Y + (font.GetAscent(size) - font.GetDescent(size)) / 2;
         DrawString(font, new Vector2(center.X - extent.X / 2, baseline), text, HorizontalAlignment.Left, -1, size, color);
+    }
+
+    /// <summary>Centered slab text, squeezed sideways when it's wider than <paramref name="maxWidth"/> (a "10").</summary>
+    private void DrawFitted(string text, Vector2 center, int size, float maxWidth, Color color)
+    {
+        var width = Art.Slab.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
+        DrawSetTransform(center, 0, new Vector2(Mathf.Min(1, maxWidth / width), 1));
+        DrawCentered(Art.Slab, text, Vector2.Zero, size, color);
+        DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
 
     private static Vector2[] Close(Vector2[] points)

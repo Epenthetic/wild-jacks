@@ -98,6 +98,11 @@ public static class Ui
 
         theme.SetStylebox("panel", "TooltipPanel", Box(Art.Walnut, Art.Rope, radius: 6, margin: 6, borderWidth: 1));
         theme.SetColor("font_color", "TooltipLabel", Art.Cream);
+        // The built-in unchecked box is dark, so it disappears on the dark panels.
+        theme.SetIcon("unchecked", "CheckBox", CheckIcon(false, 1));
+        theme.SetIcon("checked", "CheckBox", CheckIcon(true, 1));
+        theme.SetIcon("unchecked_disabled", "CheckBox", CheckIcon(false, 0.4f));
+        theme.SetIcon("checked_disabled", "CheckBox", CheckIcon(true, 0.4f));
         return theme;
     }
 
@@ -217,6 +222,20 @@ public static class Ui
         button.FocusEntered += () => art.Focused = Controller.Active;
         button.FocusExited += () => art.Focused = false;
         return button;
+    }
+
+    private static ImageTexture CheckIcon(bool on, float opacity)
+    {
+        var size = FontSize(18);
+        var line = Art.Cream.ToHtml(false);
+        var fill = on ? Art.Brass.ToHtml(false) : Art.Walnut.ToHtml(false);
+        var tick = on ? $"<path d='M4.5 9.5 L8 13 L14 5.5' fill='none' stroke='#{Art.Ink.ToHtml(false)}' stroke-width='2.5'/>" : "";
+        var image = new Image();
+        image.LoadSvgFromString(
+            $"<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18'><g opacity='{opacity.ToString(System.Globalization.CultureInfo.InvariantCulture)}'>"
+            + $"<rect x='1.5' y='1.5' width='15' height='15' rx='3' fill='#{fill}' stroke='#{line}' stroke-width='2'/>{tick}</g></svg>",
+            size / 18f);
+        return ImageTexture.CreateFromImage(image);
     }
 
     /// <summary>The <see cref="CardArt"/> inside a button made by <see cref="StyleCard{T}"/>.</summary>

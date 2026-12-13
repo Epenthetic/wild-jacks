@@ -52,6 +52,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0044 | [Security audit fixes: CI supply chain, dev flags, inspect index](0044-security-audit-fixes.md) | Accepted |
 | 0045 | [Track the rules in the private repo](0045-rules-tracked-in-the-repo.md) | Accepted |
 | 0046 | [A guided practice round and first-time tips](0046-practice-round-and-tips.md) | Accepted |
+| 0047 | [High-contrast cards](0047-high-contrast-cards.md) | Accepted |
 
 ## Template
 

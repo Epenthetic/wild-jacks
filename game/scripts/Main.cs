@@ -20,7 +20,7 @@ namespace WildJacks.Game;
 /// Run (windowed) with <c>-- --card-sheet=path.png</c> to save every card design at hand and pile size, for art review.
 /// Add <c>--phone</c> to any of these to use the phone layout in a phone-shaped window (see <see cref="Device"/>), plus
 /// <c>--portrait</c> to stand it upright; with <c>--screenshot</c>, <c>--turn</c> turns the window after each shot.
-/// Add <c>--text-scale=130</c> or <c>--four-color</c> to preview those settings without saving them, and <c>--pad</c> to
+/// Add <c>--text-scale=130</c> or <c>--four-color</c> or <c>--high-contrast</c> to preview those settings without saving them, and <c>--pad</c> to
 /// show controller focus without a controller.
 /// Run with <c>-- --drag-check</c> to check drag-to-reorder with simulated mouse input (see <see cref="DragCheck"/>).
 /// Run with <c>-- --pad-check</c> to check controller navigation with simulated controller input (see <see cref="PadCheck"/>).
@@ -53,6 +53,7 @@ public partial class Main : Control
             ? int.Parse(scaleArg["--text-scale=".Length..]) // preview only, not saved
             : PlayerSettings.TextScale;
         Art.FourColorDeck = args.Contains("--four-color") || PlayerSettings.FourColorDeck; // the flag previews without saving
+        Art.HighContrastCards = args.Contains("--high-contrast") || PlayerSettings.HighContrastCards;
         Theme = Ui.CreateTheme();
         Controller.MapButtons();
         Controller.ModeChanged += OnInputModeChanged;
