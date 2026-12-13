@@ -10,6 +10,19 @@ public class LastCardTests
     private static readonly string Pile = NeverLegalOn5H("2D", "3D", "4D", "6S");
 
     [Fact]
+    public void Last_card_said_with_a_play_is_heard_by_everyone()
+    {
+        var play = Layout("5H", NeverLegalOn5H(), "6H QH", "3D 4D");
+        var events = play.Ok(new PlayCards(0, Cs("6H"), Announce: Announcement.LastCard)).Events;
+        Assert.Single(events, new Announced(0, Announcement.LastCard));
+
+        var answer = Layout("5H", NeverLegalOn5H(), "7H 2C 3C", "7D 4D", "3S 4S");
+        answer.Play(0, "7H");
+        events = answer.Ok(new PlayCards(1, Cs("7D"), Announce: Announcement.LastCard)).Events;
+        Assert.Single(events, new Announced(1, Announcement.LastCard));
+    }
+
+    [Fact]
     public void Not_announcing_last_card_can_be_called_out_by_anyone_for_2_cards()
     {
         var r = Layout("5H", Pile, "QH 2D", "3D", "4D 6S");

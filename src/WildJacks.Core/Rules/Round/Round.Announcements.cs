@@ -176,9 +176,10 @@ public sealed partial class Round
         return null;
     }
 
-    /// <summary>Saying "Last card" before (or together with) the play that leaves the player with one card.</summary>
-    private static void DeclareLastCard(Seat seat, int cardsAboutToPlay)
+    /// <summary>Saying "Last card" together with a play. Everyone hears it, so nobody calls the player out by mistake.</summary>
+    private void DeclareLastCard(Seat seat, int cardsAboutToPlay)
     {
+        Emit(new Announced(seat.Id, Announcement.LastCard));
         if (seat.Hand.Count - cardsAboutToPlay <= 1)
         {
             seat.DeclaredLastCard = true;
