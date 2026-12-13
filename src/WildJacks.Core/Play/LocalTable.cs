@@ -39,7 +39,16 @@ public sealed class LocalTable
     private int _eventsRead;
     private TimeSpan _roundBreak;
 
+    /// <summary>A table for the practice round: one fixed round with scripted opponents, guided by <see cref="Lesson"/>.</summary>
+    public static LocalTable ForLesson(GameOptions options, Random rng, TableTiming? timing = null) =>
+        new(options, Play.Lesson.Players, Play.Lesson.Student, rng, Play.Lesson.Opponent, timing, new Lesson());
+
     public LocalTable(GameOptions options, int playerCount, int humanSeat, Random rng, Func<int, IAgent>? makeAgent = null, TableTiming? timing = null)
+        : this(options, playerCount, humanSeat, rng, makeAgent, timing, lesson: null)
+    {
+    }
+
+    private LocalTable(GameOptions options, int playerCount, int humanSeat, Random rng, Func<int, IAgent>? makeAgent, TableTiming? timing, Lesson? lesson)
     {
         if (humanSeat < 0 || humanSeat >= playerCount)
         {
@@ -47,6 +56,7 @@ public sealed class LocalTable
         }
 
         Options = options;
+        Lesson = lesson;
         HumanSeat = humanSeat;
         _rng = rng;
         _timing = timing ?? TableTiming.Default;
@@ -61,6 +71,9 @@ public sealed class LocalTable
     public Game Game { get; }
 
     public int HumanSeat { get; }
+
+    /// <summary>The practice round's guide, or null in a real game.</summary>
+    public Lesson? Lesson { get; }
 
     public TableStage Stage { get; private set; }
 
@@ -109,9 +122,37 @@ public sealed class LocalTable
             return ApplyResult.Fail("You can only act for your own seat.");
         }
 
+        if (Lesson?.Refuse(action) is { } nudge)
+        {
+            return ApplyResult.Fail(nudge);
+        }
+
         var result = Round.Apply(action);
+        if (result.Succeeded)
+        {
+            Lesson?.Done(action);
+            Lesson?.Update(Round);
+        }
+
         SettleIfOver();
         return result;
+    }
+
+    /// <summary>The player has read the lesson's current note. After the last one, the practice round ends at once.</summary>
+    public void ContinueLesson()
+    {
+        if (Lesson is null || Stage != TableStage.Playing || Round is not { } round)
+        {
+            return;
+        }
+
+        Lesson.Continue();
+        Lesson.Update(round);
+        if (Lesson.Finished && round.CooldownEndsAt is { } end)
+        {
+            round.Tick(end - round.Now);
+            SettleIfOver();
+        }
     }
 
     /// <summary>The human, as dealer, chooses the deal size.</summary>
@@ -154,6 +195,12 @@ public sealed class LocalTable
         if (Stage != TableStage.Playing || Round is not { } round)
         {
             return;
+        }
+
+        Lesson?.Update(round);
+        if (Lesson?.Current?.HoldsTable == true)
+        {
+            return; // the player is reading
         }
 
         round.Tick(elapsed);
@@ -247,6 +294,18 @@ public sealed class LocalTable
 
     private void BeginNextRound()
     {
+        if (Lesson is not null)
+        {
+            if (Round is not null)
+            {
+                throw new InvalidOperationException("The practice round is a single round.");
+            }
+
+            Game.StartPrepared(Lesson.Deal(Options, _rng));
+            Stage = TableStage.Playing;
+            return;
+        }
+
         if (Game.UpcomingDealer == HumanSeat)
         {
             Stage = TableStage.ChoosingDealSize;

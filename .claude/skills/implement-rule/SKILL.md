@@ -22,4 +22,4 @@ description: Add or change a Wild Jacks game rule in the C# rules engine (WildJa
 6. **Agents:** if the rule adds a choice, teach `SimpleAgent` to handle it so `RoundRunner` simulations keep passing.
 7. Run `dotnet test WildJacks.sln` and build `game/WildJacks.Game.csproj`.
 8. **Docs:** follow the `update-docs` skill (game-loop-state.md for new actions/events/phases; a decision record for design choices).
-9. Code comments name mechanics briefly; point to `RULES.md` instead of restating rules. If players would notice the change, update `game/rules/player-rules.md` too.
+9. Code comments name mechanics briefly; point to `RULES.md` instead of restating rules. If players would notice the change, update `game/rules/player-rules.md` too, and check the practice round and tips (`Play/Lesson.cs`, `Play/Tips.cs`).

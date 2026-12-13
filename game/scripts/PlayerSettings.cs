@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Godot;
+using WildJacks.Core.Play;
 using WildJacks.Core.Rules;
 
 namespace WildJacks.Game;
@@ -43,6 +46,9 @@ public static class PlayerSettings
     private static int _textScale = 100;
     private static bool _fourColorDeck;
     private static Vibration _vibration = Vibration.Light;
+    private static bool _tips = true;
+    private static bool _practiceDone;
+    private static readonly HashSet<Tip> _seenTips = new();
 
     /// <summary>Text and control sizes the player can pick, in percent.</summary>
     public static readonly int[] TextScales = { 100, 115, 130 };
@@ -98,6 +104,44 @@ public static class PlayerSettings
         set { _vibration = value; Save(); }
     }
 
+    /// <summary>First-time tips in real games (ADR 0046). Turning them on starts them over.</summary>
+    public static bool Tips
+    {
+        get { Load(); return _tips; }
+        set
+        {
+            Load();
+            _tips = value;
+            if (value)
+            {
+                _seenTips.Clear();
+            }
+
+            Save();
+        }
+    }
+
+    public static IReadOnlyCollection<Tip> SeenTips
+    {
+        get { Load(); return _seenTips; }
+    }
+
+    public static void SawTip(Tip tip)
+    {
+        Load();
+        if (_seenTips.Add(tip))
+        {
+            Save();
+        }
+    }
+
+    /// <summary>The practice round has been played to its end, so the menu stops suggesting it.</summary>
+    public static bool PracticeDone
+    {
+        get { Load(); return _practiceDone; }
+        set { Load(); _practiceDone = value; Save(); }
+    }
+
     /// <summary>Seconds a card takes to fly across the table; 0 when animation is off.</summary>
     public static float FlightSeconds => Animation switch
     {
@@ -127,6 +171,16 @@ public static class PlayerSettings
         _textScale = Array.IndexOf(TextScales, scale) >= 0 ? scale : 100;
         _fourColorDeck = (bool)config.GetValue(Section, "four_color_deck", _fourColorDeck);
         _vibration = Enum.TryParse<Vibration>((string)config.GetValue(Section, "vibration", _vibration.ToString()), out var vibration) ? vibration : Vibration.Light;
+        _tips = (bool)config.GetValue(Section, "tips", _tips);
+        _practiceDone = (bool)config.GetValue(Section, "practice_done", _practiceDone);
+        foreach (var name in ((string)config.GetValue(Section, "seen_tips", "")).Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (Enum.TryParse<Tip>(name, out var tip) && Enum.IsDefined(tip))
+            {
+                _seenTips.Add(tip);
+            }
+        }
+
         _tableOrientation = Enum.TryParse<TableOrientation>((string)config.GetValue(Section, "table_orientation", _tableOrientation.ToString()), out var orientation) ? orientation : TableOrientation.Auto;
     }
 
@@ -140,6 +194,9 @@ public static class PlayerSettings
         config.SetValue(Section, "text_scale", _textScale);
         config.SetValue(Section, "four_color_deck", _fourColorDeck);
         config.SetValue(Section, "vibration", _vibration.ToString());
+        config.SetValue(Section, "tips", _tips);
+        config.SetValue(Section, "practice_done", _practiceDone);
+        config.SetValue(Section, "seen_tips", string.Join(',', _seenTips.Select(t => t.ToString())));
         config.Save(Path);
     }
 }

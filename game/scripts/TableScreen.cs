@@ -104,6 +104,127 @@ public partial class TableScreen : Control
     /// <summary>Opens the phone drawer (for screenshots; players use the More button).</summary>
     public void OpenDrawer() => SetDrawer(_compact);
 
+    // ------------------------------------------------------------------ practice round and tips (ADR 0046)
+
+    /// <summary>Raised when the practice round has been played to its end.</summary>
+    public event Action? PracticeFinished;
+
+    public event Action? PracticeAgain;
+
+    /// <summary>Raised when a first-time tip is shown, so it can be remembered.</summary>
+    public event Action<Tip>? TipShown;
+
+    /// <summary>Tips the player has already seen; null turns tips off.</summary>
+    public HashSet<Tip>? SeenTips { get; set; }
+
+    private readonly Label _coachText = Ui.Label("", 18);
+    private Button _coachButton = null!;
+    private PanelContainer _coach = null!;
+    private BoxContainer _coachBox = null!;
+    private string? _coachNote;
+    private Tip? _tip;
+    private int _tipTurn = -1;
+    private Round? _tipRound;
+
+    /// <summary>The note beside the pile: the practice round's current step, or a first-time tip. Never covers the table.</summary>
+    private void CreateCoach()
+    {
+        _coachText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _coachText.CustomMinimumSize = new Vector2(_compact ? 300 : 400, 0);
+        _coachButton = Touch(Ui.Button("Continue", OnCoachButton, 18));
+        _coachButton.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        _coachButton.SizeFlagsVertical = SizeFlags.ShrinkEnd;
+        _coachText.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _coachBox = new BoxContainer { Vertical = true };
+        _coachBox.AddThemeConstantOverride("separation", 6);
+        _coachBox.AddChild(_coachText);
+        _coachBox.AddChild(_coachButton);
+        _coach = Ui.PanelOf(_coachBox, Ui.Panel, Ui.Highlight);
+        _coach.Visible = false;
+    }
+
+    /// <summary>
+    /// A phone on its side has little height: the button goes beside the note, and a note that needs reading replaces the
+    /// turn and last-play lines, so large text never pushes the hand off the screen.
+    /// </summary>
+    private void ArrangeCoach()
+    {
+        var low = _compact && !Device.Portrait;
+        var reading = _tip is not null || _table.Lesson?.Current is not null;
+        _coachBox.Vertical = !low;
+        _coachText.CustomMinimumSize = new Vector2(low ? 200 : _compact ? 300 : 400, 0);
+        _turnInfo.Visible = _lastPlay.Visible = !(low && _coach.Visible && reading);
+    }
+
+    private void OnCoachButton()
+    {
+        if (_table.Lesson is not null)
+        {
+            _table.ContinueLesson();
+        }
+        else
+        {
+            _tip = null;
+        }
+    }
+
+    private void UpdateCoach()
+    {
+        var playing = _table.Stage == TableStage.Playing;
+        var (note, button) = (_table.Lesson, _tip) switch
+        {
+            _ when !playing => (null, null),
+            ({ Finished: true }, _) => (null, null),
+            ({ Current: { } step }, _) => (step.Text, step.Expected is null ? "Continue" : null),
+            ({ }, _) => ("Watch the other players...", null),
+            (_, { } tip) => ("Tip: " + Tips.Text(tip, _table.Options), "Got it"),
+            _ => ((string?)null, (string?)null),
+        };
+        if (note == _coachNote)
+        {
+            return;
+        }
+
+        _coachNote = note;
+        _coach.Visible = note is not null;
+        _coachText.Text = note ?? "";
+        var hadFocus = _coachButton.HasFocus();
+        _coachButton.Visible = button is not null;
+        _coachButton.Text = button ?? "";
+        ArrangeCoach();
+        _selectionVersion++; // the practice round dims the cards it isn't asking for
+        if (Controller.Active && _table.Lesson is not null && button is not null)
+        {
+            _coachButton.GrabFocus(); // the table waits for this button
+        }
+        else if (Controller.Active && hadFocus && button is null)
+        {
+            FocusDefault();
+        }
+    }
+
+    /// <summary>Picks a tip when the game has moved on: at most one each turn, so they don't pile up.</summary>
+    private void FindTip()
+    {
+        if (SeenTips is null || _table.Lesson is not null || _table.Stage != TableStage.Playing || _table.Round is not { } round)
+        {
+            return;
+        }
+
+        if (_tipRound != round)
+        {
+            (_tipRound, _tipTurn, _tip) = (round, -1, null);
+        }
+
+        var turn = round.Log.OfType<TurnStarted>().Count(e => e.Player == _table.HumanSeat) + (round.Phase == TurnPhase.Cooldown ? 1 : 0);
+        if (_tip is null && turn != _tipTurn && Tips.Next(round, _table.Options, _table.HumanSeat, SeenTips) is { } tip)
+        {
+            (_tip, _tipTurn) = (tip, turn);
+            SeenTips.Add(tip);
+            TipShown?.Invoke(tip);
+        }
+    }
+
     private Button _drawerClose = null!;
 
     /// <summary>Opens or closes the phone drawer; with a controller, focus moves into it and back out.</summary>
@@ -207,6 +328,7 @@ public partial class TableScreen : Control
         UpdateSafeMargins();
         AddChild(margin);
         CreateControls();
+        CreateCoach();
         if (_compact)
         {
             Arrange();
@@ -258,6 +380,7 @@ public partial class TableScreen : Control
             _log.AddText(line + "\n");
         }
 
+        UpdateCoach();
         _clock += delta;
         if ((_insetCheck -= delta) <= 0)
         {
@@ -278,6 +401,7 @@ public partial class TableScreen : Control
         if (signature != _signature)
         {
             _signature = signature;
+            FindTip();
             Refresh();
         }
 
@@ -373,7 +497,7 @@ public partial class TableScreen : Control
     /// <summary>The controls the phone layouts arrange; they live on when the phone turns and the layout is rebuilt.</summary>
     private IEnumerable<Control> PhoneControls() => new Control[]
     {
-        _seats, _more, _sayLastCard, _sayLock, _callOut, _draw, _pileCard, _tableInfo, _turnInfo, _lastPlay, _status, _assist,
+        _seats, _more, _coach, _sayLastCard, _sayLock, _callOut, _draw, _pileCard, _tableInfo, _turnInfo, _lastPlay, _status, _assist,
         _suitRow, _play, _accept, _endTurn, _withLastCard, _withLock, _handScroll, _padHints,
     };
 
@@ -405,6 +529,7 @@ public partial class TableScreen : Control
     private void OnOrientationChanged()
     {
         Arrange();
+        ArrangeCoach();
         ArrangeDrawer();
         _signature = int.MinValue; // refresh, so the hand refits its new width
     }
@@ -447,6 +572,7 @@ public partial class TableScreen : Control
         var info = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         info.AddChild(_tableInfo);
         info.AddChild(_turnInfo);
+        info.AddChild(_coach);
         center.AddChild(info);
         main.AddChild(center);
 
@@ -521,7 +647,7 @@ public partial class TableScreen : Control
         center.AddChild(_pileCard);
         var info = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         info.AddThemeConstantOverride("separation", 4);
-        foreach (var control in new Control[] { _tableInfo, _turnInfo, _lastPlay, _status, _assist, _suitRow, _padHints })
+        foreach (var control in new Control[] { _tableInfo, _turnInfo, _coach, _lastPlay, _status, _assist, _suitRow, _padHints })
         {
             info.AddChild(control);
         }
@@ -574,6 +700,8 @@ public partial class TableScreen : Control
             label.HorizontalAlignment = HorizontalAlignment.Center;
             table.AddChild(label);
         }
+
+        table.AddChild(_coach);
 
         main.AddChild(table);
         _suitRow.Alignment = BoxContainer.AlignmentMode.Center;
@@ -1000,7 +1128,9 @@ public partial class TableScreen : Control
             ? $"\nAttack: {string.Join(", ", pending.Select(a => a.Kind == AttackKind.Draw ? $"draw {a.DrawCount}" : "skip"))}"
             : "";
         // No card count: players judge the pile by eye, like at a real table (ADR 0038).
-        _tableInfo.Text = $"{suit}Play goes {direction}{attack}";
+        _tableInfo.Text = _compact && !Device.Portrait && suit != "" && attack != ""
+            ? $"{suit.Trim()}  ·  {attack.Trim()}\nPlay goes {direction}" // a phone on its side has little height
+            : $"{suit}Play goes {direction}{attack}";
         Ui.ArtOf(_draw)!.Caption = view.DrawPileCount == 0 ? "Draw (empty)" : "Draw";
     }
 
@@ -1022,6 +1152,11 @@ public partial class TableScreen : Control
                 size: CardSize);
             var card = slot.Card;
             button.Pressed += () => ToggleSelected(card);
+            if (_table.Lesson is { CardsToPlay: { Count: > 0 } wanted } && !wanted.Contains(card))
+            {
+                button.Modulate = new Color(0.5f, 0.5f, 0.5f); // the practice round asks for other cards; not see-through, as cards overlap
+            }
+
             _hand.AddChild(button);
             FlipIn(button, card);
             if (focusedCard == card)
@@ -1199,6 +1334,14 @@ public partial class TableScreen : Control
                 }
 
                 break;
+            case TableStage.RoundOver when _table.Lesson is not null:
+                PracticeFinished?.Invoke();
+                column.AddChild(Ui.Title("Nicely done!", 30));
+                column.AddChild(Ui.Label("You know the basics. The Rules screen has the rest,\nand tips come up in your first games.", 18));
+                column.AddChild(Ui.Label(Summary(), 16));
+                column.AddChild(Ui.Button("Back to menu", () => BackToMenu?.Invoke(), 20));
+                column.AddChild(Ui.Button("Practice again", () => PracticeAgain?.Invoke(), 18));
+                break;
             case TableStage.RoundOver:
             case TableStage.GameOver:
                 column.AddChild(Ui.Label(Summary(), 18));
@@ -1234,7 +1377,7 @@ public partial class TableScreen : Control
         var result = summary.Result;
         var lines = new List<string>
         {
-            result.Winner is { } winner ? $"{_table.NameOf(winner)} won the round ({result.Reason})." : "The round was cancelled.",
+            result.Winner is { } winner ? $"{_table.NameOf(winner)} won the round {EventText.HowWon(result.Reason)}." : "The round was cancelled.",
             "",
         };
         foreach (var (player, lost) in result.PointsLost.OrderBy(kv => kv.Key))
@@ -1326,6 +1469,11 @@ public partial class TableScreen : Control
     {
         var result = _table.Apply(action);
         _status.Text = result.Succeeded ? "" : result.Error ?? "That isn't allowed.";
+        if (result.Succeeded && action is WildJacks.Core.Rules.PlayCards or DrawCard or EndTurn or AcceptAttack && _tip is not (Tip.CalledOut or Tip.Hoarding))
+        {
+            _tip = null; // the moment it was about has passed
+        }
+
         if (result.Succeeded && action is PlayCards)
         {
             _selected.Clear();

@@ -30,6 +30,8 @@ public partial class SetupScreen : FitContainer
 
     public event Action? RulesRequested;
 
+    public event Action? PracticeRequested;
+
     public event Action? SettingsRequested;
 
     public override void _Ready()
@@ -72,9 +74,16 @@ public partial class SetupScreen : FitContainer
 
         var links = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         links.AddThemeConstantOverride("separation", 12);
+        links.AddChild(Ui.Button("Practice round", () => PracticeRequested?.Invoke(), 18));
         links.AddChild(Ui.Button("Rules", () => RulesRequested?.Invoke(), 18));
         links.AddChild(Ui.Button("Settings", () => SettingsRequested?.Invoke(), 18));
         column.AddChild(links);
+        if (!PlayerSettings.PracticeDone)
+        {
+            var hint = Ui.Hint("New here? Play the practice round first: one short round, one step at a time.");
+            hint.HorizontalAlignment = HorizontalAlignment.Center;
+            column.AddChild(hint);
+        }
 
         FillPlayers(StandardMaxPlayers, selected: 4);
 

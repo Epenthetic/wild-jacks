@@ -108,6 +108,19 @@ public sealed class Game
         return CurrentRound;
     }
 
+    /// <summary>Starts the game with a prepared round (see <see cref="Round.FromLayout"/>) instead of a shuffled deal. For the practice round.</summary>
+    internal void StartPrepared(Round round)
+    {
+        if (CurrentRound is not null || !round.Players.SequenceEqual(PlayersInGame))
+        {
+            throw new InvalidOperationException("A prepared round must be the first one, with every player in it.");
+        }
+
+        Dealer = round.Dealer;
+        CurrentRound = round;
+        _roundSettled = false;
+    }
+
     /// <summary>Applies the finished round's points, eliminations and expulsions, and picks the next dealer.</summary>
     public RoundSummary FinishRound()
     {

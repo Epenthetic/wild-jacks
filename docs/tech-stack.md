@@ -44,7 +44,8 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 
 # Smoke test: a bot plays the human seat through the real UI at 20x speed until the game ends
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path game -- --smoke
-# Add --smoke-seed=N for a repeatable deal, --smoke-players=N (2-6) for a different table size
+# Add --smoke-seed=N for a repeatable deal, --smoke-players=N (2-6) for a different table size,
+# or --lesson to play the practice round instead
 # These flags work only in the editor or other debug builds; release exports ignore the command line (ADR 0044).
 
 # Screenshot of the table after a few seconds (opens a window briefly)
@@ -78,7 +79,7 @@ Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Andr
 ## CI ([ADR 0026](decisions/0026-ci-on-github-actions.md))
 
 - GitHub Actions, `.github/workflows/ci.yml`. On every push to `main`, every pull request and on demand.
-- **test** job: docs check, build, unit tests, headless Godot smoke test.
+- **test** job: docs check, build, unit tests, headless Godot smoke tests (a whole game, and the practice round).
 - **export** job (not on pull requests): Windows and Linux builds from `game/export_presets.cfg`, uploaded as artifacts for 2 days (about 70 MB each; the free plan stores 500 MB of artifacts).
 - **android** job (not on pull requests): a signed arm64 APK from the `Android` preset, built with JDK 17 and the runner's Android SDK (ADR 0037). Set the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets to keep one signing key across builds.
 - **Player rules** (export and android jobs): builds pack the tracked `game/rules/player-rules.md` for the Rules screen, and fail if it is missing (ADR 0045).

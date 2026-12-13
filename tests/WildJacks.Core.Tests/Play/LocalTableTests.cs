@@ -199,6 +199,8 @@ public class LocalTableTests
 
         Assert.Equal("You drew 7♥.", text.Describe(new CardDrawn(0, C("7H"), Forced: false)));
         Assert.Equal("Bot 1 drew a card.", text.Describe(new CardDrawn(1, C("7H"), Forced: false)));
+        Assert.Equal("You are skipped (skip card).", text.Describe(new PlayerSkipped(0, SkipReason.SkipCard)));
+        Assert.Equal("Bot 1 is skipped (skip card).", text.Describe(new PlayerSkipped(1, SkipReason.SkipCard)));
         Assert.DoesNotContain("2♣", text.Describe(new CardsPlayed(1, Cs("6H 2C 6S"), null, false)));
         Assert.Contains("6♠", text.Describe(new CardsPlayed(1, Cs("6H 2C 6S"), null, false)));
         Assert.Null(text.Describe(new HandArranged(1, Cs("3D 4D"))));

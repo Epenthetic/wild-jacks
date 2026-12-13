@@ -20,7 +20,7 @@ public sealed class EventText(int viewer, Func<int, string> name, bool showOther
         DirectionChanged d => $"Play now goes {(d.Direction == Direction.Clockwise ? "clockwise" : "counterclockwise")}.",
         AttackPending a when a.Kind == AttackKind.Draw => $"{name(a.Target)} must draw {a.DrawCount}, or answer.",
         AttackPending a => $"{name(a.Target)} is skipped, unless they answer.",
-        PlayerSkipped s => $"{name(s.Player)} is skipped ({Reason(s.Reason)}).",
+        PlayerSkipped s => $"{name(s.Player)} {(s.Player == viewer ? "are" : "is")} skipped ({Reason(s.Reason)}).",
         PlayerForfeited f => $"{name(f.Player)} forfeited the round ({Reason(f.Reason)}) and {(f.Player == viewer ? "lose" : "loses")} {f.PointsLost} points.",
         HoardingWarningIssued h => $"{name(h.Player)} is warned for hoarding: play {h.CardsToPlay} cards within {h.Turns} turns.",
         HoardingWarningCleared h => $"{Possessive(h.Player)} hoarding warning is cleared.",
@@ -60,16 +60,18 @@ public sealed class EventText(int viewer, Func<int, string> name, bool showOther
             return "The round was cancelled.";
         }
 
-        var how = result.Reason switch
-        {
-            RoundEndReason.Lock => "with a Lock",
-            RoundEndReason.Slam => "with a Slam",
-            RoundEndReason.SlamReversal => "with a Slam reversal",
-            RoundEndReason.LastPlayerStanding => "as the last player standing",
-            _ => "by going out",
-        };
-        return $"{name(result.Winner!.Value)} won the round {how}.";
+        return $"{name(result.Winner!.Value)} won the round {HowWon(result.Reason)}.";
     }
+
+    /// <summary>How a round was won, to follow "won the round".</summary>
+    public static string HowWon(RoundEndReason reason) => reason switch
+    {
+        RoundEndReason.Lock => "with a Lock",
+        RoundEndReason.Slam => "with a Slam",
+        RoundEndReason.SlamReversal => "with a Slam reversal",
+        RoundEndReason.LastPlayerStanding => "as the last player standing",
+        _ => "by going out",
+    };
 
     private string Possessive(int player) => player == viewer ? "Your" : $"{name(player)}'s";
 

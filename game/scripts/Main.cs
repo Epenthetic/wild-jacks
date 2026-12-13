@@ -11,6 +11,7 @@ namespace WildJacks.Game;
 /// <summary>
 /// Entry scene: switches between the setup screen and the table.
 /// Run with <c>-- --smoke</c> for a headless smoke test: a bot plays the human seat through the real UI, then the game quits.
+/// Add <c>--lesson</c> to play the practice round instead (also for screenshots), or <c>--tips</c> to preview first-time tips.
 /// Run (windowed) with <c>-- --screenshot=path.png</c> to save a picture of the table after a few seconds;
 /// add <c>--shot-at=0.4,1.2,6</c> for frames at those seconds (path-1.png, path-2.png, ...), <c>--smoke-players=N</c> (2-6) to change the table size, or <c>--shot-when-out --smoke-seed=N</c> to capture the screen just after the human seat is eliminated, or <c>--phone --show=more</c> for the phone drawer.
 /// Run (windowed) with <c>-- --setup-shot=path.png</c> to save a picture of the setup screen; add <c>--show=rules</c>,
@@ -78,6 +79,12 @@ public partial class Main : Control
             var seedArg = args.FirstOrDefault(a => a.StartsWith("--smoke-seed="));
             var seed = seedArg is null ? 7 : int.Parse(seedArg["--smoke-seed=".Length..]);
             _smokeDriver = new SimpleAgent(new System.Random(seed));
+            if (args.Contains("--lesson"))
+            {
+                StartPractice(timeScale: _screenshotPath is null ? 20 : 1);
+                return;
+            }
+
             var playersArg = args.FirstOrDefault(a => a.StartsWith("--smoke-players="));
             var smokePlayers = playersArg is null ? (_shotWhenOut ? 4 : 3) : int.Parse(playersArg["--smoke-players=".Length..]);
             StartGame(GameOptions.Quick with { SneakCardsAllowed = true }, smokePlayers, timeScale: _screenshotPath is null || _shotWhenOut ? 20 : 1, seed: seed);
@@ -274,6 +281,7 @@ public partial class Main : Control
             Swap(rules);
         };
         setup.SettingsRequested += ShowSettings;
+        setup.PracticeRequested += () => StartPractice(timeScale: 1);
         Swap(setup);
     }
 
@@ -299,8 +307,76 @@ public partial class Main : Control
         Device.AllowPortrait(players <= Device.MaxPortraitPlayers);
         var screen = new TableScreen(table) { TimeScale = timeScale, Assisted = assisted };
         screen.BackToMenu += ShowSetup;
+        if (DevArgs().Contains("--tips"))
+        {
+            screen.SeenTips = new HashSet<Tip>(); // preview every tip without saving
+        }
+        else if (!_smoke && PlayerSettings.Tips)
+        {
+            screen.SeenTips = PlayerSettings.SeenTips.ToHashSet();
+            screen.TipShown += PlayerSettings.SawTip;
+        }
+
         _smokeTable = table;
         Swap(screen);
+    }
+
+    /// <summary>The guided practice round (ADR 0046).</summary>
+    private void StartPractice(double timeScale)
+    {
+        var options = GameOptions.Standard with { TurnReactionDelay = System.TimeSpan.FromSeconds(PlayerSettings.PauseSeconds) };
+        var table = LocalTable.ForLesson(options, new System.Random());
+        Device.AllowPortrait(Lesson.Players <= Device.MaxPortraitPlayers);
+        var screen = new TableScreen(table) { TimeScale = timeScale };
+        screen.BackToMenu += ShowSetup;
+        screen.PracticeAgain += () => CallDeferred(MethodName.StartPractice, 1.0); // not while its button is still handling the press
+        if (!_smoke)
+        {
+            screen.PracticeFinished += () => PlayerSettings.PracticeDone = true;
+        }
+
+        _smokeTable = table;
+        Swap(screen);
+    }
+
+    private double _nextLessonStep;
+
+    /// <summary>Smoke test of the practice round (<c>--smoke --lesson</c>): does what each step asks. Slower for screenshots.</summary>
+    private void DriveLesson(LocalTable table)
+    {
+        if (table.Stage != TableStage.Playing)
+        {
+            if (_screenshotPath is null)
+            {
+                GD.Print($"Smoke test passed: the practice round ended after {_smokeSeconds:0.0}s.");
+                GetTree().Quit();
+            }
+
+            return;
+        }
+
+        if (_smokeSeconds > 300)
+        {
+            GD.PrintErr("Smoke test failed: the practice round didn't finish in time.");
+            GetTree().Quit(1);
+            return;
+        }
+
+        if (table.Lesson!.Current is not { } step || _smokeSeconds < _nextLessonStep)
+        {
+            return;
+        }
+
+        if (step.Expected is null)
+        {
+            table.ContinueLesson();
+        }
+        else if (!table.Apply(step.Expected).Succeeded)
+        {
+            return; // the pause after the last play: try again
+        }
+
+        _nextLessonStep = _smokeSeconds + (_screenshotPath is null ? 0 : 2);
     }
 
     private void Swap(Control next)
@@ -347,6 +423,12 @@ public partial class Main : Control
     private void DriveSmoke(TableScreen screen)
     {
         var table = _smokeTable!;
+        if (table.Lesson is not null)
+        {
+            DriveLesson(table);
+            return;
+        }
+
         switch (table.Stage)
         {
             case TableStage.ChoosingDealSize:

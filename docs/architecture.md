@@ -69,6 +69,8 @@ wild-jacks/
 │       ├── LocalTable.cs        # one human vs agents, real time; stages: deal size, playing, round over, game over
 │       ├── TableView.cs         # what one viewer may see (ADR 0023)
 │       ├── EventText.cs         # log lines for one viewer
+│       ├── Lesson.cs            # the guided practice round: fixed deal, scripted opponents, steps (ADR 0046)
+│       ├── Tips.cs              # first-time tips: when each applies, and its text (ADR 0046)
 │       └── CardText.cs          # short card labels ("7♥")
 ├── tests/WildJacks.Core.Tests/
 │   ├── Cards/                   # deck and card tests
@@ -79,7 +81,7 @@ wild-jacks/
     ├── project.godot
     ├── scenes/Main.tscn         # entry scene (script only; UI is built in code)
     └── scripts/
-        ├── Main.cs              # switches screens; theme and backdrop; --smoke, --screenshot, --shot-at, --setup-shot (--show=), --card-sheet, --fx-sheet, --drag-check, --pad-check, --pad, --phone (--portrait, --turn); debug builds only
+        ├── Main.cs              # switches screens; theme and backdrop; --smoke (--lesson), --tips, --screenshot, --shot-at, --setup-shot (--show=), --card-sheet, --fx-sheet, --drag-check, --pad-check, --pad, --phone (--portrait, --turn); debug builds only
         ├── Art.cs               # palette, fonts, vector suits, the cowboy on Jacks, cow Queens, pig Kings, Joker horses, archived donkey (ADR 0028, 0032)
         ├── CardArt.cs           # draws one card (face or back) at any size
         ├── Controller.cs        # controller/keyboard mode, focus helpers, A/B mapping (ADR 0043)
@@ -92,11 +94,11 @@ wild-jacks/
         ├── DragCheck.cs         # --drag-check: simulated mouse drag to test hand reordering (needs a window)
         ├── PadCheck.cs          # --pad-check: simulated controller input to test focus, select and move (needs a window)
         ├── HandCard.cs          # a hand card: click to select, drag onto another card to reorder
-        ├── PlayerSettings.cs    # player preferences (pause, animation, assisted) saved to user://settings.cfg (ADR 0030)
+        ├── PlayerSettings.cs    # player preferences (pause, animation, assisted, tips) saved to user://settings.cfg (ADR 0030)
         ├── RulesScreen.cs       # shows the player rules from game/rules/ (ADR 0045)
         ├── SettingsScreen.cs    # edits PlayerSettings; Updates section
         ├── Updates.cs           # installed version and download links (ADR 0040)
-        ├── SetupScreen.cs       # standard or custom game, assisted mode, links to rules and settings
+        ├── SetupScreen.cs       # standard or custom game, assisted mode, links to the practice round, rules and settings
         ├── TableFx.cs           # card flights, banners and shakes over the table (ADR 0031)
         ├── TableScreen.cs       # the table: seats, pile, hand, actions, last plays, log; maps log events to effects; compact phone layout with a drawer (ADR 0036)
         └── Ui.cs                # theme, panels, felt, card buttons
@@ -105,6 +107,7 @@ wild-jacks/
 ## Key flows
 
 - **Local play:** `new LocalTable(options, players, humanSeat, rng)`; the UI calls `Update(elapsed)` every frame, sends the human's actions with `Apply`, and draws `View()` and `ReadNewLines()`.
+- **Practice round:** `LocalTable.ForLesson(options, rng)`; the UI shows `Lesson.Current`, and calls `ContinueLesson()` when the player has read a note ([ADR 0046](decisions/0046-practice-round-and-tips.md)).
 - **Starting a game (engine level):** `new Game(options, players, rng)`; `game.UpcomingDealer` chooses the deal size; `game.StartRound(dealSize)` returns a `Round`.
 - **Playing:** the UI or an agent sends `round.Apply(action)`; on success it renders the returned events. The host calls `round.Tick(elapsed)` every frame.
 - **Ending a round:** when `round.Result` is set, call `game.FinishRound()` to apply points, eliminations and choose the next dealer.

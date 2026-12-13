@@ -68,6 +68,8 @@ jobs:
           godot --headless --path game --import
           timeout 300 godot --headless --path game -- --smoke 2>&1 | tee smoke.log
           grep -q "Smoke test passed" smoke.log
+          timeout 300 godot --headless --path game -- --smoke --lesson 2>&1 | tee lesson.log
+          grep -q "Smoke test passed" lesson.log
 
   export:
     name: Export ${{ matrix.preset }}

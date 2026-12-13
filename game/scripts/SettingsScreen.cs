@@ -74,6 +74,11 @@ public partial class SettingsScreen : FitContainer
         column.AddChild(assisted);
         column.AddChild(Ui.Hint("Reminds you to announce, and warns before a stack that would come back to hit you."));
 
+        var tips = new CheckBox { Text = "First-time tips", ButtonPressed = PlayerSettings.Tips };
+        tips.Toggled += on => PlayerSettings.Tips = on;
+        column.AddChild(tips);
+        column.AddChild(Ui.Hint("Short notes the first time something comes up in a game. Turn off and on to see them all again."));
+
         column = Column(columns, "Accessibility");
         var textScale = new OptionButton();
         foreach (var percent in PlayerSettings.TextScales)
