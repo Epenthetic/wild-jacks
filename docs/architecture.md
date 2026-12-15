@@ -71,7 +71,7 @@ wild-jacks/
 │       ├── EventText.cs         # log lines for one viewer
 │       ├── Lesson.cs            # the guided practice round: fixed deal, scripted opponents, steps (ADR 0046)
 │       ├── Tips.cs              # first-time tips: when each applies, and its text (ADR 0046)
-│       └── CardText.cs          # short card labels ("7♥")
+│       └── CardText.cs          # short card labels ("7♥") and spoken names for screen readers ("Seven of Hearts")
 ├── tests/WildJacks.Core.Tests/
 │   ├── Cards/                   # deck and card tests
 │   ├── Rules/                   # one test class per concern; TestKit builds exact layouts
@@ -101,7 +101,7 @@ wild-jacks/
         ├── SetupScreen.cs       # standard or custom game, assisted mode, links to the practice round, rules and settings
         ├── TableFx.cs           # card flights, banners and shakes over the table (ADR 0031)
         ├── TableScreen.cs       # the table: seats, pile, hand, actions, last plays, log; maps log events to effects; compact phone layout with a drawer (ADR 0036)
-        └── Ui.cs                # theme, panels, felt, card buttons
+        └── Ui.cs                # theme, panels, felt, card buttons, spoken text for screen readers (ADR 0048)
 ```
 
 ## Key flows

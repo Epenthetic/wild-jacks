@@ -1,6 +1,6 @@
 # 0033. Accessibility plan
 
-- **Status:** Accepted, in progress: portrait (ADR 0041); text size, four-color deck, turn marker and vibration (ADR 0042); controller navigation (ADR 0043); high-contrast cards (ADR 0047). Still open: screen reader.
+- **Status:** Accepted, in progress: portrait (ADR 0041); text size, four-color deck, turn marker and vibration (ADR 0042); controller navigation (ADR 0043); high-contrast cards (ADR 0047); screen reader (ADR 0048). Still to check: screen readers on phones.
 - **Date:** 2026-12-09
 
 ## Context

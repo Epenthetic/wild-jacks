@@ -25,6 +25,14 @@ public partial class TableScreen : Control
     private readonly Label _tableInfo = Ui.Label("", 16);
     private readonly Label _turnInfo = Ui.Label("", 20, Ui.Highlight);
     private readonly Label _status = Ui.Label("", 16, Ui.Warning);
+
+    /// <summary>
+    /// Says new table log lines and turn changes to screen readers (ADR 0048). Invisible: the log already shows them.
+    /// </summary>
+    private readonly Label _announcer = new() { Modulate = Colors.Transparent, MouseFilter = MouseFilterEnum.Ignore, AccessibilityLive = AccessibilityServer.AccessibilityLiveMode.Polite };
+
+    /// <summary>The last turn situation announced, so countdowns in the turn line don't repeat it.</summary>
+    private string _announcedTurn = "";
     private readonly HBoxContainer _hand = new();
     private readonly ScrollContainer _handScroll = new() { VerticalScrollMode = ScrollContainer.ScrollMode.Disabled };
     private readonly HBoxContainer _suitRow = new() { Visible = false };
@@ -187,7 +195,7 @@ public partial class TableScreen : Control
 
         _coachNote = note;
         _coach.Visible = note is not null;
-        _coachText.Text = note ?? "";
+        Ui.SetText(_coachText, note ?? "");
         var hadFocus = _coachButton.HasFocus();
         _coachButton.Visible = button is not null;
         _coachButton.Text = button ?? "";
@@ -347,6 +355,9 @@ public partial class TableScreen : Control
         AddChild(_overlay);
         AddChild(BuildOutPrompt());
         AddChild(_fx);
+        AddChild(_announcer);
+        _status.AccessibilityLive = AccessibilityServer.AccessibilityLiveMode.Assertive; // a refused move needs hearing at once
+        _coachText.AccessibilityLive = AccessibilityServer.AccessibilityLiveMode.Polite;
         if (_compact)
         {
             AddChild(BuildDrawer()); // above the effects, so flying cards don't cross it
@@ -375,9 +386,15 @@ public partial class TableScreen : Control
     public override void _Process(double delta)
     {
         _table.Update(TimeSpan.FromSeconds(delta * TimeScale));
-        foreach (var line in _table.ReadNewLines())
+        var lines = _table.ReadNewLines().ToList();
+        foreach (var line in lines)
         {
             _log.AddText(line + "\n");
+        }
+
+        if (lines.Count > 0)
+        {
+            Announce(string.Join(" ", lines));
         }
 
         UpdateCoach();
@@ -555,6 +572,13 @@ public partial class TableScreen : Control
         return button;
     }
 
+    /// <summary>Gives a control the name screen readers say, for buttons whose text is mostly symbols.</summary>
+    private static T Named<T>(T control, string name) where T : Control
+    {
+        control.AccessibilityName = name;
+        return control;
+    }
+
     private Control BuildMain()
     {
         var main = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -612,8 +636,8 @@ public partial class TableScreen : Control
     private IEnumerable<Control> HandTools()
     {
         yield return _display;
-        yield return Touch(Ui.Button("◀ Move", () => MoveSelected(-1), _compact ? 20 : 16));
-        yield return Touch(Ui.Button("Move ▶", () => MoveSelected(1), _compact ? 20 : 16));
+        yield return Named(Touch(Ui.Button("◀ Move", () => MoveSelected(-1), _compact ? 20 : 16)), "Move card left");
+        yield return Named(Touch(Ui.Button("Move ▶", () => MoveSelected(1), _compact ? 20 : 16)), "Move card right");
         yield return Touch(Ui.Button("Sort", SortHand, _compact ? 20 : 16));
     }
 
@@ -1128,10 +1152,12 @@ public partial class TableScreen : Control
             ? $"\nAttack: {string.Join(", ", pending.Select(a => a.Kind == AttackKind.Draw ? $"draw {a.DrawCount}" : "skip"))}"
             : "";
         // No card count: players judge the pile by eye, like at a real table (ADR 0038).
-        _tableInfo.Text = _compact && !Device.Portrait && suit != "" && attack != ""
+        var tableText = _compact && !Device.Portrait && suit != "" && attack != ""
             ? $"{suit.Trim()}  ·  {attack.Trim()}\nPlay goes {direction}" // a phone on its side has little height
             : $"{suit}Play goes {direction}{attack}";
+        Ui.SetText(_tableInfo, tableText);
         Ui.ArtOf(_draw)!.Caption = view.DrawPileCount == 0 ? "Draw (empty)" : "Draw";
+        _draw.AccessibilityName = view.DrawPileCount == 0 ? "Draw pile, empty" : "Draw pile";
     }
 
     private void RefreshHand(TableView view)
@@ -1192,11 +1218,11 @@ public partial class TableScreen : Control
         if (view.RecentPlays.LastOrDefault() is { } latest)
         {
             var unseen = latest.CardCount - latest.Shown.Count;
-            _lastPlay.Text = $"Last play: {_table.NameOf(latest.Player)}, {CardText.Short(latest.Shown)}" + (unseen > 0 ? $" (+{unseen} hidden)" : "");
+            Ui.SetText(_lastPlay, $"Last play: {_table.NameOf(latest.Player)}, {CardText.Short(latest.Shown)}" + (unseen > 0 ? $" (+{unseen} hidden)" : ""));
         }
         else
         {
-            _lastPlay.Text = "";
+            Ui.SetText(_lastPlay, "");
         }
 
         var inspecting = _table.HumanInRound ? _table.Round?.InspectingOf(_table.HumanSeat) : null;
@@ -1220,6 +1246,7 @@ public partial class TableScreen : Control
             if (play.ChosenSuit is { } suit)
             {
                 var called = Ui.Label($"→ {CardText.SuitSymbol(suit)}", _compact ? 20 : 17);
+                called.AccessibilityName = $"called {suit}";
                 called.SizeFlagsVertical = SizeFlags.ShrinkCenter;
                 row.AddChild(called);
             }
@@ -1440,6 +1467,7 @@ public partial class TableScreen : Control
         if (_table.View() is not { } view || _table.Stage != TableStage.Playing)
         {
             _turnInfo.Text = "";
+            _announcedTurn = "";
             return;
         }
 
@@ -1462,6 +1490,19 @@ public partial class TableScreen : Control
         }
 
         _turnInfo.Text = text;
+        var spoken = view.Phase == TurnPhase.Cooldown ? "Round ending. Spot a Lock? Call it now." : text.Split("  (next move")[0];
+        if (spoken != _announcedTurn)
+        {
+            _announcedTurn = spoken;
+            Announce(spoken);
+        }
+    }
+
+    /// <summary>Has screen readers say <paramref name="text"/> (the live region reads each change).</summary>
+    private void Announce(string text)
+    {
+        var spoken = Ui.Spoken(text);
+        _announcer.Text = spoken == _announcer.Text ? spoken + " " : spoken; // the same words again still count as a change
     }
 
     // ------------------------------------------------------------------ actions
@@ -1469,7 +1510,7 @@ public partial class TableScreen : Control
     private void Send(PlayerAction action)
     {
         var result = _table.Apply(action);
-        _status.Text = result.Succeeded ? "" : result.Error ?? "That isn't allowed.";
+        Ui.SetText(_status, result.Succeeded ? "" : result.Error ?? "That isn't allowed.");
         if (result.Succeeded && action is WildJacks.Core.Rules.PlayCards or DrawCard or EndTurn or AcceptAttack && _tip is not (Tip.CalledOut or Tip.Hoarding))
         {
             _tip = null; // the moment it was about has passed

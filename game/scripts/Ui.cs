@@ -174,9 +174,40 @@ public static class Ui
     /// <summary>Every font size goes through here, so the text size setting reaches all text (ADR 0033).</summary>
     public static int FontSize(int size) => (int)Math.Round(size * TextScale / 100f);
 
+    /// <summary>
+    /// Text as a screen reader should say it (ADR 0048): card labels and suit symbols as words,
+    /// controller glyphs as letters, decorative arrows and icons dropped.
+    /// </summary>
+    public static string Spoken(string text)
+    {
+        var spoken = CardText.Speakable(text);
+        foreach (var (symbol, word) in SpokenSymbols)
+        {
+            spoken = spoken.Replace(symbol, word);
+        }
+
+        return string.Join(' ', spoken.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Replace(" ,", ",");
+    }
+
+    private static readonly (string Symbol, string Word)[] SpokenSymbols =
+    {
+        ("↻", ""), ("↺", ""), ("→", ""), ("☰", ""), ("✕", ""), ("◀", ""), ("▶", ""), ("·", ","),
+        ("Ⓐ", "A"), ("Ⓧ", "X"), ("Ⓨ", "Y"),
+    };
+
+    /// <summary>Sets a control's text, and the name screen readers use when the text holds symbols.</summary>
+    public static void SetText(Label label, string text)
+    {
+        label.Text = text;
+        label.AccessibilityName = SpokenName(text);
+    }
+
+    /// <summary>The screen reader name for a text: empty (Godot then reads the text itself) when nothing needs rewording.</summary>
+    private static string SpokenName(string text) => Spoken(text) is var spoken && spoken != text ? spoken : "";
+
     public static Label Label(string text, int size = 16, Color? color = null)
     {
-        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.Off };
+        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.Off, AccessibilityName = SpokenName(text) };
         label.AddThemeFontSizeOverride("font_size", FontSize(size));
         if (color is { } c)
         {
@@ -188,7 +219,7 @@ public static class Ui
 
     public static Button Button(string text, Action onPressed, int size = 16)
     {
-        var button = new Button { Text = text, FocusMode = Control.FocusModeEnum.All }; // controllers navigate by focus
+        var button = new Button { Text = text, FocusMode = Control.FocusModeEnum.All, AccessibilityName = SpokenName(text) }; // controllers navigate by focus
         button.AddThemeFontSizeOverride("font_size", FontSize(size));
         button.Pressed += onPressed;
         return button;
@@ -208,6 +239,8 @@ public static class Ui
         button.Text = "";
         button.TooltipText = button.TooltipText.Length > 0 ? button.TooltipText : card is { } c0 ? CardText.Short(c0) : "";
         button.CustomMinimumSize = new Vector2(size * 2.8f, size * 3.9f);
+        button.AccessibilityName = card is { } spoken ? CardText.Spoken(spoken) : caption ?? "Face-down card"; // the face is drawn, so name it
+        button.AccessibilityDescription = selected ? badge is null ? "Selected" : $"Selected, number {badge} to play" : "";
         button.FocusMode = Control.FocusModeEnum.All;
         foreach (var state in new[] { "normal", "hover", "pressed", "disabled", "focus", "hover_pressed" })
         {

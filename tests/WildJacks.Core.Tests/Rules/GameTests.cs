@@ -103,7 +103,7 @@ public class GameTests
 
             var before = game.LifePoints.ToArray();
             game.FinishRound();
-            foreach (var (player, lost) in round.Result.PointsLost)
+            foreach (var (player, lost) in round.Result!.PointsLost)
             {
                 Assert.Equal(before[player] - lost, game.LifePoints[player]);
             }
