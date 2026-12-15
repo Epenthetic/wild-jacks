@@ -17,5 +17,5 @@ Screen readers were the last open item in the accessibility plan (ADR 0033). God
 ## Consequences
 
 - New UI code names any control whose text is mostly symbols. Use `Named` in `TableScreen`, or set `AccessibilityName`. Labels with changing card text go through `Ui.SetText`.
-- Godot documents screen reader detection for Windows, macOS and Linux only. TalkBack (Android) and VoiceOver (iOS) may not read the game yet, even though phones are the first platforms (ADR 0035). Check this on a phone before calling the work done there.
+- In Godot 4.7, screen readers work on Windows, macOS and Linux only. Android (TalkBack) and iOS (VoiceOver) support is in the Godot 4.8 development snapshots, so phones, the first platforms (ADR 0035), get it when the project moves to 4.8. The names and announcements need no changes for that, but check them on a phone then.
 - It hasn't been tried with a real screen reader (NVDA, Narrator) yet. The smoke test only shows that nothing breaks.
