@@ -110,10 +110,12 @@ Online multiplayer is planned but not built.
   - I8 A table view gives the viewer their own hand only; other seats show counts and display only, and in sneak-card
     games only a stack's top card unless the viewer is inspecting that play (tracked by absolute play index, and only
     while the viewer is active). Enforced: `src/WildJacks.Core/Play/TableView.cs` `For`,
-    `src/WildJacks.Core/Rules/Round/Round.Sneak.cs` `InspectingOf`.
+    `src/WildJacks.Core/Rules/Round/Round.Sneak.cs` `InspectingOf`. Tested: `tests/WildJacks.Core.Tests/Play/LocalTableTests.cs`.
   - I9 The local table accepts actions only for the human's own seat. Enforced: `src/WildJacks.Core/Play/LocalTable.cs` `Apply`.
+    Tested: `LocalTableTests` `Every_action_for_another_seat_is_rejected_and_changes_nothing`.
   - I10 An action that isn't allowed changes nothing. Enforced: `src/WildJacks.Core/Rules/Round/Round.cs` `Apply`
-    (validate, then mutate).
+    (validate, then mutate). Tested: every `TestKit.Fails` call compares `TestKit.StateOf` before and after;
+    `tests/WildJacks.Core.Tests/Rules/RejectedActionTests.cs`.
 - sinks: `Round` state (hands, pile, life points)
 
 ### S5 Local game inputs
