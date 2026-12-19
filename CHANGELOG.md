@@ -16,7 +16,7 @@ Notable changes to Wild Jacks (working title Lock & Slam), one line each, linked
 
 ### Changed
 
-- Android APKs built by CI from `main` pushes or manual runs are signed with a throwaway key: uninstall the game before installing one. Release-candidate builds (`v*` tags) are still signed with the real key and install over the previous release ([ADR 0052](docs/decisions/0052-real-android-key-only-for-release-tags.md)).
+- Android APKs built by CI from `main` pushes or manual runs (other than on a `v*` tag) are signed with a throwaway key: uninstall the game before installing one. Release-candidate builds (`v*` tags) are still signed with the real key and install over the previous release ([ADR 0052](docs/decisions/0052-real-android-key-only-for-release-tags.md)).
 - Pinned GitHub actions updated to their Node 24 releases, still pinned by commit SHA ([ADR 0044](docs/decisions/0044-security-audit-fixes.md)).
 - Review branches are pushed only after a security and a docs approval of the exact commit; the author merges every pull request ([ADR 0050](docs/decisions/0050-agent-team-branch-and-review-model.md)).
 - Release-candidate tags (`vX.Y.Z-rcN`) can be pushed by the architect once CI passed and both gates approved that `main` commit for that tag; publish tags stay with the author. `THREAT-MODEL.md` lists the agent team and these tags ([ADR 0051](docs/decisions/0051-release-candidate-tags-pushed-by-the-architect.md)).
@@ -31,7 +31,7 @@ Notable changes to Wild Jacks (working title Lock & Slam), one line each, linked
 
 - CI's token is read-only; in a release run only the `release` job can write ([ADR 0049](docs/decisions/0049-security-baseline-follow-up.md)).
 - A tag build without the Android signing key fails instead of signing with a throwaway key ([ADR 0049](docs/decisions/0049-security-baseline-follow-up.md)).
-- The real Android signing key and its password reach only `v*` tag (release) builds; `main` pushes and manual runs never receive them ([ADR 0052](docs/decisions/0052-real-android-key-only-for-release-tags.md)).
+- The real Android signing key and its password reach only `v*` tag (release) builds; `main` pushes and manual runs on other refs never receive them ([ADR 0052](docs/decisions/0052-real-android-key-only-for-release-tags.md)).
 
 ## [v0.1.0-rc11] - 2026-12-13
 
