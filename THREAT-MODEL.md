@@ -23,8 +23,9 @@ Online multiplayer is planned but not built.
   Trusted for: acting only for their own seat, seeing only what the table shows them.
 - P4 Device user: the person running the game. Controls: `user://settings.cfg`, command-line arguments, the device.
   Trusted for: their own device and game.
-- P5 Maintainer: pushes to `main`, pushes version tags, holds the repository secrets and the Terraform state.
+- P5 Maintainer: merges pull requests into `main`, pushes publish version tags (`vX.Y.Z`), holds the repository secrets and the Terraform state.
   Trusted for: everything.
+- P6 Agent team (ADR 0050, 0051): AI agents working on the maintainer's machine under the maintainer's credentials. The architect agent pushes `troupe/...` review branches and release-candidate tags (`vX.Y.Z-rcN`), each only through a reviewed guard script after the security and docs gates approve the exact commit. Trusted for: proposing changes through pull requests the maintainer merges; the guards prevent mistakes, not a determined actor.
 
 ## Assets
 - A1 Rules text (`RULES.md`, `game/rules/player-rules.md`): tracked since ADR 0045, so it is as private as the repository
@@ -147,4 +148,4 @@ Online multiplayer is planned but not built.
 ## Global invariants
 - G1 No secret value (keystore, passwords, tokens) is in a tracked file. Enforced: `.gitignore`; secrets live in GitHub
   repository secrets and outside the repository.
-- G2 Release builds are produced only by CI from a maintainer's version tag. Enforced: `.github/workflows/release.yml`.
+- G2 Release builds are produced only by CI from a version tag: publish tags from the maintainer (P5), release-candidate tags from the maintainer or the architect agent after both gates approve (P6, ADR 0051). Enforced: `.github/workflows/release.yml`.
