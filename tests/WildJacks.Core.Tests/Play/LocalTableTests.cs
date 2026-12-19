@@ -128,6 +128,123 @@ public class LocalTableTests
     }
 
     [Fact]
+    public void Every_action_for_another_seat_is_rejected_and_changes_nothing()
+    {
+        // THREAT-MODEL I9. A sneak game with at least one play, so inspecting and challenging have something to act on.
+        var options = Instant with { SneakCardsAllowed = true };
+        var table = new LocalTable(options, 3, humanSeat: 0, new Random(7), timing: TableTiming.Instant);
+        var human = new SimpleAgent(new Random(7), attentiveness: 0);
+        for (var frames = 0; table.Stage != TableStage.Playing || table.Round!.ReviewablePlays.Count == 0; frames++)
+        {
+            Assert.True(frames < 10_000, "No play was made.");
+            if (table.Stage == TableStage.ChoosingDealSize)
+            {
+                table.ChooseDealSize(DealSizes.Default);
+                continue;
+            }
+
+            if (table.Stage == TableStage.RoundOver)
+            {
+                table.NextRound();
+                continue;
+            }
+
+            ActAsHuman(table, human);
+            table.Update(Frame);
+        }
+
+        var round = table.Round!;
+        foreach (var bot in new[] { 1, 2 })
+        {
+            Assert.Equal(PlayerStatus.Active, round.StatusOf(bot));
+            var hand = round.HandOf(bot).ToList();
+            var others = new PlayerAction[]
+            {
+                new DrawCard(bot),
+                new PlayCards(bot, hand.Take(1).ToList()),
+                new EndTurn(bot),
+                new AcceptAttack(bot),
+                new Announce(bot, Announcement.LastCard),
+                new Announce(bot, Announcement.Lock), // a false call would forfeit the bot
+                new CallOut(bot, 0),
+                new ArrangeHand(bot, Enumerable.Reverse(hand).ToList()),
+                new Challenge(bot),
+                new InspectPlay(bot),
+                new StopInspecting(bot),
+                new SetHandDisplay(bot, HandDisplay.Stacked),
+            };
+
+            foreach (var action in others)
+            {
+                var before = StateOf(round);
+                var view = table.View()!;
+                var result = table.Apply(action);
+
+                Assert.False(result.Succeeded, $"{action} was accepted for another seat.");
+                Assert.Equal("You can only act for your own seat.", result.Error);
+                Assert.Equal(before, StateOf(round));
+                Assert.Equal(view.Seats, table.View()!.Seats);
+                Assert.Equal(view.MyHand, table.View()!.MyHand);
+                Assert.Same(round, table.Round);
+            }
+        }
+    }
+
+    [Fact]
+    public void A_viewer_who_forfeits_loses_the_inspected_view()
+    {
+        // THREAT-MODEL I8 (the ADR 0044 regression): InspectingOf is null once the viewer is no longer active.
+        var options = Instant with { SneakCardsAllowed = true };
+        var r = Layout(options, "5H", NeverLegalOn5H("2C 6S KD 3D 4D 6D 10D"), "6H 2C 6S KD", "3D 4D", "6D 10D");
+        var game = new Game(options, 3, new Random(0));
+        r.Play(0, "6H 2C 6S");
+        r.Ok(new InspectPlay(2));
+        Assert.Equal(Cs("6H 2C 6S"), TableView.For(game, r, options, 2, p => $"P{p}").RecentPlays[^1].Shown);
+
+        r.Ok(new Announce(2, Announcement.Lock)); // a false call: player 2 forfeits, the round goes on
+        Assert.Equal(PlayerStatus.Forfeited, r.StatusOf(2));
+        Assert.Equal(TurnPhase.AwaitingPlay, r.Phase);
+
+        Assert.Null(r.InspectingOf(2));
+        var view = TableView.For(game, r, options, 2, p => $"P{p}");
+        Assert.Equal(Cs("6S"), view.RecentPlays[^1].Shown);
+        Assert.Equal(3, view.RecentPlays[^1].CardCount);
+        Assert.False(TableView.For(game, r, options, 0, p => $"P{p}").Seats[2].IsInspecting);
+        r.Fails(new InspectPlay(2)); // and can't inspect again
+    }
+
+    [Fact]
+    public void An_inspected_play_that_leaves_the_reviewable_plays_takes_the_inspection_with_it()
+    {
+        // THREAT-MODEL I8 (ADR 0044): after 4 later plays the inspected play is gone, and no later stack is shown in full.
+        var options = Instant with { SneakCardsAllowed = true };
+        var r = Layout(
+            options, "5H", NeverLegalOn5H("2C 6S KC QD 6C 4C 4D 3D QC 10D AS"), "6H 2C 6S KC QD", "6C 4C 4D 3D", "QC 10D AS");
+        var game = new Game(options, 3, new Random(0));
+        TableView ViewOf2() => TableView.For(game, r, options, 2, p => $"P{p}");
+
+        r.Play(0, "6H 2C 6S");
+        r.Play(1, "6C");
+        r.Ok(new InspectPlay(2, PlaysBack: 1)); // not the latest play, so a plays-back index would drift
+        Assert.Equal(Cs("6H 2C 6S"), ViewOf2().RecentPlays[0].Shown);
+        r.Play(2, "QC");
+        r.Play(0, "KC");
+
+        Assert.Equal(3, r.InspectingOf(2)); // the oldest reviewable play, still inspected
+        Assert.Equal(Cs("6H 2C 6S"), ViewOf2().RecentPlays[0].Shown);
+
+        r.Play(1, "4C 4D");
+
+        Assert.Null(r.InspectingOf(2));
+        var view = ViewOf2();
+        Assert.DoesNotContain(view.RecentPlays, p => p.Player == 0 && p.CardCount == 3);
+        Assert.Equal(Cs("4D"), view.RecentPlays[^1].Shown); // a later stack: top card only
+        Assert.Equal(2, view.RecentPlays[^1].CardCount);
+        Assert.All(view.RecentPlays.Where(p => p.Player != 2), p => Assert.Single(p.Shown));
+        Assert.False(TableView.For(game, r, options, 0, p => $"P{p}").Seats[2].IsInspecting);
+    }
+
+    [Fact]
     public void The_view_shows_opponents_counts_but_not_their_cards()
     {
         var table = new LocalTable(GameOptions.Standard, 3, humanSeat: 1, new Random(5));

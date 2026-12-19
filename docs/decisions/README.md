@@ -42,7 +42,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0034 | [Working title "Lock & Slam"](0034-working-title-lock-and-slam.md) | Accepted |
 | 0035 | [Target platforms: mobile first](0035-target-platforms-mobile-first.md) | Accepted |
 | 0036 | [Phone landscape layout](0036-phone-landscape-layout.md) | Accepted |
-| 0037 | [Android test builds in CI](0037-android-test-builds.md) | Accepted |
+| 0037 | [Android test builds in CI](0037-android-test-builds.md) | Accepted, amended by 0049 |
 | 0038 | [First phone playtest: hand visibility, inspecting, menus](0038-playtest-1-table-information.md) | Accepted |
 | 0039 | [Private player rules in CI builds](0039-private-rules-in-ci-builds.md) | Superseded by 0045 |
 | 0040 | [In-game update links](0040-update-links.md) | Accepted |
@@ -54,6 +54,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0046 | [A guided practice round and first-time tips](0046-practice-round-and-tips.md) | Accepted |
 | 0047 | [High-contrast cards](0047-high-contrast-cards.md) | Accepted |
 | 0048 | [Screen reader support](0048-screen-reader-support.md) | Accepted |
+| 0049 | [Security baseline follow-up: token scope, release signing, hidden-information tests](0049-security-baseline-follow-up.md) | Accepted |
 
 ## Template
 

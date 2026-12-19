@@ -8,6 +8,10 @@ on:
   workflow_dispatch:
   workflow_call: # release.yml runs the whole pipeline before publishing
 
+# Least privilege (ADR 0049): the token can only read the repository, also when release.yml calls this workflow.
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/') }}
@@ -168,7 +172,8 @@ jobs:
           templates-sha512: ${{ env.GODOT_TEMPLATES_SHA512 }}
 
       # Signing (ADR 0037): the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets keep one key across builds,
-      # so a new APK installs over the old one. Without them a throwaway key is made, and testers must uninstall first.
+      # so a new APK installs over the old one. Without them a throwaway key is made, and testers must uninstall first;
+      # tag builds (releases) fail instead (ADR 0049).
       # The password reaches only the Export step (ADR 0044), never GITHUB_ENV, so later steps can't read it.
       - name: Signing key
         env:
@@ -177,6 +182,9 @@ jobs:
           ks="$RUNNER_TEMP/playtest.keystore"
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$ks"
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            echo "::error::No ANDROID_KEYSTORE_BASE64 secret: a release must be signed with the real key, not a throwaway one."
+            exit 1
           else
             echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: signing with a throwaway key (uninstall older test builds first)."
             pass=$(openssl rand -hex 16)

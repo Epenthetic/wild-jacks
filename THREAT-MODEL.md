@@ -32,7 +32,7 @@ Online multiplayer is planned but not built.
 - A2 Android signing key (secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`; a copy kept outside the
   repository): whoever holds it can ship an update that installs over testers' builds.
 - A3 Release integrity: the APK and zips on GitHub releases, including the fixed `playtest` release that the game links to.
-- A4 The `GITHUB_TOKEN` with `contents: write` in the release workflow.
+- A4 The `GITHUB_TOKEN` with `contents: write` in the release workflow's `release` job.
 - A5 Hidden game information: other players' hands and cards hidden in stacks. A fairness asset today; a security asset
   once online play exists.
 
@@ -73,8 +73,9 @@ Online multiplayer is planned but not built.
     `.github/workflows/ci.yml` steps `Signing key`, `Export` (android job).
   - I2a Every third-party action is pinned to a full commit SHA. Enforced: `uses:` lines in `.github/workflows/*.yml`
     and `.github/actions/setup-godot/action.yml`.
-  - I3 Only the release workflow has `contents: write`, and it runs only on `v*` tag pushes. Enforced:
-    `.github/workflows/release.yml` `on.push.tags`, `permissions`.
+  - I3 Only the release workflow's `release` job has `contents: write`, and it runs only on `v*` tag pushes; every other
+    job, including the CI jobs a release run calls, gets `contents: read`. Enforced: `.github/workflows/ci.yml`
+    `permissions`; `.github/workflows/release.yml` `on.push.tags`, `permissions` (workflow, jobs `ci` and `release`).
   - I4 No workflow uses `pull_request_target` or `workflow_run`. Enforced: `.github/workflows/*.yml` triggers.
 - sinks: `gh release create` and `gh release upload --clobber`; APK signing; the release environments `stage`/`publish`.
 
@@ -97,7 +98,8 @@ Online multiplayer is planned but not built.
   - I6 Every URL the game opens is built from the compile-time constant `Repo`; none comes from data or input.
     Enforced: `game/scripts/Updates.cs` `Repo`, `LatestDownloadUrl`, `AllReleasesUrl`.
   - I7 Release APKs are signed with the repository keystore when the secrets are set, so Android accepts an update only
-    from the same key. Enforced: `.github/workflows/ci.yml` step `Signing key`; `game/export_presets.cfg` preset `Android`.
+    from the same key; a tag build without the keystore secret fails rather than signing with a throwaway key.
+    Enforced: `.github/workflows/ci.yml` step `Signing key`; `game/export_presets.cfg` preset `Android`.
 - sinks: `OS.ShellOpen`; the `playtest` release files that testers install
 
 ### S4 Rules engine and table view
@@ -108,10 +110,12 @@ Online multiplayer is planned but not built.
   - I8 A table view gives the viewer their own hand only; other seats show counts and display only, and in sneak-card
     games only a stack's top card unless the viewer is inspecting that play (tracked by absolute play index, and only
     while the viewer is active). Enforced: `src/WildJacks.Core/Play/TableView.cs` `For`,
-    `src/WildJacks.Core/Rules/Round/Round.Sneak.cs` `InspectingOf`.
+    `src/WildJacks.Core/Rules/Round/Round.Sneak.cs` `InspectingOf`. Tested: `tests/WildJacks.Core.Tests/Play/LocalTableTests.cs`.
   - I9 The local table accepts actions only for the human's own seat. Enforced: `src/WildJacks.Core/Play/LocalTable.cs` `Apply`.
+    Tested: `LocalTableTests` `Every_action_for_another_seat_is_rejected_and_changes_nothing`.
   - I10 An action that isn't allowed changes nothing. Enforced: `src/WildJacks.Core/Rules/Round/Round.cs` `Apply`
-    (validate, then mutate).
+    (validate, then mutate). Tested: every `TestKit.Fails` call compares `TestKit.StateOf` before and after;
+    `tests/WildJacks.Core.Tests/Rules/RejectedActionTests.cs`.
 - sinks: `Round` state (hands, pile, life points)
 
 ### S5 Local game inputs

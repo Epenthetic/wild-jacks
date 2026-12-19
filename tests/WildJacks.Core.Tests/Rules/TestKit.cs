@@ -46,11 +46,41 @@ internal static class TestKit
         return result;
     }
 
+    /// <summary>Applies an action that must be rejected, and checks that the rejection changed nothing (THREAT-MODEL I10).</summary>
     public static string Fails(this Round round, PlayerAction action)
     {
+        var before = StateOf(round);
         var result = round.Apply(action);
         Assert.False(result.Succeeded, $"Expected {action} to be rejected.");
+        Assert.Empty(result.Events);
+        Assert.Equal(before, StateOf(round));
         return result.Error!;
+    }
+
+    /// <summary>
+    /// Everything a round exposes publicly, as text: hands, piles, phase, turn, timing, log, displays, inspecting and challenge
+    /// windows. Two equal results mean no visible state changed in between.
+    /// </summary>
+    public static string StateOf(Round r)
+    {
+        var lines = new List<string>
+        {
+            $"phase={r.Phase} current={r.CurrentPlayer} direction={r.Direction} now={r.Now} next={r.NextTurnActionAt} drew={r.HasDrawnThisTurn}",
+            $"top={r.TopCard} suit={r.ChosenSuit} run={r.TopRunLength} lock={r.IsLockOnPile} drawPile={r.DrawPileCount} cooldown={r.CooldownEndsAt}",
+            $"pending={string.Join(",", r.PendingAttack ?? Array.Empty<AttackEffect>())} result={r.Result?.Reason} openSneak={r.OpenSneakPlaysBack}",
+            $"log={r.Log.Count} last={(r.Log.Count > 0 ? r.Log[^1] : null)}",
+            $"plays={string.Join(" / ", r.ReviewablePlays.Select(p => $"{p.Player}:{string.Join(",", p.Cards)}"))}",
+        };
+
+        foreach (var p in r.Players)
+        {
+            var challenges = string.Join("", Enumerable.Range(0, 8).Select(back => r.CanChallenge(p, back) ? '1' : '0'));
+            lines.Add(
+                $"p{p} hand=[{string.Join(",", r.HandOf(p))}] status={r.StatusOf(p)} display={r.DisplayOf(p)} " +
+                $"inspecting={r.InspectingOf(p)} exposed={r.CanCallOut(p)} reminders={r.Reminders(p)} challenges={challenges}");
+        }
+
+        return string.Join("\n", lines);
     }
 
     public static ApplyResult Play(this Round round, int player, string cards, Suit? suit = null) =>
