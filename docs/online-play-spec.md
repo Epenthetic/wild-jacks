@@ -29,7 +29,7 @@ The engine was built with online play in mind ([ADR 0002](decisions/0002-pure-cs
 | Gap | Where | Needed for |
 |---|---|---|
 | No serialization: `Card` has a private constructor, and `PlayerAction`/`GameEvent` are polymorphic | `Cards/Card.cs`, `Rules/Model.cs` | Any network protocol |
-| Events carry private cards: `CardDrawn.Card`, `HandArranged.Order`, `PlayInspected.Cards`, and in sneak games the whole `CardsPlayed.Cards` stack | `Rules/Model.cs` | A per-viewer **event projection** (filtered events, not strings) |
+| Events carry private cards: `CardDrawn.Card`, `HandArranged.Order`, `PlayInspected.Cards`, `SneakCaught.Cards`, and in sneak games the whole `CardsPlayed.Cards` stack | `Rules/Model.cs` | A per-viewer **event projection** (filtered events, not strings) |
 | `Round.Apply` accepts an action for any seat; only `LocalTable` checks the seat | `Round.cs`, `Play/LocalTable.cs` | The server binding each connection to its seat |
 | No action for the dealer's deal-size choice or for "next round" | `Rules/Game.cs`, `Play/LocalTable.cs` | Protocol messages for game flow |
 | Errors are English sentences | `Round.cs` | Error codes the client can translate and act on |
@@ -61,7 +61,7 @@ The engine was built with online play in mind ([ADR 0002](decisions/0002-pure-cs
 - One process holds many **rooms**, and each room is one game. A room is single-threaded: actions and ticks are queued and applied in order, so no locks reach Core.
 - The room calls `Tick` from the server's own monotonic clock, at about 10-20 Hz. Clients never send time.
 - Games live in memory only. A server restart ends the games running on it. That's acceptable for friends' games, and persistence can come later.
-- Dealing and reshuffles on the server draw from a cryptographically secure source (`RandomNumberGenerator`), wrapped as a `Random` so Core is unchanged. If games must be reproducible, each room gets a 256-bit seed from that source that feeds a deterministic CSPRNG. The seed never leaves the server, is never logged while the game runs, and is never a 32-bit `System.Random` seed, which a modified client could brute-force from its own hand to recover every other hand. Bots, timing jitter and room codes use separate sources.
+- Dealing and reshuffles on the server draw from a cryptographically secure source (`System.Security.Cryptography.RandomNumberGenerator`, not Godot's class of the same name), wrapped as a `Random` so Core is unchanged. If games must be reproducible, each room gets a 256-bit seed from that source that feeds a deterministic CSPRNG. The seed never leaves the server, is never logged while the game runs, and is never a 32-bit `System.Random` seed, which a modified client could brute-force from its own hand to recover every other hand. Bots, timing jitter and room codes use separate sources.
 
 **The client:**
 - A new `ClientTable`, alongside `LocalTable`. It holds the latest `TableView` snapshot and applies filtered events. `TableScreen` renders from it exactly as it does from `LocalTable`. This also fixes the direct `Round` reads (section 2), which is worth doing even for local play.
@@ -98,7 +98,7 @@ The engine was built with online play in mind ([ADR 0002](decisions/0002-pure-cs
 - `CardsPlayed` in sneak games: other seats get the top card and the stack size only.
 - `SneakCaught`: other seats get the count of cards taken back, not the cards (they return to a hand).
 - Hand contents reach a client only through its own seat's `snapshot`. The server sends a fresh snapshot to the affected seats after a deal, a hand swap and an early sneak catch, rather than adding cards to events.
-- It never sends the bot and assisted-mode queries (`IsLockOnPile`, `CanCallOut`, `OpenSneakPlaysBack`, `Log`, `PlayHistory`). The one exception is `Reminders(seat)`, which is sent only when the table option is on (decision D7) and is then the same for every seat.
+- It never sends the bot and assisted-mode queries (`IsLockOnPile`, `CanCallOut`, `OpenSneakPlaysBack`, `Log`, `PlayHistory`). The one exception is `Reminders(seat)`, sent only when the table option (`AnnouncementReminders`) is on for everyone (decision D7). Its Lock reminder is then the same for every seat; its "Last card" reminder concerns only that seat's own hand.
 - The ADR 0049 gate tests are extended to the projection. For every event type and every seat, they check that nothing reaches a seat that `TableView.For` wouldn't show it.
 
 ## 5. Timing and fairness
