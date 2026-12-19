@@ -64,8 +64,8 @@ Online multiplayer is planned but not built.
 ## Surfaces
 ### S1 CI and release pipeline
 - paths: `.github/workflows/*.yml`
-- reached by: P1, P2, P5
-- input: pull request code and workflows (P1); action and tool releases (P2); version tags and secrets (P5)
+- reached by: P1, P2, P5, P6
+- input: pull request code and workflows (P1); action and tool releases (P2); version tags and secrets (P5); review branches and release-candidate tags (P6)
 - invariants:
   - I1 Jobs that read secrets do not run for pull requests. Enforced: `.github/workflows/ci.yml` jobs `export` and
     `android` (`if: github.event_name != 'pull_request'`).
@@ -94,7 +94,7 @@ Online multiplayer is planned but not built.
 
 ### S3 Update links and release distribution
 - paths: `game/scripts/Updates.cs`, `game/scripts/SettingsScreen.cs`, `.github/workflows/release.yml`
-- reached by: P5 (and P1/P2 through S1)
+- reached by: P5, P6 (release-candidate tags) (and P1/P2 through S1)
 - input: release assets; the URLs the game opens
 - invariants:
   - I6 Every URL the game opens is built from the compile-time constant `Repo`; none comes from data or input.
@@ -135,7 +135,7 @@ Online multiplayer is planned but not built.
 
 ### S6 Repository content and dev tooling
 - paths: `.gitignore`, `.githooks/*`, `tools/*.py`, `infra/terraform/**`
-- reached by: P5 (and P1 through pull requests that edit these files)
+- reached by: P5 (and P1 and P6 through pull requests that edit these files)
 - input: staged diffs, Terraform variables and state
 - invariants:
   - I13 Terraform state and variable files are ignored by git. Enforced: `.gitignore` (`*.tfstate`, `*.tfvars`).
