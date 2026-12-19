@@ -1,6 +1,6 @@
 # 0050. Agent team branch and review model
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [0051](0051-release-candidate-tags-pushed-by-the-architect.md) (the architect may push release-candidate tags)
 - **Date:** 2026-12-18
 
 ## Context

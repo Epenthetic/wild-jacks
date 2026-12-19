@@ -55,7 +55,8 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0047 | [High-contrast cards](0047-high-contrast-cards.md) | Accepted |
 | 0048 | [Screen reader support](0048-screen-reader-support.md) | Accepted |
 | 0049 | [Security baseline follow-up: token scope, release signing, hidden-information tests](0049-security-baseline-follow-up.md) | Accepted |
-| 0050 | [Agent team branch and review model](0050-agent-team-branch-and-review-model.md) | Accepted |
+| 0050 | [Agent team branch and review model](0050-agent-team-branch-and-review-model.md) | Accepted, amended by 0051 |
+| 0051 | [Release-candidate tags pushed by the architect](0051-release-candidate-tags-pushed-by-the-architect.md) | Accepted |
 
 ## Template
 

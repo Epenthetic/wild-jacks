@@ -15,6 +15,7 @@ Notable changes to Wild Jacks (working title Lock & Slam), one line each, linked
 
 - Pinned GitHub actions updated to their Node 24 releases, still pinned by commit SHA ([ADR 0044](docs/decisions/0044-security-audit-fixes.md)).
 - Review branches are pushed only after a security and a docs approval of the exact commit; the author merges every pull request ([ADR 0050](docs/decisions/0050-agent-team-branch-and-review-model.md)).
+- Release-candidate tags (`vX.Y.Z-rcN`) can be pushed by the architect once CI passed and both gates approved that `main` commit for that tag; publish tags stay with the author ([ADR 0051](docs/decisions/0051-release-candidate-tags-pushed-by-the-architect.md)).
 - The changelog lists releases `v0.1.0-rc1` to `v0.1.0-rc11`, and Security comes last in each section list, as Keep a Changelog orders it.
 - Docs brought up to date: the Godot import step and CI's time limits in `docs/tech-stack.md`, the "Not built yet" list in `docs/architecture.md`, and the status of ADR 0026, 0030 and 0044 ([ADR 0045](docs/decisions/0045-rules-tracked-in-the-repo.md), [0049](docs/decisions/0049-security-baseline-follow-up.md)).
 

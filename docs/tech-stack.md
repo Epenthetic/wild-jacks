@@ -103,6 +103,8 @@ Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Andr
 | stage | GitHub prerelease | Tag with a hyphen, e.g. `git tag v0.1.0-rc1 && git push origin v0.1.0-rc1` |
 | publish | GitHub release | Plain version tag, e.g. `v0.1.0` |
 
+Release-candidate (stage) tags go on the current `main` commit and are pushed by the architect through a reviewed guard script, after both review gates approve that commit for that tag; publish tags stay with the author ([ADR 0051](decisions/0051-release-candidate-tags-pushed-by-the-architect.md), [development-process.md](development-process.md)).
+
 `release.yml` runs the full CI pipeline, then attaches zipped Windows and Linux builds and the Android APK to the release. It also replaces the files in the fixed `playtest` release, which the game's Settings > Updates links to (ADR 0040). CI stamps the tag (or `dev-<commit>`) into `application/config/version`.
 
 ## Infrastructure as code ([ADR 0027](decisions/0027-releases-and-repo-settings-as-code.md))
