@@ -18,6 +18,10 @@ Notable changes to Wild Jacks (working title Lock & Slam), one line each, linked
 - The changelog lists releases `v0.1.0-rc1` to `v0.1.0-rc11`, and Security comes last in each section list, as Keep a Changelog orders it.
 - Docs brought up to date: the Godot import step and CI's time limits in `docs/tech-stack.md`, the "Not built yet" list in `docs/architecture.md`, and the status of ADR 0026, 0030 and 0044 ([ADR 0045](docs/decisions/0045-rules-tracked-in-the-repo.md), [0049](docs/decisions/0049-security-baseline-follow-up.md)).
 
+### Fixed
+
+- Five game scripts (`Controller`, `FitContainer`, `Haptics`, `PadCheck`, `Updates`) now have their Godot `.uid` files committed, so clean clones and CI get the same script UIDs instead of fresh random ones.
+
 ### Security
 
 - CI's token is read-only; in a release run only the `release` job can write ([ADR 0049](docs/decisions/0049-security-baseline-follow-up.md)).
