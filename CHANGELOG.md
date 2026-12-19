@@ -4,21 +4,24 @@ Notable changes to Wild Jacks (working title Lock & Slam), one line each, linked
 
 ## [Unreleased]
 
+## [v0.1.0-rc12] - 2026-12-19
+
 ### Added
 
-- Screen reader support: spoken names for cards and symbol-only controls, and announcements of new log lines, turn changes and refused moves; Godot 4.7 supports it on desktop only, phones wait for Godot 4.8 ([ADR 0048](docs/decisions/0048-screen-reader-support.md)).
+- Screen reader support on desktop (Windows, Linux): spoken names for cards and symbol-only controls, and announcements of new log lines, turn changes and refused moves. Phones wait for Godot 4.8 ([ADR 0048](docs/decisions/0048-screen-reader-support.md)).
 - Tests for the hidden-information gate: every rejected action leaves the round unchanged, actions for another seat are refused, and an inspected play stops showing on forfeit or once it leaves the reviewable plays ([ADR 0049](docs/decisions/0049-security-baseline-follow-up.md)).
-- `docs/development-process.md`: agent roles, branches and the review flow ([ADR 0050](docs/decisions/0050-agent-team-branch-and-review-model.md)).
 - A README with what the game is, how to build, test and run it, and a map of the docs.
-- `docs/online-play-spec.md`: a draft spec for online play (server-authoritative rooms, per-seat projection, fairness in timed calls, bots for dropped players, build plan and open decisions); no code yet.
+- `docs/development-process.md`: agent roles, branches, the review flow and the release flow ([ADR 0050](docs/decisions/0050-agent-team-branch-and-review-model.md), [0051](docs/decisions/0051-release-candidate-tags-pushed-by-the-architect.md)).
+- `docs/online-play-spec.md`: a draft spec for online play (server-authoritative rooms, per-seat projection, fairness in timed calls, bots for dropped players, build plan and open decisions). It is a design document only: online play is not in this build.
 
 ### Changed
 
+- Android APKs built by CI from `main` pushes or manual runs are signed with a throwaway key: uninstall the game before installing one. Release-candidate builds (`v*` tags) are still signed with the real key and install over the previous release ([ADR 0052](docs/decisions/0052-real-android-key-only-for-release-tags.md)).
 - Pinned GitHub actions updated to their Node 24 releases, still pinned by commit SHA ([ADR 0044](docs/decisions/0044-security-audit-fixes.md)).
 - Review branches are pushed only after a security and a docs approval of the exact commit; the author merges every pull request ([ADR 0050](docs/decisions/0050-agent-team-branch-and-review-model.md)).
-- Release-candidate tags (`vX.Y.Z-rcN`) can be pushed by the architect once CI passed and both gates approved that `main` commit for that tag; publish tags stay with the author ([ADR 0051](docs/decisions/0051-release-candidate-tags-pushed-by-the-architect.md)).
+- Release-candidate tags (`vX.Y.Z-rcN`) can be pushed by the architect once CI passed and both gates approved that `main` commit for that tag; publish tags stay with the author. `THREAT-MODEL.md` lists the agent team and these tags ([ADR 0051](docs/decisions/0051-release-candidate-tags-pushed-by-the-architect.md)).
 - The changelog lists releases `v0.1.0-rc1` to `v0.1.0-rc11`, and Security comes last in each section list, as Keep a Changelog orders it.
-- Docs brought up to date: the Godot import step and CI's time limits in `docs/tech-stack.md`, the "Not built yet" list in `docs/architecture.md`, and the status of ADR 0026, 0030 and 0044 ([ADR 0045](docs/decisions/0045-rules-tracked-in-the-repo.md), [0049](docs/decisions/0049-security-baseline-follow-up.md)).
+- Docs brought up to date: the Godot import step and CI's time limits in `docs/tech-stack.md`, the "Not built yet" list in `docs/architecture.md`, and the status of ADR 0026, 0030, 0037 and 0044 ([ADR 0045](docs/decisions/0045-rules-tracked-in-the-repo.md), [0049](docs/decisions/0049-security-baseline-follow-up.md)).
 
 ### Fixed
 
@@ -28,7 +31,7 @@ Notable changes to Wild Jacks (working title Lock & Slam), one line each, linked
 
 - CI's token is read-only; in a release run only the `release` job can write ([ADR 0049](docs/decisions/0049-security-baseline-follow-up.md)).
 - A tag build without the Android signing key fails instead of signing with a throwaway key ([ADR 0049](docs/decisions/0049-security-baseline-follow-up.md)).
-- The real Android signing key reaches only `v*` tag (release) builds; APKs from `main` and manual runs are signed with a throwaway key, so testers uninstall before installing one ([ADR 0052](docs/decisions/0052-real-android-key-only-for-release-tags.md)).
+- The real Android signing key and its password reach only `v*` tag (release) builds; `main` pushes and manual runs never receive them ([ADR 0052](docs/decisions/0052-real-android-key-only-for-release-tags.md)).
 
 ## [v0.1.0-rc11] - 2026-12-13
 
