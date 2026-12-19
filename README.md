@@ -1,1 +1,45 @@
-# wild-jacks
+# Wild Jacks (Lock & Slam)
+
+Lock & Slam is a turn-based card game for two to six players, adapted from a home game played for decades, presented by the cowboy mascot Wild Jack. "Lock & Slam" is the working title players see; "Wild Jacks" is the code name used in the code, the repo and the docs ([ADR 0034](docs/decisions/0034-working-title-lock-and-slam.md)). It's written in C# with Godot 4 .NET, mobile first ([ADR 0035](docs/decisions/0035-target-platforms-mobile-first.md)), and today you play one local table against computer opponents.
+
+## Status
+
+Private test builds only: release candidates `v0.1.0-rc1` to `v0.1.0-rc11`, published as GitHub prereleases with Windows and Linux zips and an Android APK ([ADR 0027](docs/decisions/0027-releases-and-repo-settings-as-code.md), [0037](docs/decisions/0037-android-test-builds.md)). Online play is still to be scoped. The repo is private and holds the game rules, so it must stay private ([ADR 0045](docs/decisions/0045-rules-tracked-in-the-repo.md)).
+
+## Prerequisites
+
+- .NET 8 runtime and a .NET SDK that builds `net8.0` (CI installs 8.0 and 9.0; Android exports need 9.0).
+- Godot 4.7.2 .NET (mono) to run the game; on Windows use the `_console.exe` binary for headless runs.
+- Python 3 for the docs check (CI uses 3.12).
+
+Versions and the author's local paths are in [docs/tech-stack.md](docs/tech-stack.md).
+
+## Build, test and run
+
+`godot` below is the Godot 4.7.2 .NET console binary.
+
+```powershell
+git config core.hooksPath .githooks   # once per clone: docs check before each commit
+python tools/check_docs.py            # docs match the code
+dotnet build WildJacks.sln
+dotnet test  WildJacks.sln
+
+# Headless only, as CI does: import first, then a bot plays a whole game through the real UI
+godot --headless --path game --import
+godot --headless --path game -- --smoke
+godot --headless --path game -- --smoke --lesson   # the practice round
+```
+
+To play, open `game/project.godot` in the Godot editor and run it. The other dev flags (screenshots, phone layout, controller checks) and CI details are in [docs/tech-stack.md](docs/tech-stack.md).
+
+## Docs
+
+| Need | Read |
+| ---- | ---- |
+| Entry point for coding agents: rules for working here, roadmap | [CLAUDE.md](CLAUDE.md) |
+| How the code is organized | [docs/architecture.md](docs/architecture.md) |
+| Tools, versions, commands, CI, releases | [docs/tech-stack.md](docs/tech-stack.md) |
+| Engine phases, actions, events | [docs/game-loop-state.md](docs/game-loop-state.md) |
+| Why things are the way they are | [docs/decisions/](docs/decisions/README.md) |
+| What changed in each release | [CHANGELOG.md](CHANGELOG.md) |
+| How work is done: roles, branches, reviews | [docs/development-process.md](docs/development-process.md) |

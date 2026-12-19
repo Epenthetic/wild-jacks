@@ -32,7 +32,10 @@ tests/WildJacks.Core.Tests     xUnit, exact layouts + agent simulations
 ```text
 wild-jacks/
 ├── CLAUDE.md                    # entry point for agents; points here
+├── README.md                    # what the game is, build/test/run, doc map
+├── CHANGELOG.md                 # notable changes per release (Keep a Changelog)
 ├── RULES.md                     # the game rules (master copy, ADR 0045)
+├── THREAT-MODEL.md              # assets, threats and invariants for security reviews (ADR 0044)
 ├── WildJacks.sln                # Core + Tests + Game
 ├── docs/
 │   ├── architecture.md          # this file
