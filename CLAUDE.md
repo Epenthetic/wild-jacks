@@ -33,7 +33,7 @@ Stale guides derail development. Any change that makes a decision or alters the 
 - **Cross-platform**, written in C#. Mobile first (Android, iOS), then Windows; long term also macOS, Xbox, PlayStation, Switch ([ADR 0035](docs/decisions/0035-target-platforms-mobile-first.md)).
 - **Modular:** build components so they can be expanded or changed on demand based on needs, tests and feedback. Milestone order is flexible.
 - **Pipeline** with dev, test, stage and publish environments, using Terraform for infrastructure (split with CI to be confirmed; see tech-stack.md).
-- **Protected main branch** once the prototype exists: all changes reach `main` through reviewed pull requests, never by pushing directly. Until GitHub can enforce it, agents work on `troupe/...` review branches that need a security and a docs approval, and the author merges every pull request ([ADR 0050](docs/decisions/0050-agent-team-branch-and-review-model.md), [docs/development-process.md](docs/development-process.md)).
+- **Protected main branch** once the prototype exists: all changes reach `main` through reviewed pull requests, never by pushing directly. Until GitHub can enforce it, agents work on `troupe/...` review branches that need a security and a docs approval, and the author merges every pull request. Agents other than the architect never push, and no agent opens or merges pull requests or starts workflow runs ([ADR 0050](docs/decisions/0050-agent-team-branch-and-review-model.md), [docs/development-process.md](docs/development-process.md)).
 - More to come from the author.
 
 ## Commands
@@ -47,7 +47,7 @@ git config core.hooksPath .githooks  # once per clone
 
 Routine work (completion, commit drafts) can go to the author's local Ollama models; rules logic and design never do ([ADR 0022](docs/decisions/0022-local-model-for-routine-dev-work.md)).
 
-Godot paths, the `--import` step and headless runs (headless only for agents): see [docs/tech-stack.md](docs/tech-stack.md). Godot projects don't enable implicit usings: add `using System.Linq;` and similar in `game/` scripts.
+Godot paths, the `--import` step and headless runs: see [docs/tech-stack.md](docs/tech-stack.md). Agents run Godot headless only ([docs/development-process.md](docs/development-process.md)). Godot projects don't enable implicit usings: add `using System.Linq;` and similar in `game/` scripts.
 
 ## Conventions
 
