@@ -38,6 +38,7 @@ wild-jacks/
 │   ├── architecture.md          # this file
 │   ├── tech-stack.md
 │   ├── game-loop-state.md       # engine phases, actions, events
+│   ├── development-process.md   # agent roles, branches, review flow
 │   └── decisions/               # numbered decision records
 ├── .claude/skills/              # project skills for Claude Code
 ├── .github/                     # CI and release workflows, setup-godot action (ADR 0026, 0027)
