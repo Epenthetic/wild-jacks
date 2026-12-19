@@ -1,6 +1,6 @@
 # Architecture
 
-_Last updated: 2026-12-12. Update this file in the same commit as any structural change (see [ADR 0013](decisions/0013-docs-and-decision-records.md))._
+_Last updated: 2026-12-19. Update this file in the same commit as any structural change (see [ADR 0013](decisions/0013-docs-and-decision-records.md))._
 
 Wild Jacks is split into a pure C# rules engine and a Godot presentation layer. The game rules are in [RULES.md](../RULES.md).
 
@@ -32,12 +32,16 @@ tests/WildJacks.Core.Tests     xUnit, exact layouts + agent simulations
 ```text
 wild-jacks/
 ├── CLAUDE.md                    # entry point for agents; points here
+├── README.md                    # what the game is, build/test/run, doc map
+├── CHANGELOG.md                 # notable changes per release (Keep a Changelog)
 ├── RULES.md                     # the game rules (master copy, ADR 0045)
+├── THREAT-MODEL.md              # assets, threats and invariants for security reviews (ADR 0044)
 ├── WildJacks.sln                # Core + Tests + Game
 ├── docs/
 │   ├── architecture.md          # this file
 │   ├── tech-stack.md
 │   ├── game-loop-state.md       # engine phases, actions, events
+│   ├── development-process.md   # agent roles, branches, review flow
 │   └── decisions/               # numbered decision records
 ├── .claude/skills/              # project skills for Claude Code
 ├── .github/                     # CI and release workflows, setup-godot action (ADR 0026, 0027)
@@ -130,7 +134,10 @@ Details of phases, actions and events: [game-loop-state.md](game-loop-state.md).
 
 ## Not built yet
 
-- Animation; painted art to replace the vector placeholders where wanted (ADR 0028).
-- Settings menus, assisted mode UI.
+- Painted art to replace the code-drawn art where wanted (ADR 0028).
+- An iOS export job (needs a macOS runner and Apple signing; ADR 0035, 0037).
+- Screen readers on phones: they wait for Godot 4.8 (ADR 0048).
 - Branch protection is ready in Terraform but needs GitHub Pro or a public repo (see [tech-stack.md](tech-stack.md)).
-- Online multiplayer (needs a per-player event filter and an authoritative host).
+- Online multiplayer, still to be scoped (needs a per-player event filter and an authoritative host).
+
+Built since this list was first written: table animation (`TableFx`, ADR 0031) and the setup, settings and rules screens with assisted mode (ADR 0030).

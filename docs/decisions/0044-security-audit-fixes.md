@@ -1,6 +1,6 @@
 # 0044. Security audit fixes: CI supply chain, dev flags, inspect index
 
-- **Status:** Accepted
+- **Status:** Accepted, extended by [0049](0049-security-baseline-follow-up.md) (tests for the inspect fix)
 - **Date:** 2026-12-12
 
 ## Context

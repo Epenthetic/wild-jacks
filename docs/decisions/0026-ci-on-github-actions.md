@@ -1,6 +1,6 @@
 # 0026. CI runs on GitHub Actions; environments and Terraform wait for the author
 
-- **Status:** Accepted, extended by [0027](0027-releases-and-repo-settings-as-code.md)
+- **Status:** Accepted, extended by [0027](0027-releases-and-repo-settings-as-code.md); amended by [0045](0045-rules-tracked-in-the-repo.md) (the rules are tracked, and CI builds pack the player rules) and [0049](0049-security-baseline-follow-up.md) (`ci.yml` runs with a read-only token)
 - **Date:** 2026-12-09
 
 ## Context

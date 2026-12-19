@@ -10,6 +10,9 @@ A turn-based card game for 2+ players, adapted from a home game played for decad
 | Tools, versions, commands, platforms | [docs/tech-stack.md](docs/tech-stack.md) |
 | Engine phases, actions, events | [docs/game-loop-state.md](docs/game-loop-state.md) |
 | Why things are the way they are | [docs/decisions/](docs/decisions/README.md) |
+| Overview, build/test/run | [README.md](README.md) |
+| What changed, release by release | [CHANGELOG.md](CHANGELOG.md) |
+| How agents work here: roles, branches, reviews | [docs/development-process.md](docs/development-process.md) |
 | The game rules | [RULES.md](RULES.md) |
 
 Project skills in `.claude/skills/`: `update-docs`, `record-rule-answer`, `implement-rule`. Use them.
@@ -30,7 +33,7 @@ Stale guides derail development. Any change that makes a decision or alters the 
 - **Cross-platform**, written in C#. Mobile first (Android, iOS), then Windows; long term also macOS, Xbox, PlayStation, Switch ([ADR 0035](docs/decisions/0035-target-platforms-mobile-first.md)).
 - **Modular:** build components so they can be expanded or changed on demand based on needs, tests and feedback. Milestone order is flexible.
 - **Pipeline** with dev, test, stage and publish environments, using Terraform for infrastructure (split with CI to be confirmed; see tech-stack.md).
-- **Protected main branch** once the prototype exists: all changes reach `main` through reviewed pull requests, never by pushing directly.
+- **Protected main branch** once the prototype exists: all changes reach `main` through reviewed pull requests, never by pushing directly. Until GitHub can enforce it, agents work on `troupe/...` review branches that need a security and a docs approval, and the author merges every pull request ([ADR 0050](docs/decisions/0050-agent-team-branch-and-review-model.md), [docs/development-process.md](docs/development-process.md)).
 - More to come from the author.
 
 ## Commands
@@ -44,7 +47,7 @@ git config core.hooksPath .githooks  # once per clone
 
 Routine work (completion, commit drafts) can go to the author's local Ollama models; rules logic and design never do ([ADR 0022](docs/decisions/0022-local-model-for-routine-dev-work.md)).
 
-Godot paths and headless run: see [docs/tech-stack.md](docs/tech-stack.md). Godot projects don't enable implicit usings: add `using System.Linq;` and similar in `game/` scripts.
+Godot paths, the `--import` step and headless runs (headless only for agents): see [docs/tech-stack.md](docs/tech-stack.md). Godot projects don't enable implicit usings: add `using System.Linq;` and similar in `game/` scripts.
 
 ## Conventions
 
@@ -64,7 +67,7 @@ Godot paths and headless run: see [docs/tech-stack.md](docs/tech-stack.md). Godo
 6. ~~Docs structure: architecture, tech stack, game loop, decision records, skills~~
 7. Godot UI for local play: first playable table done (`LocalTable`, `TableView`, code-built UI in a clean modern Southern style: cowboy Jacks, cow Queens, pig Kings, horse Jokers, the cowboy mascot on menu screens (ADR 0028, 0032), smoke test, `TacticalAgent` opponents, 3-10 s pause setting, watching after elimination, measured agent tuning, drag-to-reorder, animation as a cosmetic layer (ADR 0031), phone landscape layout, first phone playtest fixes and portrait for 2-4 players (ADR 0036, 0038, 0041); 202 tests)
 8. ~~Settings menus (game length, custom options, assisted mode)~~: standard/custom setup, assisted hints, saved player settings, rules screen (ADR 0030); guided practice round and first-time tips (ADR 0046)
-9. ~~Git repo~~ (private GitHub repo `Epenthetic/wild-jacks`, branch `main`); CI on GitHub Actions (build, tests, smoke test, Windows/Linux exports, Android APK), tag-based stage/publish releases, Terraform for repo settings; still to do: branch protection (needs GitHub Pro or a public repo)
+9. ~~Git repo~~ (private GitHub repo `Epenthetic/wild-jacks`, branch `main`); CI on GitHub Actions (build, tests, smoke test, Windows/Linux exports, Android APK), tag-based stage/publish releases, Terraform for repo settings; agent team branch and review model (ADR 0050); still to do: branch protection (needs GitHub Pro or a public repo)
 10. Online multiplayer (to be scoped)
 11. Accessibility (ADR 0033, in progress): done: text size, four-color deck, turn marker, vibration for phones and controllers, phone portrait, controller navigation (ADR 0041-0043), high-contrast cards (ADR 0047), screen reader names and announcements (ADR 0048); to do: screen readers on phones (needs Godot 4.8). New UI code takes font sizes from `Ui.FontSize`, stays focusable and names symbol-only controls for screen readers
 

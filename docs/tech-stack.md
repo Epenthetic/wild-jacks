@@ -1,6 +1,6 @@
 # Tech stack
 
-_Last updated: 2026-12-18. Update when a tool, version or platform decision changes, and add a decision record for the reason._
+_Last updated: 2026-12-19. Update when a tool, version or platform decision changes, and add a decision record for the reason._
 
 | Area          | Choice                                         | Notes |
 | ------------- | ---------------------------------------------- | ----- |
@@ -39,11 +39,17 @@ dotnet test  WildJacks.sln
 python tools/check_docs.py          # docs match the code
 git config core.hooksPath .githooks # once per clone: enable the hooks
 
+# Import the project first (CI does this before every headless run and export; a fresh clone needs it)
+& "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path game --import
+
 # Run the Godot project headless (prints to stdout)
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path game --quit-after 10
 
 # Smoke test: a bot plays the human seat through the real UI at 20x speed until the game ends
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path game -- --smoke
+# CI runs it twice, the whole game and then with --lesson, each under `timeout 300` (5 minutes),
+# and passes only if the output contains "Smoke test passed". The test job has a 20-minute limit,
+# the export and android jobs 30 minutes each.
 # Add --smoke-seed=N for a repeatable deal, --smoke-players=N (2-6) for a different table size,
 # or --lesson to play the practice round instead
 # These flags work only in the editor or other debug builds; release exports ignore the command line (ADR 0044).

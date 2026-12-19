@@ -31,11 +31,11 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0023 | [A Core play layer drives tables; the first UI is built in code](0023-play-layer-and-code-built-ui.md) | Accepted |
 | 0024 | [A tactical agent is the default opponent](0024-tactical-agent-default-opponent.md) | Accepted, amended by 0025 |
 | 0025 | [The tactical agent weighs Lock risk and is tuned by measurement](0025-tactical-agent-tuned-by-measurement.md) | Accepted |
-| 0026 | [CI runs on GitHub Actions; environments and Terraform wait for the author](0026-ci-on-github-actions.md) | Accepted, extended by 0027 |
+| 0026 | [CI runs on GitHub Actions; environments and Terraform wait for the author](0026-ci-on-github-actions.md) | Accepted, extended by 0027, amended by 0045 and 0049 |
 | 0027 | [Releases go to GitHub Releases; Terraform manages repo settings](0027-releases-and-repo-settings-as-code.md) | Accepted |
 | 0028 | [Clean, modern, Southern art, drawn in code](0028-southern-modern-art-drawn-in-code.md) | Accepted |
 | 0029 | [Engine updates for the author's round-23 answers](0029-engine-updates-for-round-23-answers.md) | Accepted |
-| 0030 | [Menus, player settings and an in-game rules screen](0030-menus-player-settings-and-rules-screen.md) | Accepted |
+| 0030 | [Menus, player settings and an in-game rules screen](0030-menus-player-settings-and-rules-screen.md) | Accepted, amended by 0045 |
 | 0031 | [Table animation as a cosmetic layer](0031-table-animation-as-a-cosmetic-layer.md) | Accepted |
 | 0032 | [Cowboy Jacks, the mascot everywhere, and a working title](0032-cowboy-jacks-mascot-and-working-title.md) | Accepted |
 | 0033 | [Accessibility plan](0033-accessibility-plan.md) | Accepted (in progress) |
@@ -49,12 +49,13 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0041 | [Phone portrait layout for small tables](0041-phone-portrait-layout.md) | Accepted |
 | 0042 | [First accessibility settings](0042-accessibility-settings.md) | Accepted |
 | 0043 | [Controller and keyboard navigation](0043-controller-navigation.md) | Accepted |
-| 0044 | [Security audit fixes: CI supply chain, dev flags, inspect index](0044-security-audit-fixes.md) | Accepted |
+| 0044 | [Security audit fixes: CI supply chain, dev flags, inspect index](0044-security-audit-fixes.md) | Accepted, extended by 0049 |
 | 0045 | [Track the rules in the private repo](0045-rules-tracked-in-the-repo.md) | Accepted |
 | 0046 | [A guided practice round and first-time tips](0046-practice-round-and-tips.md) | Accepted |
 | 0047 | [High-contrast cards](0047-high-contrast-cards.md) | Accepted |
 | 0048 | [Screen reader support](0048-screen-reader-support.md) | Accepted |
 | 0049 | [Security baseline follow-up: token scope, release signing, hidden-information tests](0049-security-baseline-follow-up.md) | Accepted |
+| 0050 | [Agent team branch and review model](0050-agent-team-branch-and-review-model.md) | Accepted |
 
 ## Template
 
