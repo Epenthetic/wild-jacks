@@ -11,7 +11,7 @@ On 2026-12-18 the author handed day-to-day development to a team of AI coding ag
 
 - **Option A, review branches pushed by the architect.** Agents work on local `troupe/HO-wild-jacks-NN-NNN` branches from `main`. When a branch's latest commit has an APPROVE from the security gate and from the docs gate, each naming that exact commit, the architect pushes the branch through a reviewed guard script. Changes under `.github/` also need the security gate's explicit approval.
 - **The guard script** pushes only `troupe/...` branches with both approvals on their latest commit; never `main`, never tags, never a force push. It is used only in the exact version the security gate reviewed; any change needs a new review.
-- **The author opens and merges every pull request.** Agents never push `main` or tags, never merge and never change remotes.
+- **The author opens and merges every pull request.** Agents other than the architect never push. The architect pushes only through the guard script. No agent opens or merges pull requests, starts workflow runs, or changes remotes.
 - **Accepted limit:** without branch protection, the guard prevents mistakes, not a determined actor. The author accepted this on 2026-12-18.
 
 Alternatives considered (the author chose against each):

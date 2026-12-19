@@ -22,7 +22,7 @@ Work orders and verdicts are kept outside the repository. Decisions that outlive
 - All work happens on branches named `troupe/HO-wild-jacks-NN-NNN`, made from `main`. `NN` is the number of the role that opened the work order, `NNN` its own counter.
 - One branch per work order. Two agents never work in the same checkout at the same time.
 - Agents commit with `git commit -m "..."`, which skips the local-model commit-message hook (ADR 0022); the docs check still runs before every commit.
-- Agents never push `main` or tags, never merge, never rebase shared work and never change remotes.
+- Only the architect pushes, and only `troupe/...` review branches through the reviewed guard script (step 4 below). No other agent or tool runs `git push`, opens or merges pull requests, or starts workflow runs. Agents never merge, never rebase shared work and never change remotes.
 
 ## Review flow
 
