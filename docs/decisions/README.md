@@ -42,7 +42,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0034 | [Working title "Lock & Slam"](0034-working-title-lock-and-slam.md) | Accepted |
 | 0035 | [Target platforms: mobile first](0035-target-platforms-mobile-first.md) | Accepted |
 | 0036 | [Phone landscape layout](0036-phone-landscape-layout.md) | Accepted |
-| 0037 | [Android test builds in CI](0037-android-test-builds.md) | Accepted |
+| 0037 | [Android test builds in CI](0037-android-test-builds.md) | Accepted, amended by 0049 |
 | 0038 | [First phone playtest: hand visibility, inspecting, menus](0038-playtest-1-table-information.md) | Accepted |
 | 0039 | [Private player rules in CI builds](0039-private-rules-in-ci-builds.md) | Superseded by 0045 |
 | 0040 | [In-game update links](0040-update-links.md) | Accepted |
