@@ -54,10 +54,10 @@ The engine was built with online play in mind ([ADR 0002](decisions/0002-pure-cs
 
 **Why this and not the alternatives:**
 - **Lockstep** (every client runs the full game and only actions are sent) would hand every client every hidden card, so cheating is trivial. It's also fragile here: games can't be replayed from a seed (section 2), desktop runs .NET 8 while Android runs .NET 9 with no guarantee their `System.Random` agree, and each client ticks on its own frame time.
-- **A player's device as host** keeps the server-authoritative design but runs it on one player's phone or PC. It costs nothing to run, but the host can see every card, it ends the game if the host leaves, and phones usually can't accept incoming connections without a relay server anyway. That relay would cost about as much as running the game server itself. It stays available as a fallback for LAN or desktop play (section 9, decision D2).
+- **A player's device as host** keeps the server-authoritative design but runs it on one player's phone or PC. It costs nothing to run, but the host can see every card, it ends the game if the host leaves, and phones on mobile networks often can't accept incoming connections, so a relay server would likely be needed. We expect a relay to cost about as much as the game server (not checked). It stays available as a fallback for LAN or desktop play (section 9, decision D2).
 
 **The server process:**
-- A small .NET 8 console app (`src/WildJacks.Server`) that references Core and the play layer's bots. It's a new project, with no Godot.
+- A small .NET 8 console app (`src/WildJacks.Server`) that references Core, which already holds the bots (`AI/`). It's a new project, with no Godot.
 - One process holds many **rooms**, and each room is one game. A room is single-threaded: actions and ticks are queued and applied in order, so no locks reach Core.
 - The room calls `Tick` from the server's own monotonic clock, at about 10-20 Hz. Clients never send time.
 - Games live in memory only. A server restart ends the games running on it. That's acceptable for friends' games, and persistence can come later.
@@ -114,7 +114,7 @@ Four calls are races, where the first valid call wins:
 - The client shows the server's countdowns, sent as deadlines in server time, rather than its own timers.
 - Before building further, the D2c spike (section 8) measures whether this feels fair on a phone with added lag. If it doesn't, the author decides whether to widen a window, which is a rules change.
 
-**The reaction delay becomes a table setting.** Today `TurnReactionDelay` comes from each device's "pause" preference. Online, the host picks it at setup, as with every other `GameOptions` value, and the server sends it to everyone. Local play is unchanged.
+**Recommended (decision D8): the reaction delay becomes a table setting.** Today `TurnReactionDelay` comes from each device's "pause" preference. Online, the host would pick it at setup, as with every other `GameOptions` value, and the server sends it to everyone. Local play is unchanged.
 
 ## 6. Seats, bots and dropped players
 
@@ -139,7 +139,7 @@ These extend [THREAT-MODEL.md](../THREAT-MODEL.md). The security gate reviews th
 - **Abuse limits:** per-connection message rate and size limits; a cap on rooms per server and players per room (6); display names limited in length and characters, and not logged.
 - **Data:** no accounts and no stored personal data. Logs keep room codes, connection times and error counts, not names or IP addresses beyond what the host's standard logs keep. If the app ever adds accounts or analytics, store privacy rules apply, and that needs its own review.
 - **Android:** the internet permission gets turned on only in the build that ships online play.
-- **Secrets:** the server's TLS certificate and any hosting credentials live in the hosting provider and CI secrets, never in the repo. Deployment uses the existing stage and publish environments (ADR 0026, 0027).
+- **Secrets:** the server's TLS certificate and any hosting credentials live in the hosting provider and CI secrets, never in the repo. Deployment would extend the existing stage and publish environments (ADR 0026, 0027), which today only publish builds to GitHub Releases.
 
 ## 8. Build plan
 
