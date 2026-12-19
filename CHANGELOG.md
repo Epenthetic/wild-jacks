@@ -10,6 +10,7 @@ Notable changes to Wild Jacks (working title Lock & Slam), one line each, linked
 - Tests for the hidden-information gate: every rejected action leaves the round unchanged, actions for another seat are refused, and an inspected play stops showing on forfeit or once it leaves the reviewable plays ([ADR 0049](docs/decisions/0049-security-baseline-follow-up.md)).
 - `docs/development-process.md`: agent roles, branches and the review flow ([ADR 0050](docs/decisions/0050-agent-team-branch-and-review-model.md)).
 - A README with what the game is, how to build, test and run it, and a map of the docs.
+- `docs/online-play-spec.md`: a draft spec for online play (server-authoritative rooms, per-seat projection, fairness in timed calls, bots for dropped players, build plan and open decisions); no code yet.
 
 ### Changed
 
