@@ -1,14 +1,152 @@
 # Changelog
 
-Notable changes to Wild Jacks (working title Lock & Slam), one line each, linked to their decision record. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); release sections match the `v0.1.0-rcN` tags.
+Notable changes to Wild Jacks (working title Lock & Slam), one line each, linked to their decision record. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); release sections match the `v0.1.0-rcN` tags. Entries for `v0.1.0-rc1` to `v0.1.0-rc11` were written afterwards from the tags and the commits between them.
 
 ## [Unreleased]
+
+### Added
+
+- Screen reader support: spoken names for cards and symbol-only controls, and announcements of new log lines, turn changes and refused moves; Godot 4.7 supports it on desktop only, phones wait for Godot 4.8 ([ADR 0048](docs/decisions/0048-screen-reader-support.md)).
+- Tests for the hidden-information gate: every rejected action leaves the round unchanged, actions for another seat are refused, and an inspected play stops showing on forfeit or once it leaves the reviewable plays ([ADR 0049](docs/decisions/0049-security-baseline-follow-up.md)).
+- `docs/development-process.md`: agent roles, branches and the review flow ([ADR 0050](docs/decisions/0050-agent-team-branch-and-review-model.md)).
+- A README with what the game is, how to build, test and run it, and a map of the docs.
+
+### Changed
+
+- Pinned GitHub actions updated to their Node 24 releases, still pinned by commit SHA ([ADR 0044](docs/decisions/0044-security-audit-fixes.md)).
+- Review branches are pushed only after a security and a docs approval of the exact commit; the author merges every pull request ([ADR 0050](docs/decisions/0050-agent-team-branch-and-review-model.md)).
+- The changelog lists releases `v0.1.0-rc1` to `v0.1.0-rc11`, and Security comes last in each section list, as Keep a Changelog orders it.
 
 ### Security
 
 - CI's token is read-only; in a release run only the `release` job can write ([ADR 0049](docs/decisions/0049-security-baseline-follow-up.md)).
 - A tag build without the Android signing key fails instead of signing with a throwaway key ([ADR 0049](docs/decisions/0049-security-baseline-follow-up.md)).
 
+## [v0.1.0-rc11] - 2026-12-13
+
 ### Added
 
-- Tests for the hidden-information gate: every rejected action leaves the round unchanged, actions for another seat are refused, and an inspected play stops showing on forfeit or once it leaves the reviewable plays ([ADR 0049](docs/decisions/0049-security-baseline-follow-up.md)).
+- High-contrast cards setting: white cards with large indices on the left edge and darker suits, with sample cards in Settings ([ADR 0047](docs/decisions/0047-high-contrast-cards.md)).
+
+### Fixed
+
+- Unchecked checkboxes have a light outline, so they show on the dark panels.
+- Selected cards show their play-order number larger, in the lower left corner, where overlapping hand cards don't cover it; lifted cards keep their tops ([ADR 0047](docs/decisions/0047-high-contrast-cards.md)).
+
+## [v0.1.0-rc10] - 2026-12-12
+
+### Added
+
+- Controller and keyboard navigation, with a focus ring shown only after controller or keyboard input; `--pad-check` tests it ([ADR 0043](docs/decisions/0043-controller-navigation.md)).
+- A guided practice round on the real engine and table, and first-time tips ([ADR 0046](docs/decisions/0046-practice-round-and-tips.md)).
+- `THREAT-MODEL.md` for security reviews ([ADR 0044](docs/decisions/0044-security-audit-fixes.md)).
+
+### Changed
+
+- `RULES.md` and the player rules are tracked in the private repo; CI builds the Rules screen from the tracked file instead of a secret ([ADR 0045](docs/decisions/0045-rules-tracked-in-the-repo.md)).
+- The log says in plain words how a round was won, and shows "You are skipped".
+
+### Fixed
+
+- A "Last card" announcement made together with a play is now shown to the table, so computer players no longer seem silent.
+
+### Security
+
+- CI checks the Godot editor and export templates against pinned SHA-512 values on every run, including cache hits ([ADR 0044](docs/decisions/0044-security-audit-fixes.md)).
+- Third-party actions are pinned to commit SHAs, and the keystore password reaches only the Android export step ([ADR 0044](docs/decisions/0044-security-audit-fixes.md)).
+- The inspected play is tracked by its absolute index, so later plays can't shift the view onto a stack the player never inspected, and forfeited players stop seeing inspected stacks ([ADR 0044](docs/decisions/0044-security-audit-fixes.md)).
+- Dev and test flags are read only in debug builds ([ADR 0044](docs/decisions/0044-security-audit-fixes.md)).
+
+## [v0.1.0-rc9] - 2026-12-12
+
+### Added
+
+- Phone portrait layout for tables of 2-4 players, with a phone-only orientation setting (auto, landscape, portrait) ([ADR 0041](docs/decisions/0041-phone-portrait-layout.md)).
+- Accessibility settings: text size (100-130%), a four-color deck, a turn marker that doesn't rely on color, and vibration on phones and controllers ([ADR 0042](docs/decisions/0042-accessibility-settings.md)).
+
+## [v0.1.0-rc8] - 2026-12-11
+
+### Added
+
+- Settings > Updates shows the installed version and links to the newest build, kept in a fixed `playtest` release; CI stamps the version into each build ([ADR 0040](docs/decisions/0040-update-links.md)).
+
+### Changed
+
+- Android builds are numbered by commit count, so each update installs over the previous one ([ADR 0040](docs/decisions/0040-update-links.md)).
+
+## [v0.1.0-rc7] - 2026-12-10
+
+### Fixed
+
+- The release workflow passes secrets to CI, so release builds get the player rules and the signing key ([ADR 0039](docs/decisions/0039-private-rules-in-ci-builds.md), [0037](docs/decisions/0037-android-test-builds.md)).
+
+## [v0.1.0-rc6] - 2026-12-10
+
+### Added
+
+- CI builds include the player rules for the Rules screen, from a repository secret ([ADR 0039](docs/decisions/0039-private-rules-in-ci-builds.md), since replaced by [0045](docs/decisions/0045-rules-tracked-in-the-repo.md)).
+
+### Changed
+
+- The draw pile no longer shows how many cards it holds ([ADR 0038](docs/decisions/0038-playtest-1-table-information.md)).
+- The Rules screen uses a larger font on phones.
+- Android version code set to 3.
+
+## [v0.1.0-rc5] - 2026-12-10
+
+### Changed
+
+- First phone playtest: seats show hands only as their displayed card backs, without card counts ([ADR 0038](docs/decisions/0038-playtest-1-table-information.md)).
+- The plays list draws cards; Inspect spreads a stack face up and becomes Hide ([ADR 0038](docs/decisions/0038-playtest-1-table-information.md)).
+- Setup and settings scale to fill phone screens, with larger popup menus on phones ([ADR 0038](docs/decisions/0038-playtest-1-table-information.md)).
+- Table margins follow the screen's safe area on mobile; the phone drawer has Close at the top and scrolls ([ADR 0036](docs/decisions/0036-phone-landscape-layout.md)).
+
+## [v0.1.0-rc4] - 2026-12-10
+
+### Added
+
+- Phone landscape layout for the table, previewed on desktop with `--phone` ([ADR 0036](docs/decisions/0036-phone-landscape-layout.md)).
+- CI builds a signed arm64 Android APK and releases attach it next to the desktop zips ([ADR 0037](docs/decisions/0037-android-test-builds.md)).
+
+### Changed
+
+- Target platforms decided: mobile first, then Windows, consoles later; phones play in landscape for now ([ADR 0035](docs/decisions/0035-target-platforms-mobile-first.md)).
+- The logo adds a small "Card Game" at its bottom right ([ADR 0034](docs/decisions/0034-working-title-lock-and-slam.md)).
+
+## [v0.1.0-rc3] - 2026-12-09
+
+### Added
+
+- On the title screen, the mascot Wild Jack greets players; the logo shows a small "Jack's" beside the title ([ADR 0034](docs/decisions/0034-working-title-lock-and-slam.md)).
+- An accessibility plan: text size, colorblind support, controllers, haptics ([ADR 0033](docs/decisions/0033-accessibility-plan.md)).
+
+### Changed
+
+- Players see the working title "Lock & Slam"; "Wild Jacks" stays the code name, and saved settings keep their folder ([ADR 0034](docs/decisions/0034-working-title-lock-and-slam.md)).
+- Jacks show the cowboy again, and the mascot stands beside the setup, rules and settings screens ([ADR 0032](docs/decisions/0032-cowboy-jacks-mascot-and-working-title.md)).
+
+## [v0.1.0-rc2] - 2026-12-09
+
+### Added
+
+- Clean, modern Southern art drawn in code: walnut backdrop, felt table, vector cards, horse Jokers, and court cards as a donkey, a cow and a pig, with the cowboy as title-screen mascot; `--card-sheet` and `--setup-shot` for art review ([ADR 0028](docs/decisions/0028-southern-modern-art-drawn-in-code.md)).
+- Setup screen (standard or custom game), saved player settings, an in-game rules screen and assisted mode ([ADR 0030](docs/decisions/0030-menus-player-settings-and-rules-screen.md)).
+- Table animation: dealing, plays, draws and banners, as a cosmetic layer that never delays the game; `--shot-at` and `--fx-sheet` ([ADR 0031](docs/decisions/0031-table-animation-as-a-cosmetic-layer.md)).
+
+### Changed
+
+- The engine follows the author's rule answers from rounds 23, 25 and 27, games are capped at six players, and `Round.PreviewEffects` feeds assisted-mode warnings ([ADR 0029](docs/decisions/0029-engine-updates-for-round-23-answers.md)).
+
+## [v0.1.0-rc1] - 2026-12-09
+
+### Added
+
+- Rules engine as a pure C# library: dealing, turns, power cards, answers, stacking, limits, scoring, elimination and the next dealer ([ADR 0002](docs/decisions/0002-pure-csharp-rules-engine.md), [0004](docs/decisions/0004-actions-in-events-out.md), [0008](docs/decisions/0008-round-partial-classes-by-concern.md)).
+- Announcements, callouts and Lock claims; computer players behind `IAgent` ([ADR 0009](docs/decisions/0009-agents-behind-iagent.md)).
+- Hand order and displays with their limits and Overflow, and a review window for recent plays ([ADR 0012](docs/decisions/0012-hand-order-in-core.md), [0014](docs/decisions/0014-limited-play-review.md), [0015](docs/decisions/0015-hand-display-state.md), [0017](docs/decisions/0017-display-limits-and-overflow-in-core.md), [0019](docs/decisions/0019-hand-display-turn-budget.md), [0021](docs/decisions/0021-separate-display-budgets.md)).
+- Sneak cards, inspecting and challenge windows ([ADR 0018](docs/decisions/0018-challenge-windows-early-and-late-catches.md), [0020](docs/decisions/0020-public-inspecting-and-sneak-hand-limits.md)).
+- The first playable Godot table against computer opponents, with an elimination prompt, watching after elimination and drag-to-reorder ([ADR 0023](docs/decisions/0023-play-layer-and-code-built-ui.md)).
+- A tactical agent as the default opponent, tuned by measurement ([ADR 0024](docs/decisions/0024-tactical-agent-default-opponent.md), [0025](docs/decisions/0025-tactical-agent-tuned-by-measurement.md)).
+- Docs structure, decision records and project skills ([ADR 0013](docs/decisions/0013-docs-and-decision-records.md)); a docs-check pre-commit hook and local-model commit drafts ([ADR 0022](docs/decisions/0022-local-model-for-routine-dev-work.md)).
+- CI on GitHub Actions: docs check, tests, smoke test, Windows and Linux exports ([ADR 0026](docs/decisions/0026-ci-on-github-actions.md)).
+- Tag-based stage and publish releases, and Terraform for repo settings ([ADR 0027](docs/decisions/0027-releases-and-repo-settings-as-code.md)).
