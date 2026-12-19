@@ -27,6 +27,7 @@ Notable changes to Wild Jacks (working title Lock & Slam), one line each, linked
 
 - CI's token is read-only; in a release run only the `release` job can write ([ADR 0049](docs/decisions/0049-security-baseline-follow-up.md)).
 - A tag build without the Android signing key fails instead of signing with a throwaway key ([ADR 0049](docs/decisions/0049-security-baseline-follow-up.md)).
+- The real Android signing key reaches only `v*` tag (release) builds; APKs from `main` and manual runs are signed with a throwaway key, so testers uninstall before installing one ([ADR 0052](docs/decisions/0052-real-android-key-only-for-release-tags.md)).
 
 ## [v0.1.0-rc11] - 2026-12-13
 

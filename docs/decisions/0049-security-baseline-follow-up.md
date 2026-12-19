@@ -1,6 +1,6 @@
 # 0049. Security baseline follow-up: token scope, release signing, hidden-information tests
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [0052](0052-real-android-key-only-for-release-tags.md) (the author's answer on `main` builds: only `v*` tag builds get the real key)
 - **Date:** 2026-12-18
 
 ## Context

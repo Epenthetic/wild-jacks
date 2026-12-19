@@ -69,8 +69,9 @@ Online multiplayer is planned but not built.
   - I1 Jobs that read secrets do not run for pull requests. Enforced: `.github/workflows/ci.yml` jobs `export` and
     `android` (`if: github.event_name != 'pull_request'`).
   - I2 Secrets reach steps only through `env:`, are decoded into files (the keystore under `$RUNNER_TEMP`), and the
-    keystore password goes only to the Android `Export` step, never to `GITHUB_ENV`. Enforced:
-    `.github/workflows/ci.yml` steps `Signing key`, `Export` (android job).
+    keystore password goes only to the Android `Export` step, never to `GITHUB_ENV`. The keystore secrets reach the
+    android job's steps only on `v*` tag runs. Enforced: `.github/workflows/ci.yml` android job `env.RELEASE_SIGNING`,
+    steps `Signing key`, `Export`.
   - I2a Every third-party action is pinned to a full commit SHA. Enforced: `uses:` lines in `.github/workflows/*.yml`
     and `.github/actions/setup-godot/action.yml`.
   - I3 Only the release workflow's `release` job has `contents: write`, and it runs only on `v*` tag pushes; every other
@@ -97,9 +98,10 @@ Online multiplayer is planned but not built.
 - invariants:
   - I6 Every URL the game opens is built from the compile-time constant `Repo`; none comes from data or input.
     Enforced: `game/scripts/Updates.cs` `Repo`, `LatestDownloadUrl`, `AllReleasesUrl`.
-  - I7 Release APKs are signed with the repository keystore when the secrets are set, so Android accepts an update only
-    from the same key; a tag build without the keystore secret fails rather than signing with a throwaway key.
-    Enforced: `.github/workflows/ci.yml` step `Signing key`; `game/export_presets.cfg` preset `Android`.
+  - I7 Release APKs are signed with the repository keystore, so Android accepts an update only from the same key; a
+    `v*` tag build without the keystore secret fails rather than signing with a throwaway key, and every other build
+    signs with a throwaway key. Enforced: `.github/workflows/ci.yml` android job `env.RELEASE_SIGNING`, step
+    `Signing key`; `game/export_presets.cfg` preset `Android`.
 - sinks: `OS.ShellOpen`; the `playtest` release files that testers install
 
 ### S4 Rules engine and table view

@@ -1,6 +1,6 @@
 # 0040. In-game update links
 
-- **Status:** Accepted
+- **Status:** Accepted; since [0052](0052-real-android-key-only-for-release-tags.md) only release builds share the real key, so APKs from `main` can't update in place
 - **Date:** 2026-12-11
 
 ## Context

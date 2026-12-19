@@ -1,6 +1,6 @@
 # 0037. Android test builds in CI
 
-- **Status:** Accepted, amended by [0049](0049-security-baseline-follow-up.md) (tag builds need the real key)
+- **Status:** Accepted, amended by [0049](0049-security-baseline-follow-up.md) (tag builds need the real key) and [0052](0052-real-android-key-only-for-release-tags.md) (only `v*` tag builds use the real key; every other build signs with a throwaway key)
 - **Date:** 2026-12-10
 
 ## Context
