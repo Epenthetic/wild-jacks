@@ -87,7 +87,7 @@ Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Andr
 - GitHub Actions, `.github/workflows/ci.yml`. On every push to `main`, every pull request and on demand.
 - **test** job: docs check, build, unit tests, headless Godot smoke tests (a whole game, and the practice round).
 - **export** job (not on pull requests): Windows and Linux builds from `game/export_presets.cfg`, uploaded as artifacts for 2 days (about 70 MB each; the free plan stores 500 MB of artifacts).
-- **android** job (not on pull requests): a signed arm64 APK from the `Android` preset, built with JDK 17 and the runner's Android SDK (ADR 0037). Set the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets to keep one signing key across builds. Without them it signs with a throwaway key and warns, except on tag (release) builds, which fail (ADR 0049).
+- **android** job (not on pull requests): a signed arm64 APK from the `Android` preset, built with JDK 17 and the runner's Android SDK (ADR 0037). Only `v*` tag (release) builds sign with the real key from the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets, which keep one key across releases so a new release installs over the old one; a tag build without them fails (ADR 0049). The secrets reach the job's steps only on those runs. Every other build (`main` pushes, manual runs) signs with a throwaway key and warns, so testers uninstall before installing one ([ADR 0052](decisions/0052-real-android-key-only-for-release-tags.md)).
 - **Token scope:** `ci.yml` runs with `contents: read`; in `release.yml` only the `release` job gets `contents: write` (ADR 0049).
 - **Player rules** (export and android jobs): builds pack the tracked `game/rules/player-rules.md` for the Rules screen, and fail if it is missing (ADR 0045).
 - Godot and its .NET export templates come from the official release via `.github/actions/setup-godot` (cached), checked against SHA-512 values pinned in the workflow (ADR 0044). Bump `GODOT_VERSION` together with `GODOT_SHA512` and `GODOT_TEMPLATES_SHA512` (from the release's `SHA512-SUMS.txt`) and the SDK version in `game/WildJacks.Game.csproj`.
@@ -102,6 +102,8 @@ Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Andr
 | test | CI (`ci.yml`) | Every push and pull request |
 | stage | GitHub prerelease | Tag with a hyphen, e.g. `git tag v0.1.0-rc1 && git push origin v0.1.0-rc1` |
 | publish | GitHub release | Plain version tag, e.g. `v0.1.0` |
+
+Release-candidate (stage) tags go on the current `main` commit and are pushed by the architect through a reviewed guard script, after both review gates approve that commit for that tag; publish tags stay with the author ([ADR 0051](decisions/0051-release-candidate-tags-pushed-by-the-architect.md), [development-process.md](development-process.md)).
 
 `release.yml` runs the full CI pipeline, then attaches zipped Windows and Linux builds and the Android APK to the release. It also replaces the files in the fixed `playtest` release, which the game's Settings > Updates links to (ADR 0040). CI stamps the tag (or `dev-<commit>`) into `application/config/version`.
 

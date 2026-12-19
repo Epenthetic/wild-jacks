@@ -22,7 +22,7 @@ Work orders and verdicts are kept outside the repository. Decisions that outlive
 - All work happens on branches named `troupe/HO-wild-jacks-NN-NNN`, made from `main`. `NN` is the number of the role that opened the work order, `NNN` its own counter.
 - One branch per work order. Two agents never work in the same checkout at the same time.
 - Agents commit with `git commit -m "..."`, which skips the local-model commit-message hook (ADR 0022); the docs check still runs before every commit.
-- Only the architect pushes, and only `troupe/...` review branches through the reviewed guard script (step 4 below). No other agent or tool runs `git push`, opens or merges pull requests, or starts workflow runs. Agents never merge, never rebase shared work and never change remotes.
+- Only the architect pushes: `troupe/...` review branches through the reviewed review-branch guard script (step 4 below), and release-candidate tags through the reviewed release-tag guard script ([Releases](#releases)). No other agent or tool runs `git push`, opens or merges pull requests, or starts workflow runs. Agents never push `main` or publish tags, never merge, never rebase shared work and never change remotes.
 
 ## Review flow
 
@@ -32,9 +32,19 @@ The decisions behind this flow are in [ADR 0050](decisions/0050-agent-team-branc
 2. The **security gate** and the **docs gate** each review the branch and give APPROVE, CONDITIONAL (with exact items) or BLOCK. A verdict names the full commit SHA it covers; any new commit needs new verdicts from both.
 3. Changes under `.github/` need the security gate's explicit approval as well, because workflows can reach repository secrets.
 4. With both APPROVEs on the branch's latest commit, the **architect** pushes that branch to GitHub through a reviewed guard script. The script pushes only `troupe/...` review branches whose latest commit has both approvals; never `main`, never tags, never a force push. The script itself was security-reviewed, and any change to it needs a new review.
-5. The **author** opens the pull request, reviews it with CI's results, and merges it. Release tags stay with the author.
+5. The **author** opens the pull request, reviews it with CI's results, and merges it.
 
-`main` and version tags have no branch protection yet (it needs GitHub Pro or a public repo; see [tech-stack.md](tech-stack.md)). The guard script prevents mistakes; it isn't a barrier against a determined actor, and the author accepted that.
+`main` and version tags have no branch protection yet (it needs GitHub Pro or a public repo; see [tech-stack.md](tech-stack.md)). The guard scripts prevent mistakes; they aren't a barrier against a determined actor, and the author accepted that.
+
+## Releases
+
+A release is made by pushing a version tag ([ADR 0027](decisions/0027-releases-and-repo-settings-as-code.md)). Since [ADR 0051](decisions/0051-release-candidate-tags-pushed-by-the-architect.md) the architect pushes release-candidate (stage) tags, `vX.Y.Z-rcN`; publish tags, `vX.Y.Z`, stay with the author.
+
+1. The **docs gate** prepares a docs branch that moves the `Unreleased` entries of `CHANGELOG.md` into a section for the new tag. It goes through the review flow above, and the author merges it.
+2. CI passes on the resulting `main` commit.
+3. The **security gate** and the **docs gate** each approve that exact `main` commit for that tag.
+4. The **architect** pushes the tag through a second reviewed guard script. It pushes only a new release-candidate tag, with a higher rc number than any earlier one, on the current `main` commit, and only when CI passed for that commit, the changelog has the tag's section and both approvals name that commit and tag. It is used only in the exact version the security gate reviewed, and any change to it needs a new review.
+5. `release.yml` builds, signs and publishes the prerelease and updates the `playtest` release ([tech-stack.md](tech-stack.md)).
 
 ## Ground rules for agents
 

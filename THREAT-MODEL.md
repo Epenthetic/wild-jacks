@@ -23,8 +23,9 @@ Online multiplayer is planned but not built.
   Trusted for: acting only for their own seat, seeing only what the table shows them.
 - P4 Device user: the person running the game. Controls: `user://settings.cfg`, command-line arguments, the device.
   Trusted for: their own device and game.
-- P5 Maintainer: pushes to `main`, pushes version tags, holds the repository secrets and the Terraform state.
+- P5 Maintainer: merges pull requests into `main`, pushes publish version tags (`vX.Y.Z`), holds the repository secrets and the Terraform state.
   Trusted for: everything.
+- P6 Agent team (ADR 0050, 0051): AI agents working on the maintainer's machine under the maintainer's credentials. The architect agent pushes `troupe/...` review branches and release-candidate tags (`vX.Y.Z-rcN`), each only through a reviewed guard script after the security and docs gates approve the exact commit. Trusted for: proposing changes through pull requests the maintainer merges; the guards prevent mistakes, not a determined actor.
 
 ## Assets
 - A1 Rules text (`RULES.md`, `game/rules/player-rules.md`): tracked since ADR 0045, so it is as private as the repository
@@ -63,14 +64,15 @@ Online multiplayer is planned but not built.
 ## Surfaces
 ### S1 CI and release pipeline
 - paths: `.github/workflows/*.yml`
-- reached by: P1, P2, P5
-- input: pull request code and workflows (P1); action and tool releases (P2); version tags and secrets (P5)
+- reached by: P1, P2, P5, P6
+- input: pull request code and workflows (P1); action and tool releases (P2); version tags and secrets (P5); review branches and release-candidate tags (P6)
 - invariants:
   - I1 Jobs that read secrets do not run for pull requests. Enforced: `.github/workflows/ci.yml` jobs `export` and
     `android` (`if: github.event_name != 'pull_request'`).
   - I2 Secrets reach steps only through `env:`, are decoded into files (the keystore under `$RUNNER_TEMP`), and the
-    keystore password goes only to the Android `Export` step, never to `GITHUB_ENV`. Enforced:
-    `.github/workflows/ci.yml` steps `Signing key`, `Export` (android job).
+    keystore password goes only to the Android `Export` step, never to `GITHUB_ENV`. The keystore secrets reach the
+    android job's steps only on `v*` tag runs. Enforced: `.github/workflows/ci.yml` android job `env.RELEASE_SIGNING`,
+    steps `Signing key`, `Export`.
   - I2a Every third-party action is pinned to a full commit SHA. Enforced: `uses:` lines in `.github/workflows/*.yml`
     and `.github/actions/setup-godot/action.yml`.
   - I3 Only the release workflow's `release` job has `contents: write`, and it runs only on `v*` tag pushes; every other
@@ -92,14 +94,15 @@ Online multiplayer is planned but not built.
 
 ### S3 Update links and release distribution
 - paths: `game/scripts/Updates.cs`, `game/scripts/SettingsScreen.cs`, `.github/workflows/release.yml`
-- reached by: P5 (and P1/P2 through S1)
+- reached by: P5, P6 (release-candidate tags) (and P1/P2 through S1)
 - input: release assets; the URLs the game opens
 - invariants:
   - I6 Every URL the game opens is built from the compile-time constant `Repo`; none comes from data or input.
     Enforced: `game/scripts/Updates.cs` `Repo`, `LatestDownloadUrl`, `AllReleasesUrl`.
-  - I7 Release APKs are signed with the repository keystore when the secrets are set, so Android accepts an update only
-    from the same key; a tag build without the keystore secret fails rather than signing with a throwaway key.
-    Enforced: `.github/workflows/ci.yml` step `Signing key`; `game/export_presets.cfg` preset `Android`.
+  - I7 Release APKs are signed with the repository keystore, so Android accepts an update only from the same key; a
+    `v*` tag build without the keystore secret fails rather than signing with a throwaway key, and every other build
+    signs with a throwaway key. Enforced: `.github/workflows/ci.yml` android job `env.RELEASE_SIGNING`, step
+    `Signing key`; `game/export_presets.cfg` preset `Android`.
 - sinks: `OS.ShellOpen`; the `playtest` release files that testers install
 
 ### S4 Rules engine and table view
@@ -132,7 +135,7 @@ Online multiplayer is planned but not built.
 
 ### S6 Repository content and dev tooling
 - paths: `.gitignore`, `.githooks/*`, `tools/*.py`, `infra/terraform/**`
-- reached by: P5 (and P1 through pull requests that edit these files)
+- reached by: P5 (and P1 and P6 through pull requests that edit these files)
 - input: staged diffs, Terraform variables and state
 - invariants:
   - I13 Terraform state and variable files are ignored by git. Enforced: `.gitignore` (`*.tfstate`, `*.tfvars`).
@@ -145,4 +148,4 @@ Online multiplayer is planned but not built.
 ## Global invariants
 - G1 No secret value (keystore, passwords, tokens) is in a tracked file. Enforced: `.gitignore`; secrets live in GitHub
   repository secrets and outside the repository.
-- G2 Release builds are produced only by CI from a maintainer's version tag. Enforced: `.github/workflows/release.yml`.
+- G2 Release builds are produced only by CI from a version tag: publish tags from the maintainer (P5), release-candidate tags from the maintainer or the architect agent after both gates approve (P6, ADR 0051). Enforced: `.github/workflows/release.yml`.

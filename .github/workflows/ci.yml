@@ -145,6 +145,11 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Only version tag runs sign with the real key (H2). release.yml calls this workflow with workflow_call, and a called
+    # workflow sees the caller's github context, so a release run has the v* tag ref here. Every secret expression
+    # below is gated on this value, so on other refs the secrets never enter a step's environment.
+    env:
+      RELEASE_SIGNING: ${{ github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -171,22 +176,23 @@ jobs:
           templates: true
           templates-sha512: ${{ env.GODOT_TEMPLATES_SHA512 }}
 
-      # Signing (ADR 0037): the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets keep one key across builds,
-      # so a new APK installs over the old one. Without them a throwaway key is made, and testers must uninstall first;
-      # tag builds (releases) fail instead (ADR 0049).
+      # Signing (ADR 0037): v* tag builds (releases) sign with the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD
+      # secrets, which keep one key across releases so a new APK installs over the old one; without them the job fails
+      # (ADR 0049). Every other build signs with a throwaway key, and testers must uninstall before installing one (H2).
       # The password reaches only the Export step (ADR 0044), never GITHUB_ENV, so later steps can't read it.
       - name: Signing key
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_BASE64: ${{ env.RELEASE_SIGNING == 'true' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
         run: |
           ks="$RUNNER_TEMP/playtest.keystore"
-          if [ -n "$KEYSTORE_BASE64" ]; then
+          if [ "$RELEASE_SIGNING" = "true" ]; then
+            if [ -z "$KEYSTORE_BASE64" ]; then
+              echo "::error::No ANDROID_KEYSTORE_BASE64 secret: a release must be signed with the real key, not a throwaway one."
+              exit 1
+            fi
             echo "$KEYSTORE_BASE64" | base64 -d > "$ks"
-          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            echo "::error::No ANDROID_KEYSTORE_BASE64 secret: a release must be signed with the real key, not a throwaway one."
-            exit 1
           else
-            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: signing with a throwaway key (uninstall older test builds first)."
+            echo "::warning::Not a v* tag build: signing with a throwaway key (uninstall older test builds first)."
             pass=$(openssl rand -hex 16)
             echo "::add-mask::$pass"
             keytool -genkeypair -keystore "$ks" -storetype PKCS12 -alias playtest -keyalg RSA -keysize 2048 -validity 10000 \
@@ -212,7 +218,7 @@ jobs:
 
       - name: Export
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ env.RELEASE_SIGNING == 'true' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
         run: |
           mkdir -p build/android
           godot --headless --path game --import
