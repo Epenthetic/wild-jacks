@@ -26,6 +26,8 @@ Work orders and verdicts are kept outside the repository. Decisions that outlive
 
 ## Review flow
 
+The decisions behind this flow are in [ADR 0050](decisions/0050-agent-team-branch-and-review-model.md).
+
 1. The assigned agent finishes the branch, with the docs updated in the same commits ([ADR 0013](decisions/0013-docs-and-decision-records.md)): decision records, the architecture and tech-stack docs, `CHANGELOG.md` under `Unreleased`, and the status in `CLAUDE.md`.
 2. The **security gate** and the **docs gate** each review the branch and give APPROVE, CONDITIONAL (with exact items) or BLOCK. A verdict names the full commit SHA it covers; any new commit needs new verdicts from both.
 3. Changes under `.github/` need the security gate's explicit approval as well, because workflows can reach repository secrets.
