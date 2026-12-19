@@ -138,6 +138,6 @@ Details of phases, actions and events: [game-loop-state.md](game-loop-state.md).
 - An iOS export job (needs a macOS runner and Apple signing; ADR 0035, 0037).
 - Screen readers on phones: they wait for Godot 4.8 (ADR 0048).
 - Branch protection is ready in Terraform but needs GitHub Pro or a public repo (see [tech-stack.md](tech-stack.md)).
-- Online multiplayer, still to be scoped (needs a per-player event filter and an authoritative host).
+- Online multiplayer: draft spec in [online-play-spec.md](online-play-spec.md), awaiting the author's decisions; no code yet.
 
 Built since this list was first written: table animation (`TableFx`, ADR 0031) and the setup, settings and rules screens with assisted mode (ADR 0030).
