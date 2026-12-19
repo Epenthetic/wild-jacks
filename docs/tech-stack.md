@@ -1,6 +1,6 @@
 # Tech stack
 
-_Last updated: 2026-12-12. Update when a tool, version or platform decision changes, and add a decision record for the reason._
+_Last updated: 2026-12-18. Update when a tool, version or platform decision changes, and add a decision record for the reason._
 
 | Area          | Choice                                         | Notes |
 | ------------- | ---------------------------------------------- | ----- |
@@ -81,7 +81,8 @@ Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Andr
 - GitHub Actions, `.github/workflows/ci.yml`. On every push to `main`, every pull request and on demand.
 - **test** job: docs check, build, unit tests, headless Godot smoke tests (a whole game, and the practice round).
 - **export** job (not on pull requests): Windows and Linux builds from `game/export_presets.cfg`, uploaded as artifacts for 2 days (about 70 MB each; the free plan stores 500 MB of artifacts).
-- **android** job (not on pull requests): a signed arm64 APK from the `Android` preset, built with JDK 17 and the runner's Android SDK (ADR 0037). Set the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets to keep one signing key across builds.
+- **android** job (not on pull requests): a signed arm64 APK from the `Android` preset, built with JDK 17 and the runner's Android SDK (ADR 0037). Set the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets to keep one signing key across builds. Without them it signs with a throwaway key and warns, except on tag (release) builds, which fail (ADR 0049).
+- **Token scope:** `ci.yml` runs with `contents: read`; in `release.yml` only the `release` job gets `contents: write` (ADR 0049).
 - **Player rules** (export and android jobs): builds pack the tracked `game/rules/player-rules.md` for the Rules screen, and fail if it is missing (ADR 0045).
 - Godot and its .NET export templates come from the official release via `.github/actions/setup-godot` (cached), checked against SHA-512 values pinned in the workflow (ADR 0044). Bump `GODOT_VERSION` together with `GODOT_SHA512` and `GODOT_TEMPLATES_SHA512` (from the release's `SHA512-SUMS.txt`) and the SDK version in `game/WildJacks.Game.csproj`.
 - Third-party actions are pinned to full commit SHAs with the version in a comment (ADR 0044); update them by SHA, not by tag. The keystore password goes only to the Android `Export` step.
