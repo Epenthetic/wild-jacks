@@ -1,6 +1,6 @@
 # Tech stack
 
-_Last updated: 2026-12-19. Update when a tool, version or platform decision changes, and add a decision record for the reason._
+_Last updated: 2026-12-20. Update when a tool, version or platform decision changes, and add a decision record for the reason._
 
 | Area          | Choice                                         | Notes |
 | ------------- | ---------------------------------------------- | ----- |
@@ -87,7 +87,8 @@ Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Andr
 - GitHub Actions, `.github/workflows/ci.yml`. On every push to `main`, every pull request and on demand.
 - **test** job: docs check, build, unit tests, headless Godot smoke tests (a whole game, and the practice round).
 - **export** job (not on pull requests): Windows and Linux builds from `game/export_presets.cfg`, uploaded as artifacts for 2 days (about 70 MB each; the free plan stores 500 MB of artifacts).
-- **android** job (not on pull requests): a signed arm64 APK from the `Android` preset, built with JDK 17 and the runner's Android SDK (ADR 0037). Only `v*` tag (release) builds sign with the real key from the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets, which keep one key across releases so a new release installs over the old one; a tag build without them fails (ADR 0049). The secrets reach the job's steps only on those runs. Every other build (`main` pushes, manual runs) signs with a throwaway key and warns, so testers uninstall before installing one ([ADR 0052](decisions/0052-real-android-key-only-for-release-tags.md)).
+- **android** job (not on pull requests): a signed arm64 APK from the `Android` preset, built with JDK 17 and the runner's Android SDK (ADR 0037). Only release runs (a `v*` tag push) sign with the real key from the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets, which keep one key across releases so a new release installs over the old one; a tag-push release without them fails (ADR 0049). The secrets reach the job's steps only on those runs. Every other build (`main` pushes, manual runs on any ref, `v*` tags included) signs with a throwaway key and warns, so testers uninstall before installing one ([ADR 0052](decisions/0052-real-android-key-only-for-release-tags.md), [0053](decisions/0053-release-key-only-on-tag-pushes-and-safe-tag-names.md)).
+- **Ref and tag names** reach `run:` scripts only through `env:` (`REF_NAME`, `REF_TYPE`). A tag name with characters other than letters, digits and `.` `_` `+` `-` fails the run in `Version stamp` and in the release's `Package` step ([ADR 0053](decisions/0053-release-key-only-on-tag-pushes-and-safe-tag-names.md)).
 - **Token scope:** `ci.yml` runs with `contents: read`; in `release.yml` only the `release` job gets `contents: write` (ADR 0049).
 - **Player rules** (export and android jobs): builds pack the tracked `game/rules/player-rules.md` for the Rules screen, and fail if it is missing (ADR 0045).
 - Godot and its .NET export templates come from the official release via `.github/actions/setup-godot` (cached), checked against SHA-512 values pinned in the workflow (ADR 0044). Bump `GODOT_VERSION` together with `GODOT_SHA512` and `GODOT_TEMPLATES_SHA512` (from the release's `SHA512-SUMS.txt`) and the SDK version in `game/WildJacks.Game.csproj`.

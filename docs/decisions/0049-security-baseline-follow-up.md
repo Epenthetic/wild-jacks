@@ -1,6 +1,6 @@
 # 0049. Security baseline follow-up: token scope, release signing, hidden-information tests
 
-- **Status:** Accepted, amended by [0052](0052-real-android-key-only-for-release-tags.md) (the author's answer on `main` builds: only `v*` tag builds get the real key)
+- **Status:** Accepted, amended by [0052](0052-real-android-key-only-for-release-tags.md) (the author's answer on `main` builds: only `v*` tag builds get the real key) and [0053](0053-release-key-only-on-tag-pushes-and-safe-tag-names.md) (only a `v*` tag push, a release run, fails without the key; a manual run on a tag signs with a throwaway key)
 - **Date:** 2026-12-18
 
 ## Context

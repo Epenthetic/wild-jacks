@@ -71,10 +71,16 @@ Online multiplayer is planned but not built.
     `android` (`if: github.event_name != 'pull_request'`).
   - I2 Secrets reach steps only through `env:`, are decoded into files (the keystore under `$RUNNER_TEMP`), and the
     keystore password goes only to the Android `Export` step, never to `GITHUB_ENV`. The keystore secrets reach the
-    android job's steps only on `v*` tag runs. Enforced: `.github/workflows/ci.yml` android job `env.RELEASE_SIGNING`,
-    steps `Signing key`, `Export`.
+    android job's steps only on `v*` tag push (release) runs; a manual run on any ref, tags included, never receives
+    them (ADR 0053). Enforced: `.github/workflows/ci.yml` android job `env.RELEASE_SIGNING`, steps `Signing key`,
+    `Export`.
   - I2a Every third-party action is pinned to a full commit SHA. Enforced: `uses:` lines in `.github/workflows/*.yml`
     and `.github/actions/setup-godot/action.yml`.
+  - I2b Ref and tag names reach `run:` scripts only through `env:`, never as `${{ }}` expression text in a script, and a
+    tag name with characters other than `[A-Za-z0-9._+-]` fails the run before it is used (ADR 0053). Enforced:
+    `.github/workflows/ci.yml` steps `Version stamp` (export and android jobs, with the character check);
+    `.github/workflows/release.yml` steps `Package` (with the character check), `Create GitHub release`,
+    `Update the latest-build download`.
   - I3 Only the release workflow's `release` job has `contents: write`, and it runs only on `v*` tag pushes; every other
     job, including the CI jobs a release run calls, gets `contents: read`. Enforced: `.github/workflows/ci.yml`
     `permissions`; `.github/workflows/release.yml` `on.push.tags`, `permissions` (workflow, jobs `ci` and `release`).
@@ -100,9 +106,9 @@ Online multiplayer is planned but not built.
   - I6 Every URL the game opens is built from the compile-time constant `Repo`; none comes from data or input.
     Enforced: `game/scripts/Updates.cs` `Repo`, `LatestDownloadUrl`, `AllReleasesUrl`.
   - I7 Release APKs are signed with the repository keystore, so Android accepts an update only from the same key; a
-    `v*` tag build without the keystore secret fails rather than signing with a throwaway key, and every other build
-    signs with a throwaway key. Enforced: `.github/workflows/ci.yml` android job `env.RELEASE_SIGNING`, step
-    `Signing key`; `game/export_presets.cfg` preset `Android`.
+    `v*` tag push (release) without the keystore secret fails rather than signing with a throwaway key, and every other
+    build, including a manual run on a `v*` tag, signs with a throwaway key. Enforced: `.github/workflows/ci.yml`
+    android job `env.RELEASE_SIGNING`, step `Signing key`; `game/export_presets.cfg` preset `Android`.
 - sinks: `OS.ShellOpen`; the `playtest` release files that testers install
 
 ### S4 Rules engine and table view
