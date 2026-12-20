@@ -110,9 +110,15 @@ jobs:
           templates-sha512: ${{ env.GODOT_TEMPLATES_SHA512 }}
 
       # Settings > Updates shows this version (ADR 0040): the tag for releases, otherwise dev-<commit>.
+      # The ref name reaches the shell only through env, never as expression text in the script, and must be plain
+      # characters: it also becomes part of a sed script below, where | or ; could add sed commands.
       - name: Version stamp
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          if [ "${{ github.ref_type }}" = "tag" ]; then version="${{ github.ref_name }}"; else version="dev-${GITHUB_SHA::7}"; fi
+          if [ "$REF_TYPE" = "tag" ]; then version="$REF_NAME"; else version="dev-${GITHUB_SHA::7}"; fi
+          [[ "$version" =~ ^[A-Za-z0-9._+-]+$ ]] || { echo "::error::Unsupported characters in the tag name"; exit 1; }
           sed -i "s|^config/version=.*|config/version=\"$version\"|" game/project.godot
           grep -q "config/version=\"$version\"" game/project.godot
           echo "Version: $version"
@@ -145,11 +151,13 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Only version tag runs sign with the real key (H2). release.yml calls this workflow with workflow_call, and a called
-    # workflow sees the caller's github context, so a release run has the v* tag ref here. Every secret expression
-    # below is gated on this value, so on other refs the secrets never enter a step's environment.
+    # Only release runs sign with the real key (H2): a v* tag push. This workflow's own push trigger is main only, so a
+    # push event with a tag ref comes from release.yml, which calls this workflow with workflow_call; a called workflow
+    # sees the caller's github context (event_name push, the v* tag ref). A manual workflow_dispatch on a v* tag has
+    # event_name workflow_dispatch and signs with a throwaway key. Every secret expression below is gated on this
+    # value, so in other runs the secrets never enter a step's environment.
     env:
-      RELEASE_SIGNING: ${{ github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v') }}
+      RELEASE_SIGNING: ${{ github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -176,9 +184,10 @@ jobs:
           templates: true
           templates-sha512: ${{ env.GODOT_TEMPLATES_SHA512 }}
 
-      # Signing (ADR 0037): v* tag builds (releases) sign with the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD
-      # secrets, which keep one key across releases so a new APK installs over the old one; without them the job fails
-      # (ADR 0049). Every other build signs with a throwaway key, and testers must uninstall before installing one (H2).
+      # Signing (ADR 0037): release builds (v* tag pushes) sign with the ANDROID_KEYSTORE_BASE64 and
+      # ANDROID_KEYSTORE_PASSWORD secrets, which keep one key across releases so a new APK installs over the old one;
+      # without them the job fails (ADR 0049). Every other build, including a manual run on a v* tag, signs with a
+      # throwaway key, and testers must uninstall before installing one (H2).
       # The password reaches only the Export step (ADR 0044), never GITHUB_ENV, so later steps can't read it.
       - name: Signing key
         env:
@@ -192,7 +201,7 @@ jobs:
             fi
             echo "$KEYSTORE_BASE64" | base64 -d > "$ks"
           else
-            echo "::warning::Not a v* tag build: signing with a throwaway key (uninstall older test builds first)."
+            echo "::warning::Not a release build (v* tag push): signing with a throwaway key (uninstall older test builds first)."
             pass=$(openssl rand -hex 16)
             echo "::add-mask::$pass"
             keytool -genkeypair -keystore "$ks" -storetype PKCS12 -alias playtest -keyalg RSA -keysize 2048 -validity 10000 \
@@ -201,9 +210,15 @@ jobs:
           fi
 
       # Settings > Updates shows this version (ADR 0040): the tag for releases, otherwise dev-<commit>.
+      # The ref name reaches the shell only through env, never as expression text in the script, and must be plain
+      # characters: it also becomes part of a sed script below, where | or ; could add sed commands.
       - name: Version stamp
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          if [ "${{ github.ref_type }}" = "tag" ]; then version="${{ github.ref_name }}"; else version="dev-${GITHUB_SHA::7}"; fi
+          if [ "$REF_TYPE" = "tag" ]; then version="$REF_NAME"; else version="dev-${GITHUB_SHA::7}"; fi
+          [[ "$version" =~ ^[A-Za-z0-9._+-]+$ ]] || { echo "::error::Unsupported characters in the tag name"; exit 1; }
           sed -i "s|^config/version=.*|config/version=\"$version\"|" game/project.godot
           grep -q "config/version=\"$version\"" game/project.godot
           echo "Version: $version"
