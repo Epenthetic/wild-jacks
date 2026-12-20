@@ -4,7 +4,7 @@ Lock & Slam is a turn-based card game for two to six players, adapted from a hom
 
 ## Status
 
-Private test builds only: release candidates `v0.1.0-rc1` to `v0.1.0-rc11`, published as GitHub prereleases with Windows and Linux zips and an Android APK ([ADR 0027](docs/decisions/0027-releases-and-repo-settings-as-code.md), [0037](docs/decisions/0037-android-test-builds.md)). Online play is still to be scoped. The repo is private and holds the game rules, so it must stay private ([ADR 0045](docs/decisions/0045-rules-tracked-in-the-repo.md)).
+Private test builds only: release candidates `v0.1.0-rc1` to `v0.1.0-rc12`, published as GitHub prereleases with Windows and Linux zips and an Android APK ([ADR 0027](docs/decisions/0027-releases-and-repo-settings-as-code.md), [0037](docs/decisions/0037-android-test-builds.md)). Online play is still to be scoped. The repo is private and holds the game rules, so it must stay private ([ADR 0045](docs/decisions/0045-rules-tracked-in-the-repo.md)).
 
 ## Prerequisites
 
