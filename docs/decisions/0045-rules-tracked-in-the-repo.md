@@ -1,6 +1,6 @@
 # 0045. Track the rules in the private repo
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [0056](0056-public-repository-under-a-proprietary-license.md) (the repo, with the rules in its history, went public on 2026-12-21 with the author's go-ahead)
 - **Date:** 2026-12-12
 
 ## Context

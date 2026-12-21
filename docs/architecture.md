@@ -1,6 +1,6 @@
 # Architecture
 
-_Last updated: 2026-12-20. Update this file in the same commit as any structural change (see [ADR 0013](decisions/0013-docs-and-decision-records.md))._
+_Last updated: 2026-12-21. Update this file in the same commit as any structural change (see [ADR 0013](decisions/0013-docs-and-decision-records.md))._
 
 Wild Jacks is split into a pure C# rules engine and a Godot presentation layer. The game rules are in [RULES.md](../RULES.md).
 
@@ -137,7 +137,7 @@ Details of phases, actions and events: [game-loop-state.md](game-loop-state.md).
 - Painted art to replace the code-drawn art where wanted (ADR 0028).
 - An installable iOS build: CI compiles an unsigned one in release runs (ADR 0055), but installing on an iPhone needs Apple signing, and iOS is landscape only until `project.godot` gets an iOS orientation override.
 - Screen readers on phones: they wait for Godot 4.8 (ADR 0048).
-- Branch protection is ready in Terraform but needs GitHub Pro or a public repo (see [tech-stack.md](tech-stack.md)).
+- Branch protection is ready in Terraform and free now that the repo is public (ADR 0056), but not turned on yet (see [tech-stack.md](tech-stack.md)).
 - Online multiplayer: draft spec in [online-play-spec.md](online-play-spec.md), awaiting the author's decisions; no code yet.
 
 Built since this list was first written: table animation (`TableFx`, ADR 0031) and the setup, settings and rules screens with assisted mode (ADR 0030).

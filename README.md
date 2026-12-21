@@ -1,10 +1,12 @@
 # Wild Jacks (Lock & Slam)
 
+Copyright (c) 2026 Epenthetic Inc. All rights reserved. Proprietary: publicly viewable for reference only, not licensed for any use; see [LICENSE](LICENSE).
+
 Lock & Slam is a turn-based card game for two to six players, adapted from a home game played for decades, presented by the cowboy mascot Wild Jack. "Lock & Slam" (or "Lock and Slam") is the game's name; "Wild Jacks" is the code name used in the code, the repo and the docs ([ADR 0034](docs/decisions/0034-working-title-lock-and-slam.md), [0054](docs/decisions/0054-game-name-and-the-v1-bar.md)). It's written in C# with Godot 4 .NET, mobile first ([ADR 0035](docs/decisions/0035-target-platforms-mobile-first.md)), and today you play one local table against computer opponents.
 
 ## Status
 
-Private test builds only: release candidates `v0.1.0-rc1` to `v0.1.0-rc12`, published as GitHub prereleases with Windows and Linux zips and an Android APK ([ADR 0027](docs/decisions/0027-releases-and-repo-settings-as-code.md), [0037](docs/decisions/0037-android-test-builds.md)). Online play has a [draft spec](docs/online-play-spec.md) waiting on the author's decisions; nothing is built yet. v1 needs every core component stable and tested by the author, a graphics overhaul, and sound and music ([ADR 0054](docs/decisions/0054-game-name-and-the-v1-bar.md)). The repo is private and holds the game rules; the author plans to make it public closer to v1, which would publish the rules ([ADR 0045](docs/decisions/0045-rules-tracked-in-the-repo.md), [0054](docs/decisions/0054-game-name-and-the-v1-bar.md)).
+Test builds only: release candidates `v0.1.0-rc1` to `v0.1.0-rc12`, published as GitHub prereleases with Windows and Linux zips and an Android APK ([ADR 0027](docs/decisions/0027-releases-and-repo-settings-as-code.md), [0037](docs/decisions/0037-android-test-builds.md)). Online play has a [draft spec](docs/online-play-spec.md) waiting on the author's decisions; nothing is built yet. v1 needs every core component stable and tested by the author, a graphics overhaul, and sound and music ([ADR 0054](docs/decisions/0054-game-name-and-the-v1-bar.md)). The repo is public under a proprietary license: anyone can read it, including the game rules in it and in its history, but no license is granted to copy or reuse its code, text or art; copyright covers those, not the game's mechanics ([ADR 0045](docs/decisions/0045-rules-tracked-in-the-repo.md), [0056](docs/decisions/0056-public-repository-under-a-proprietary-license.md)).
 
 ## Prerequisites
 
@@ -44,3 +46,7 @@ To play, open `game/project.godot` in the Godot editor and run it. The other dev
 | Why things are the way they are | [docs/decisions/](docs/decisions/README.md) |
 | What changed in each release | [CHANGELOG.md](CHANGELOG.md) |
 | How work is done: roles, branches, reviews | [docs/development-process.md](docs/development-process.md) |
+
+## License
+
+Proprietary, all rights reserved by Epenthetic Inc. No license is granted to use, copy, modify or distribute any part of this repository without prior written permission, beyond viewing and forking it on GitHub as GitHub's Terms of Service allow; see [LICENSE](LICENSE) and [ADR 0056](docs/decisions/0056-public-repository-under-a-proprietary-license.md).
