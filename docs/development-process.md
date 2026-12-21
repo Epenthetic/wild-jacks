@@ -1,6 +1,6 @@
 # Development process
 
-_Last updated: 2026-12-19. Update when roles, the branch model or the review flow change, and add a decision record for the reason._
+_Last updated: 2026-12-21. Update when roles, the branch model or the review flow change, and add a decision record for the reason._
 
 Since 2026-12-18 the author (the project's owner) hands the work to a team of AI coding agents with fixed roles. The author keeps every decision about the game rules, reviews every pull request and merges it. This file describes how that works; the project's own guides ([CLAUDE.md](../CLAUDE.md), the skills in `.claude/skills/`, the docs in this folder) still apply to every agent and to any single tool that takes over later.
 
@@ -34,7 +34,7 @@ The decisions behind this flow are in [ADR 0050](decisions/0050-agent-team-branc
 4. With both APPROVEs on the branch's latest commit, the **architect** pushes that branch to GitHub through a reviewed guard script. The script pushes only `troupe/...` review branches whose latest commit has both approvals; never `main`, never tags, never a force push. The script itself was security-reviewed, and any change to it needs a new review.
 5. The **author** opens the pull request, reviews it with CI's results, and merges it.
 
-`main` and version tags have no branch protection yet (it needs GitHub Pro or a public repo; see [tech-stack.md](tech-stack.md)). The guard scripts prevent mistakes; they aren't a barrier against a determined actor, and the author accepted that.
+`main` and version tags have no branch protection yet; it is free now that the repo is public (ADR 0056) and is to be turned on through Terraform (see [tech-stack.md](tech-stack.md)). The guard scripts prevent mistakes; they aren't a barrier against a determined actor, and the author accepted that.
 
 ## Releases
 

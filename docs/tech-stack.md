@@ -1,6 +1,6 @@
 # Tech stack
 
-_Last updated: 2026-12-20. Update when a tool, version or platform decision changes, and add a decision record for the reason._
+_Last updated: 2026-12-21. Update when a tool, version or platform decision changes, and add a decision record for the reason._
 
 | Area          | Choice                                         | Notes |
 | ------------- | ---------------------------------------------- | ----- |
@@ -91,7 +91,7 @@ Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Andr
 - **android** job (not on pull requests): a signed arm64 APK from the `Android` preset, built with JDK 17 and the runner's Android SDK (ADR 0037). Only release runs (a `v*` tag push) sign with the real key from the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets, which keep one key across releases so a new release installs over the old one; a tag-push release without them fails (ADR 0049). The secrets reach the job's steps only on those runs. Every other build (`main` pushes, manual runs on any ref, `v*` tags included) signs with a throwaway key and warns, so testers uninstall before installing one ([ADR 0052](decisions/0052-real-android-key-only-for-release-tags.md), [0053](decisions/0053-release-key-only-on-tag-pushes-and-safe-tag-names.md)).
 - **Ref and tag names** reach `run:` scripts only through `env:` (`REF_NAME`, `REF_TYPE`). A tag name with characters other than letters, digits and `.` `_` `+` `-` fails the run in `Version stamp` and in the release's `Package` step ([ADR 0053](decisions/0053-release-key-only-on-tag-pushes-and-safe-tag-names.md)). `release.yml`, `ios.yml` and `setup-godot` have no `${{ }}` expressions inside `run:` scripts at all; they read `GITHUB_SHA` and `GITHUB_REPOSITORY` from the runner's environment.
 - **Push trigger:** `ci.yml` runs on pushes to `main` only, so tag pushes reach it only through `release.yml`. The android job's `RELEASE_SIGNING` depends on this; a comment on `on.push` says so.
-- **ios** job (`ios.yml`, release runs and manual runs only): exports the `iOS` preset on a `macos-latest` runner and compiles it with `xcodebuild` without signing. It uses no secrets, can't fail or hold up a release, and its unsigned `.ipa` is an artifact for 2 days (logs 7 days), never attached to a release. macOS minutes count ten times on a private repo ([ADR 0055](decisions/0055-app-id-and-unsigned-ios-build.md)).
+- **ios** job (`ios.yml`, release runs and manual runs only): exports the `iOS` preset on a `macos-latest` runner and compiles it with `xcodebuild` without signing. It uses no secrets, can't fail or hold up a release, and its unsigned `.ipa` is an artifact for 2 days (logs 7 days), never attached to a release. Runner minutes are free on the public repo; on a private repo macOS minutes count ten times ([ADR 0055](decisions/0055-app-id-and-unsigned-ios-build.md), [0056](decisions/0056-public-repository-under-a-proprietary-license.md)).
 - **Token scope:** `ci.yml` runs with `contents: read`; in `release.yml` only the `release` job gets `contents: write` (ADR 0049).
 - **Player rules** (export and android jobs): builds pack the tracked `game/rules/player-rules.md` for the Rules screen, and fail if it is missing (ADR 0045).
 - Godot and its .NET export templates come from the official release via `.github/actions/setup-godot` (cached; Linux and macOS runners), checked against SHA-512 values pinned in the workflow (ADR 0044). Bump `GODOT_VERSION` together with `GODOT_SHA512` and `GODOT_TEMPLATES_SHA512` (from the release's `SHA512-SUMS.txt`) and the SDK version in `game/WildJacks.Game.csproj`, and keep `ios.yml`'s copies in step: its `GODOT_VERSION`, `GODOT_TEMPLATES_SHA512` and `GODOT_MACOS_SHA512` (the macOS editor zip, ADR 0055).
@@ -121,11 +121,11 @@ $env:GITHUB_TOKEN = gh auth token
 terraform init
 terraform plan
 terraform apply
-# After upgrading to GitHub Pro (or making the repo public):
+# Branch protection (free since the repo went public, ADR 0056):
 terraform apply -var enable_branch_protection=true
 ```
 
 ## Planned (not set up yet)
 
 - **Cloud infrastructure** for online play (servers, storage) can extend the Terraform setup once online play is scoped.
-- **Branch protection:** ready in Terraform; blocked by the GitHub plan (needs Pro, or a public repo).
+- **Branch protection:** ready in Terraform and free now that the repo is public ([ADR 0056](decisions/0056-public-repository-under-a-proprietary-license.md)); not turned on yet.

@@ -1,6 +1,6 @@
 # 0054. Game name and the v1 bar
 
-- **Status:** Accepted (amends [0032](0032-cowboy-jacks-mascot-and-working-title.md) and [0034](0034-working-title-lock-and-slam.md)), amended by [0055](0055-app-id-and-unsigned-ios-build.md) (the package ID, left open below, is now `com.lockandslam.game`)
+- **Status:** Accepted (amends [0032](0032-cowboy-jacks-mascot-and-working-title.md) and [0034](0034-working-title-lock-and-slam.md)), amended by [0055](0055-app-id-and-unsigned-ios-build.md) (the package ID, left open below, is now `com.lockandslam.game`) and [0056](0056-public-repository-under-a-proprietary-license.md) (the repo went public on 2026-12-21, before v1, under a proprietary license)
 - **Date:** 2026-12-20
 
 ## Context

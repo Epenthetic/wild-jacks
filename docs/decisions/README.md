@@ -59,8 +59,9 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0051 | [Release-candidate tags pushed by the architect](0051-release-candidate-tags-pushed-by-the-architect.md) | Accepted |
 | 0052 | [Only release tag builds get the real Android key](0052-real-android-key-only-for-release-tags.md) | Accepted, amended by 0053 |
 | 0053 | [The real Android key only on tag pushes; tag names reach CI scripts safely](0053-release-key-only-on-tag-pushes-and-safe-tag-names.md) | Accepted |
-| 0054 | [Game name and the v1 bar](0054-game-name-and-the-v1-bar.md) | Accepted, amended by 0055 |
+| 0054 | [Game name and the v1 bar](0054-game-name-and-the-v1-bar.md) | Accepted, amended by 0055 and 0056 |
 | 0055 | [The app ID matches the game name; an unsigned iOS build check](0055-app-id-and-unsigned-ios-build.md) | Accepted |
+| 0056 | [Public repository under a proprietary license](0056-public-repository-under-a-proprietary-license.md) | Accepted |
 
 ## Template
 
