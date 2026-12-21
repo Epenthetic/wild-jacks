@@ -4,14 +4,18 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 
 ## [Unreleased]
 
+## [v0.1.0-rc13] - 2026-12-21
+
+For testers: **uninstall the old app before installing rc13**, because the app ID changed; saved settings start fresh. The game's name, Lock & Slam, is now final. The new iOS build check produces nothing you can install.
+
 ### Added
 
 - A definition of v1: every core component stable and tested by the author, plus a graphics overhaul and sound and music, both now on the roadmap. The repo is to go public closer to v1 ([ADR 0054](docs/decisions/0054-game-name-and-the-v1-bar.md)).
-- An iOS build check: release runs (and manual runs) compile an unsigned iOS build on a macOS runner. It can't be installed on an iPhone yet (that needs Apple signing), is never attached to a release, and can't hold up one ([ADR 0055](docs/decisions/0055-app-id-and-unsigned-ios-build.md)).
+- An iOS build check: release runs (and manual runs) try to compile an unsigned iOS build on a macOS runner. It has never run before; this release run is its first try. It can't be installed on an iPhone (that needs Apple signing), is never attached to a release, and can't hold one up ([ADR 0055](docs/decisions/0055-app-id-and-unsigned-ios-build.md)).
 
 ### Changed
 
-- The app ID is now `com.lockandslam.game`, to match the game's name. **Testers must uninstall the old app before installing the next build, and saved settings reset** ([ADR 0055](docs/decisions/0055-app-id-and-unsigned-ios-build.md)).
+- The app ID is now `com.lockandslam.game`, to match the game's name. **Testers must uninstall the old app before installing rc13; saved settings start fresh** ([ADR 0055](docs/decisions/0055-app-id-and-unsigned-ios-build.md)).
 - "Lock & Slam" (or "Lock and Slam") is the game's final name, no longer a working title; "Wild Jacks" stays the code name. Nothing players see changes ([ADR 0054](docs/decisions/0054-game-name-and-the-v1-bar.md)).
 - A manual CI rebuild of a release tag now gives an APK signed with a throwaway key: uninstall the game before installing it. Only the release itself (the tag push) is signed with the real key ([ADR 0053](docs/decisions/0053-release-key-only-on-tag-pushes-and-safe-tag-names.md)).
 
