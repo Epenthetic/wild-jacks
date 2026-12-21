@@ -135,7 +135,7 @@ Details of phases, actions and events: [game-loop-state.md](game-loop-state.md).
 ## Not built yet
 
 - Painted art to replace the code-drawn art where wanted (ADR 0028).
-- An iOS export job (needs a macOS runner and Apple signing; ADR 0035, 0037).
+- An installable iOS build: CI compiles an unsigned one in release runs (ADR 0055), but installing on an iPhone needs Apple signing, and iOS is landscape only until `project.godot` gets an iOS orientation override.
 - Screen readers on phones: they wait for Godot 4.8 (ADR 0048).
 - Branch protection is ready in Terraform but needs GitHub Pro or a public repo (see [tech-stack.md](tech-stack.md)).
 - Online multiplayer: draft spec in [online-play-spec.md](online-play-spec.md), awaiting the author's decisions; no code yet.

@@ -40,9 +40,9 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0032 | [Cowboy Jacks, the mascot everywhere, and a working title](0032-cowboy-jacks-mascot-and-working-title.md) | Accepted, amended by 0034 and 0054 |
 | 0033 | [Accessibility plan](0033-accessibility-plan.md) | Accepted (in progress) |
 | 0034 | [Working title "Lock & Slam"](0034-working-title-lock-and-slam.md) | Accepted, amended by 0054 |
-| 0035 | [Target platforms: mobile first](0035-target-platforms-mobile-first.md) | Accepted |
+| 0035 | [Target platforms: mobile first](0035-target-platforms-mobile-first.md) | Accepted, amended by 0055 |
 | 0036 | [Phone landscape layout](0036-phone-landscape-layout.md) | Accepted |
-| 0037 | [Android test builds in CI](0037-android-test-builds.md) | Accepted, amended by 0049, 0052 and 0053 |
+| 0037 | [Android test builds in CI](0037-android-test-builds.md) | Accepted, amended by 0049, 0052, 0053 and 0055 |
 | 0038 | [First phone playtest: hand visibility, inspecting, menus](0038-playtest-1-table-information.md) | Accepted |
 | 0039 | [Private player rules in CI builds](0039-private-rules-in-ci-builds.md) | Superseded by 0045 |
 | 0040 | [In-game update links](0040-update-links.md) | Accepted, affected by 0052 and 0053 |
@@ -59,7 +59,8 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0051 | [Release-candidate tags pushed by the architect](0051-release-candidate-tags-pushed-by-the-architect.md) | Accepted |
 | 0052 | [Only release tag builds get the real Android key](0052-real-android-key-only-for-release-tags.md) | Accepted, amended by 0053 |
 | 0053 | [The real Android key only on tag pushes; tag names reach CI scripts safely](0053-release-key-only-on-tag-pushes-and-safe-tag-names.md) | Accepted |
-| 0054 | [Game name and the v1 bar](0054-game-name-and-the-v1-bar.md) | Accepted |
+| 0054 | [Game name and the v1 bar](0054-game-name-and-the-v1-bar.md) | Accepted, amended by 0055 |
+| 0055 | [The app ID matches the game name; an unsigned iOS build check](0055-app-id-and-unsigned-ios-build.md) | Accepted |
 
 ## Template
 

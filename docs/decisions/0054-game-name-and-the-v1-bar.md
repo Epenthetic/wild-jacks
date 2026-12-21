@@ -1,6 +1,6 @@
 # 0054. Game name and the v1 bar
 
-- **Status:** Accepted (amends [0032](0032-cowboy-jacks-mascot-and-working-title.md) and [0034](0034-working-title-lock-and-slam.md))
+- **Status:** Accepted (amends [0032](0032-cowboy-jacks-mascot-and-working-title.md) and [0034](0034-working-title-lock-and-slam.md)), amended by [0055](0055-app-id-and-unsigned-ios-build.md) (the package ID, left open below, is now `com.lockandslam.game`)
 - **Date:** 2026-12-20
 
 ## Context
@@ -30,4 +30,4 @@ ADR 0032 and 0034 made "Lock & Slam" a working title and left the final name ope
 Not decided:
 
 - **Whether online play is in v1.** The draft [online play spec](../online-play-spec.md) leaves this to the author (its section 9).
-- **The Android package ID** `com.wildjacks.game` (`package/unique_name` in `game/export_presets.cfg`, ADR 0037). It uses the code name. Changing it makes the new build a different app on the phone, so testers can't update in place and must reinstall once. An app's ID can't change after its first store upload, so this is the author's call before any store release.
+- **The Android package ID** `com.wildjacks.game` (`package/unique_name` in `game/export_presets.cfg`, ADR 0037). It uses the code name. Changing it makes the new build a different app on the phone, so testers can't update in place and must reinstall once. An app's ID can't change after its first store upload, so this is the author's call before any store release. Decided on 2026-12-20: `com.lockandslam.game` ([0055](0055-app-id-and-unsigned-ios-build.md)).
