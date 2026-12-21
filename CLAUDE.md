@@ -55,7 +55,7 @@ Godot paths, the `--import` step and headless runs: see [docs/tech-stack.md](doc
 - Events, actions and results are immutable records. `Round` and `Game` hold mutable state privately and change only through their public methods.
 - New rules go in the `Round` partial file for their concern; values go in `GameOptions` (follow the `implement-rule` skill).
 - Test round layouts: players are 0..n-1, the dealer is the last player, so player 0 goes first.
-- Docs, comments and commits point to `RULES.md` instead of restating rules. The repo stays private: making it public would publish the rules.
+- Docs, comments and commits point to `RULES.md` instead of restating rules. The repo stays private until the author makes it public near v1 (ADR 0054); making it public publishes the rules in its history (ADR 0045).
 
 ## Status / roadmap
 
@@ -73,6 +73,6 @@ Godot paths, the `--import` step and headless runs: see [docs/tech-stack.md](doc
 12. Graphics overhaul: make the look more interesting and inviting (needed for v1)
 13. Sound and music (needed for v1)
 
-v1 (author, 2026-12-20): done when every core component is stable and the author has tested it, with the graphics overhaul (12) and sound and music (13). The repository goes public closer to v1.
+v1 (author, 2026-12-20): done when every core component is stable and the author has tested it, with the graphics overhaul (12) and sound and music (13). The repository goes public closer to v1 (ADR 0054).
 
-The game's name is **Lock & Slam** (also written "Lock and Slam"), presented by the mascot Wild Jack; "Wild Jacks" stays the code name in the repository and code (ADR 0032, 0034). Undecided: whether online play is in v1, ideas under consideration in `RULES.md`.
+The game's name is **Lock & Slam** (also written "Lock and Slam"), presented by the mascot Wild Jack; "Wild Jacks" stays the code name in the repository and code (ADR 0032, 0034, 0054). Undecided: whether online play is in v1, ideas under consideration in `RULES.md`.
