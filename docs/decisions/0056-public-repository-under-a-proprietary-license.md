@@ -12,7 +12,7 @@ ADR 0054 planned to make the repo public closer to v1. On 2026-12-21 the private
 
 ## Decision
 
-- **The repo becomes public** (`Epenthetic/wild-jacks`, this repo with its full history). The author switches the visibility on GitHub after this change merges.
+- **The repo becomes public** (`Epenthetic/wild-jacks`, this repo with its full history). The author switched the visibility on GitHub on 2026-12-21, before this change merged.
 - **It is proprietary, all rights reserved.** `LICENSE` at the repo root says the repository and everything in it (source code, rules text, artwork, audio, documentation, and the name and branding of Lock & Slam) may be viewed for reference only; no license is granted to use, copy, modify, distribute, sublicense, sell or create derivative works without prior written permission. Viewing and forking on GitHub are allowed only as GitHub's Terms of Service require. Third-party components, such as the Godot Engine, keep their own licenses.
 - **The copyright holder is Epenthetic Inc.,** a New York S corporation owned by the author. `Epenthetic` is also the GitHub account that owns the repo; the license names the company, not the account.
 - `README.md` says so near the top and in a License section that links `LICENSE`.

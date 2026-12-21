@@ -6,7 +6,7 @@ Lock & Slam is a turn-based card game for two to six players, adapted from a hom
 
 ## Status
 
-Test builds only: release candidates `v0.1.0-rc1` to `v0.1.0-rc12`, published as GitHub prereleases with Windows and Linux zips and an Android APK ([ADR 0027](docs/decisions/0027-releases-and-repo-settings-as-code.md), [0037](docs/decisions/0037-android-test-builds.md)). Online play has a [draft spec](docs/online-play-spec.md) waiting on the author's decisions; nothing is built yet. v1 needs every core component stable and tested by the author, a graphics overhaul, and sound and music ([ADR 0054](docs/decisions/0054-game-name-and-the-v1-bar.md)). The repo is public under a proprietary license, so the game rules in it and in its history can be read but not used ([ADR 0045](docs/decisions/0045-rules-tracked-in-the-repo.md), [0056](docs/decisions/0056-public-repository-under-a-proprietary-license.md)).
+Test builds only: release candidates `v0.1.0-rc1` to `v0.1.0-rc12`, published as GitHub prereleases with Windows and Linux zips and an Android APK ([ADR 0027](docs/decisions/0027-releases-and-repo-settings-as-code.md), [0037](docs/decisions/0037-android-test-builds.md)). Online play has a [draft spec](docs/online-play-spec.md) waiting on the author's decisions; nothing is built yet. v1 needs every core component stable and tested by the author, a graphics overhaul, and sound and music ([ADR 0054](docs/decisions/0054-game-name-and-the-v1-bar.md)). The repo is public under a proprietary license: anyone can read it, including the game rules in it and in its history, but no license is granted to copy or reuse its code, text or art; copyright covers those, not the game's mechanics ([ADR 0045](docs/decisions/0045-rules-tracked-in-the-repo.md), [0056](docs/decisions/0056-public-repository-under-a-proprietary-license.md)).
 
 ## Prerequisites
 
@@ -49,4 +49,4 @@ To play, open `game/project.godot` in the Godot editor and run it. The other dev
 
 ## License
 
-Proprietary, all rights reserved by Epenthetic Inc. No part of this repository may be used, copied, modified or distributed without prior written permission; see [LICENSE](LICENSE) and [ADR 0056](docs/decisions/0056-public-repository-under-a-proprietary-license.md).
+Proprietary, all rights reserved by Epenthetic Inc. No license is granted to use, copy, modify or distribute any part of this repository without prior written permission, beyond viewing and forking it on GitHub as GitHub's Terms of Service allow; see [LICENSE](LICENSE) and [ADR 0056](docs/decisions/0056-public-repository-under-a-proprietary-license.md).

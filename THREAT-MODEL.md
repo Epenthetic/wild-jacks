@@ -8,17 +8,19 @@ owner must confirm or correct them.
 A single-player card game (C# rules engine `src/WildJacks.Core`, Godot .NET front end `game/`) for Android, Windows and
 Linux, played offline against computer opponents. The game has no network code; the Android build asks for no internet
 permission (`game/export_presets.cfg` `permissions/internet=false`). GitHub Actions builds, tests, signs and publishes
-releases from a private repository with one maintainer, and compiles an unsigned iOS build in release runs as a check
+releases from a public repository (`Epenthetic/wild-jacks`, public since 2026-12-21, ADR 0056) with one maintainer, and compiles an unsigned iOS build in release runs as a check
 that is never published (ADR 0055); testers install release assets from GitHub, reached through the
 in-game Updates links. Tests (`tests/`), `tools/` and `infra/` do not ship; the dev flags in `game/scripts/Main.cs`
 compile into the game but only debug builds read them (`Main.DevArgs`).
 Online multiplayer is planned but not built.
 
 ## Principals
-- P1 Pull request author: anyone who can open a pull request, including from a fork (assumed: the repository may be made
-  public later). Controls: the code, workflows and scripts in their branch, which CI runs on `pull_request`.
-  Trusted for: nothing.
-- P2 Upstream supplier: GitHub Actions (`actions/*` by major tag), Godot release downloads, NuGet packages.
+- P1 The public and pull request authors: anyone on the internet. They can read the code and the full git history
+  (including `RULES.md`, every past workflow and the pull request refs), the release assets and the Actions logs; fork the
+  repository; and open pull requests from a fork. Controls: the code, workflows and scripts in their fork's branch, which
+  CI runs on `pull_request` with a read-only token and no secrets, once the maintainer approves the run. Trusted for:
+  nothing.
+- P2 Upstream supplier: GitHub Actions (`actions/*`, pinned to commit SHAs), Godot release downloads, NuGet packages.
   Controls: the build tools CI runs. Trusted for: providing the tools at the pinned version, nothing more.
 - P3 Future online opponent (assumed, not built): another player at the same table. Controls: their own actions.
   Trusted for: acting only for their own seat, seeing only what the table shows them.
@@ -29,8 +31,9 @@ Online multiplayer is planned but not built.
 - P6 Agent team (ADR 0050, 0051): AI agents working on the maintainer's machine under the maintainer's credentials. The architect agent pushes `troupe/...` review branches and release-candidate tags (`vX.Y.Z-rcN`), each only through a reviewed guard script after the security and docs gates approve the exact commit. Trusted for: proposing changes through pull requests the maintainer merges; the guards prevent mistakes, not a determined actor.
 
 ## Assets
-- A1 Rules text (`RULES.md`, `game/rules/player-rules.md`): tracked since ADR 0045, so it is as private as the repository
-  and its history. Making the repository public publishes it. Builds and release assets contain the player rules.
+- A1 Rules text (`RULES.md`, `game/rules/player-rules.md`): tracked since ADR 0045 and public, with its whole history,
+  since the repository went public (ADR 0056). It is no longer a confidentiality asset; copyright covers the text, not the
+  game's mechanics. Builds and release assets contain the player rules.
 - A2 Android signing key (secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`; a copy kept outside the
   repository): whoever holds it can ship an update that installs over testers' builds.
 - A3 Release integrity: the APK and zips on GitHub releases, including the fixed `playtest` release that the game links to.
@@ -40,7 +43,8 @@ Online multiplayer is planned but not built.
 
 ## Wanted
 - W1 A repository secret (A2) or the write token (A4) reachable by code from a pull request, or printed to a log.
-  Where: S1. Why: the repository has no branch protection, so CI is the main gate. (assumed)
+  Where: S1. Who: P1 through a fork pull request, or P2. Why: the repository is public and `main` has no branch
+  protection yet, so workflow triggers and job conditions are the gate. (assumed)
 - W2 Third-party code downloaded or run by CI without a check that could end up in a signed release. Where: S1, S2.
   Why: a signed APK installs over testers' builds. (assumed)
 - W3 An in-game update link or a release step that could lead testers to a file other than the owner's build.
@@ -48,6 +52,9 @@ Online multiplayer is planned but not built.
 - W4 A view or action path that shows a player a hidden card or lets them act for another seat. Where: S4.
   Why: it must hold before online play. (assumed)
 - W5 Keys or Terraform state in tracked files. Where: S6. (assumed)
+- W6 A secret, credential, private key or personal data in the public git history (any ref, including pull request refs
+  and tags), a release asset or an Actions log. Where: S1, S6. Why: public history can't be recalled; the only fix is
+  rotation, plus a history rewrite if the owner chooses. (assumed)
 
 ## Not wanted
 (None stated yet. Owners: add the report classes you close as not actionable.)
@@ -66,9 +73,9 @@ Online multiplayer is planned but not built.
 ### S1 CI and release pipeline
 - paths: `.github/workflows/*.yml`
 - reached by: P1, P2, P5, P6
-- input: pull request code and workflows (P1); action and tool releases (P2); version tags and secrets (P5); review branches and release-candidate tags (P6)
+- input: fork pull request code and workflows (P1, anyone); action and tool releases (P2); version tags and secrets (P5); review branches and release-candidate tags (P6)
 - invariants:
-  - I1 Jobs that read secrets do not run for pull requests. Enforced: `.github/workflows/ci.yml` jobs `export` and
+  - I1 Jobs that read secrets do not run for pull requests, and GitHub gives runs for pull requests from forks no secrets. Enforced: `.github/workflows/ci.yml` jobs `export` and
     `android` (`if: github.event_name != 'pull_request'`). The iOS job reads no secrets and never runs for pull requests:
     `release.yml` job `ios` passes none, and `.github/workflows/ios.yml` triggers only on `workflow_call` and
     `workflow_dispatch` (ADR 0055).
@@ -93,6 +100,12 @@ Online multiplayer is planned but not built.
     `permissions`; `.github/workflows/release.yml` `on.push.tags`, `permissions` (workflow, jobs `ci`, `ios` and
     `release`); `.github/workflows/ios.yml` `permissions`.
   - I4 No workflow uses `pull_request_target` or `workflow_run`. Enforced: `.github/workflows/*.yml` triggers.
+  - I4a Workflow runs for pull requests from outside contributors start only after the maintainer approves them, and the
+    default `GITHUB_TOKEN` can only read the repository. Enforced: GitHub repository settings (Actions: approval for all
+    outside contributors; workflow permissions: read), not files in the repository; checked by review. (assumed)
+  - I4b A pull request run can't change what `main` or release runs restore from the Actions cache: caches a pull request
+    run writes are scoped to its merge ref, and every cached Godot archive must match its pinned SHA-512 before it is
+    unpacked (I5). Enforced: GitHub cache scoping; `.github/actions/setup-godot/action.yml`.
 - sinks: `gh release create` and `gh release upload --clobber`; APK signing; the release environments `stage`/`publish`.
 
 ### S2 Toolchain downloads
@@ -167,3 +180,6 @@ Online multiplayer is planned but not built.
 - G1 No secret value (keystore, passwords, tokens) is in a tracked file. Enforced: `.gitignore`; secrets live in GitHub
   repository secrets and outside the repository.
 - G2 Release builds are produced only by CI from a version tag: publish tags from the maintainer (P5), release-candidate tags from the maintainer or the architect agent after both gates approve (P6, ADR 0051). Enforced: `.github/workflows/release.yml`.
+- G3 The repository and its whole history are public (ADR 0056): no tracked file, commit message, pull request,
+  workflow log or release asset may contain a secret or personal data, and commits use GitHub noreply addresses. Enforced:
+  review; GitHub secret scanning and push protection (repository settings). A full-history scan on 2026-12-21 found none.
