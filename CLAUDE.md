@@ -55,7 +55,7 @@ Godot paths, the `--import` step and headless runs: see [docs/tech-stack.md](doc
 - Events, actions and results are immutable records. `Round` and `Game` hold mutable state privately and change only through their public methods.
 - New rules go in the `Round` partial file for their concern; values go in `GameOptions` (follow the `implement-rule` skill).
 - Test round layouts: players are 0..n-1, the dealer is the last player, so player 0 goes first.
-- Docs, comments and commits point to `RULES.md` instead of restating rules. The repo stays private until the author makes it public near v1 (ADR 0054); making it public publishes the rules in its history (ADR 0045).
+- Docs, comments and commits point to `RULES.md` instead of restating rules. The repo is public under a proprietary, all-rights-reserved license (`LICENSE`, ADR 0056), so the rules text in its history is published too (ADR 0045).
 
 ## Status / roadmap
 
@@ -67,12 +67,12 @@ Godot paths, the `--import` step and headless runs: see [docs/tech-stack.md](doc
 6. ~~Docs structure: architecture, tech stack, game loop, decision records, skills~~
 7. Godot UI for local play: first playable table done (`LocalTable`, `TableView`, code-built UI in a clean modern Southern style: cowboy Jacks, cow Queens, pig Kings, horse Jokers, the cowboy mascot on menu screens (ADR 0028, 0032), smoke test, `TacticalAgent` opponents, 3-10 s pause setting, watching after elimination, measured agent tuning, drag-to-reorder, animation as a cosmetic layer (ADR 0031), phone landscape layout, first phone playtest fixes and portrait for 2-4 players (ADR 0036, 0038, 0041); 202 tests)
 8. ~~Settings menus (game length, custom options, assisted mode)~~: standard/custom setup, assisted hints, saved player settings, rules screen (ADR 0030); guided practice round and first-time tips (ADR 0046)
-9. ~~Git repo~~ (private GitHub repo `Epenthetic/wild-jacks`, branch `main`); CI on GitHub Actions (build, tests, smoke test, Windows/Linux exports, Android APK), tag-based stage/publish releases, Terraform for repo settings; agent team branch and review model (ADR 0050); release-candidate tags pushed by the architect after both gates approve (ADR 0051); still to do: branch protection (needs GitHub Pro or a public repo)
+9. ~~Git repo~~ (public GitHub repo `Epenthetic/wild-jacks` since December 2026, branch `main`); CI on GitHub Actions (build, tests, smoke test, Windows/Linux exports, Android APK), tag-based stage/publish releases, Terraform for repo settings; agent team branch and review model (ADR 0050); release-candidate tags pushed by the architect after both gates approve (ADR 0051); still to do: branch protection (free now that the repo is public; turned on through Terraform)
 10. Online multiplayer: draft spec in [docs/online-play-spec.md](docs/online-play-spec.md), waiting on the author's decisions (its section 9); nothing built yet
 11. Accessibility (ADR 0033, in progress): done: text size, four-color deck, turn marker, vibration for phones and controllers, phone portrait, controller navigation (ADR 0041-0043), high-contrast cards (ADR 0047), screen reader names and announcements (ADR 0048); to do: screen readers on phones (needs Godot 4.8). New UI code takes font sizes from `Ui.FontSize`, stays focusable and names symbol-only controls for screen readers
 12. Graphics overhaul: make the look more interesting and inviting (needed for v1)
 13. Sound and music (needed for v1)
 
-v1 (author, 2026-12-20): done when every core component is stable and the author has tested it, with the graphics overhaul (12) and sound and music (13). The repository goes public closer to v1 (ADR 0054).
+v1 (author, 2026-12-20): done when every core component is stable and the author has tested it, with the graphics overhaul (12) and sound and music (13). The repository went public before v1 (December 2026), under a proprietary license (ADR 0054, 0056).
 
 The game's name is **Lock & Slam** (also written "Lock and Slam"), presented by the mascot Wild Jack; "Wild Jacks" stays the code name in the repository and code (ADR 0032, 0034, 0054). Undecided: whether online play is in v1, ideas under consideration in `RULES.md`.
