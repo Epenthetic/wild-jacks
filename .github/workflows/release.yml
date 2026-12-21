@@ -19,6 +19,8 @@ jobs:
       contents: read
     secrets: inherit # the signing key (ADR 0037)
 
+  # No ${{ }} expression inside any run: script below: values reach the shell through env, either set per step
+  # (REF_NAME, GH_TOKEN, GH_REPO) or the runner's own GITHUB_SHA, GITHUB_REPOSITORY and GITHUB_WORKSPACE.
   release:
     name: Release ${{ github.ref_name }}
     needs: ci
@@ -41,11 +43,11 @@ jobs:
           [[ "$REF_NAME" =~ ^[A-Za-z0-9._+-]+$ ]] || { echo "::error::Unsupported characters in the tag name"; exit 1; }
           mkdir -p dist
           for platform in windows linux; do
-            dir="artifacts/wild-jacks-${platform}-${{ github.sha }}"
+            dir="artifacts/wild-jacks-${platform}-${GITHUB_SHA}"
             test -d "$dir" || { echo "missing $dir"; exit 1; }
             (cd "$dir" && zip -qr "$GITHUB_WORKSPACE/dist/LockAndSlam-${REF_NAME}-${platform}.zip" .)
           done
-          apk="artifacts/wild-jacks-android-${{ github.sha }}/LockAndSlam.apk"
+          apk="artifacts/wild-jacks-android-${GITHUB_SHA}/LockAndSlam.apk"
           test -f "$apk" || { echo "missing $apk"; exit 1; }
           cp "$apk" "dist/LockAndSlam-${REF_NAME}-android.apk"
           ls -la dist
@@ -57,7 +59,7 @@ jobs:
         run: |
           flags=(--generate-notes --title "Lock & Slam $REF_NAME")
           if [[ "$REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "$REF_NAME" dist/*.zip dist/*.apk --repo "${{ github.repository }}" "${flags[@]}"
+          gh release create "$REF_NAME" dist/*.zip dist/*.apk --repo "$GITHUB_REPOSITORY" "${flags[@]}"
 
       # A fixed "playtest" release always holds the newest build under constant names, so the game's
       # Settings > Updates can link to it (ADR 0040). Its files are replaced on every release.
@@ -75,5 +77,5 @@ jobs:
             gh release upload playtest latest/* --clobber
             gh release edit playtest --notes "$notes"
           else
-            gh release create playtest latest/* --target "${{ github.sha }}" --prerelease --title "Lock & Slam latest build" --notes "$notes"
+            gh release create playtest latest/* --target "$GITHUB_SHA" --prerelease --title "Lock & Slam latest build" --notes "$notes"
           fi
