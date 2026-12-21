@@ -1,13 +1,15 @@
 name: Set up Godot (.NET)
 description: >-
-  Downloads the Godot .NET editor for Linux (cached), checks it against a pinned SHA-512, puts `godot` on PATH, and
-  optionally installs the export templates the same way. A file that doesn't match fails the job (ADR 0044).
+  Downloads the Godot .NET editor for Linux or macOS (cached), checks it against a pinned SHA-512, puts `godot` on
+  PATH, and optionally installs the export templates the same way. A file that doesn't match fails the job (ADR 0044).
 inputs:
   version:
     description: Godot version, for example 4.7.2
     required: true
   sha512:
-    description: SHA-512 of Godot_v<version>-stable_mono_linux_x86_64.zip, from the release's SHA512-SUMS.txt
+    description: >-
+      SHA-512 of the editor zip for the runner's OS, from the release's SHA512-SUMS.txt:
+      Godot_v<version>-stable_mono_linux_x86_64.zip on Linux, Godot_v<version>-stable_mono_macos.universal.zip on macOS
     required: true
   templates:
     description: Also install the .NET export templates (about 1.2 GB, cached)
@@ -19,12 +21,12 @@ runs:
   using: composite
   steps:
     # The cache holds the downloaded archives, not the unpacked files, so every run (cache hit or not) checks the
-    # archive against the pinned hash before anything from it runs.
+    # archive against the pinned hash before anything from it runs. The Linux key is unchanged from before macOS support.
     - name: Cache Godot download
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/godot-download/godot.zip
-        key: godot-mono-linux-zip-${{ inputs.version }}
+        key: godot-mono-${{ runner.os == 'macOS' && 'macos' || 'linux' }}-zip-${{ inputs.version }}
 
     - name: Download and verify Godot
       shell: bash
@@ -32,13 +34,18 @@ runs:
         VERSION: ${{ inputs.version }}
         WANT: ${{ inputs.sha512 }}
       run: |
+        case "$RUNNER_OS" in
+          Linux) file="Godot_v${VERSION}-stable_mono_linux_x86_64.zip"; sha512() { sha512sum "$@"; } ;;
+          macOS) file="Godot_v${VERSION}-stable_mono_macos.universal.zip"; sha512() { shasum -a 512 "$@"; } ;;
+          *) echo "::error::setup-godot supports Linux and macOS runners only"; exit 1 ;;
+        esac
         [[ "$WANT" =~ ^[0-9a-f]{128}$ ]] || { echo "::error::sha512 must be the 128-character SHA-512 of the editor zip"; exit 1; }
         zip=~/godot-download/godot.zip
         mkdir -p ~/godot-download
-        if [ ! -f "$zip" ] || ! echo "$WANT  $zip" | sha512sum -c --quiet - 2>/dev/null; then
-          curl -fsSL -o "$zip" "https://github.com/godotengine/godot/releases/download/${VERSION}-stable/Godot_v${VERSION}-stable_mono_linux_x86_64.zip"
+        if [ ! -f "$zip" ] || ! echo "$WANT  $zip" | sha512 -c --status - 2>/dev/null; then
+          curl -fsSL -o "$zip" "https://github.com/godotengine/godot/releases/download/${VERSION}-stable/${file}"
         fi
-        echo "$WANT  $zip" | sha512sum -c - || { echo "::error::The Godot editor download doesn't match the pinned SHA-512"; exit 1; }
+        echo "$WANT  $zip" | sha512 -c - || { echo "::error::The Godot editor download doesn't match the pinned SHA-512"; exit 1; }
         rm -rf ~/godot
         mkdir -p ~/godot
         unzip -q "$zip" -d ~/godot
@@ -48,12 +55,21 @@ runs:
       env:
         VERSION: ${{ inputs.version }}
       run: |
-        # The folder is ..._mono_linux_x86_64 but the binary is ..._mono_linux.x86_64: find it rather than guess.
-        bin=$(find ~/godot -maxdepth 2 -type f -name "Godot_v${VERSION}-stable_mono_linux*x86_64" | head -n 1)
-        test -n "$bin" || { echo "Godot binary not found under ~/godot"; ls -R ~/godot | head -20; exit 1; }
-        chmod +x "$bin"
         mkdir -p ~/.local/bin
-        ln -sf "$bin" ~/.local/bin/godot
+        if [ "$RUNNER_OS" = "macOS" ]; then
+          # The editor lives in an app bundle and finds GodotSharp relative to its real path, so PATH gets a small
+          # wrapper that runs the bundle's binary rather than a symlink to it.
+          bin=$(find ~/godot -maxdepth 4 -type f -path "*.app/Contents/MacOS/Godot" | head -n 1)
+          test -n "$bin" || { echo "Godot binary not found under ~/godot"; find ~/godot -maxdepth 3 | head -20; exit 1; }
+          printf '#!/bin/sh\nexec "%s" "$@"\n' "$bin" > ~/.local/bin/godot
+          chmod +x ~/.local/bin/godot
+        else
+          # The folder is ..._mono_linux_x86_64 but the binary is ..._mono_linux.x86_64: find it rather than guess.
+          bin=$(find ~/godot -maxdepth 2 -type f -name "Godot_v${VERSION}-stable_mono_linux*x86_64" | head -n 1)
+          test -n "$bin" || { echo "Godot binary not found under ~/godot"; ls -R ~/godot | head -20; exit 1; }
+          chmod +x "$bin"
+          ln -sf "$bin" ~/.local/bin/godot
+        fi
         echo "$HOME/.local/bin" >> "$GITHUB_PATH"
         "$bin" --version
 
@@ -62,8 +78,9 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/godot-download/templates.tpz
-        key: godot-mono-templates-tpz-${{ inputs.version }}
+        key: godot-mono-templates-tpz-${{ inputs.version }}${{ runner.os == 'macOS' && '-macos' || '' }}
 
+    # One templates file serves every host; only the install folder differs.
     - name: Download, verify and install export templates
       if: inputs.templates == 'true'
       shell: bash
@@ -71,14 +88,19 @@ runs:
         VERSION: ${{ inputs.version }}
         WANT: ${{ inputs.templates-sha512 }}
       run: |
+        case "$RUNNER_OS" in
+          Linux) templates_root=~/.local/share/godot/export_templates; sha512() { sha512sum "$@"; } ;;
+          macOS) templates_root=~/Library/"Application Support"/Godot/export_templates; sha512() { shasum -a 512 "$@"; } ;;
+          *) echo "::error::setup-godot supports Linux and macOS runners only"; exit 1 ;;
+        esac
         [[ "$WANT" =~ ^[0-9a-f]{128}$ ]] || { echo "::error::templates-sha512 must be the 128-character SHA-512 of the templates .tpz"; exit 1; }
         tpz=~/godot-download/templates.tpz
         mkdir -p ~/godot-download
-        if [ ! -f "$tpz" ] || ! echo "$WANT  $tpz" | sha512sum -c --quiet - 2>/dev/null; then
+        if [ ! -f "$tpz" ] || ! echo "$WANT  $tpz" | sha512 -c --status - 2>/dev/null; then
           curl -fsSL -o "$tpz" "https://github.com/godotengine/godot/releases/download/${VERSION}-stable/Godot_v${VERSION}-stable_mono_export_templates.tpz"
         fi
-        echo "$WANT  $tpz" | sha512sum -c - || { echo "::error::The export templates download doesn't match the pinned SHA-512"; exit 1; }
-        dest=~/.local/share/godot/export_templates/${VERSION}.stable.mono
+        echo "$WANT  $tpz" | sha512 -c - || { echo "::error::The export templates download doesn't match the pinned SHA-512"; exit 1; }
+        dest="$templates_root/${VERSION}.stable.mono"
         rm -rf "$dest" /tmp/templates
         mkdir -p "$dest"
         unzip -q "$tpz" -d /tmp/templates

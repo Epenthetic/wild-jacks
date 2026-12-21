@@ -19,6 +19,15 @@ jobs:
       contents: read
     secrets: inherit # the signing key (ADR 0037)
 
+  # Unsigned iOS build spike, after CI passes. No secrets are passed to it. It is not in the release job's needs and
+  # its job has continue-on-error, so a failing iOS build never holds up or fails a release, and nothing from it is
+  # published (its artifact isn't named wild-jacks-*).
+  ios:
+    needs: ci
+    uses: ./.github/workflows/ios.yml
+    permissions:
+      contents: read
+
   # No ${{ }} expression inside any run: script below: values reach the shell through env, either set per step
   # (REF_NAME, GH_TOKEN, GH_REPO) or the runner's own GITHUB_SHA, GITHUB_REPOSITORY and GITHUB_WORKSPACE.
   release:
