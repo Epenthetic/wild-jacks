@@ -50,7 +50,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0042 | [First accessibility settings](0042-accessibility-settings.md) | Accepted |
 | 0043 | [Controller and keyboard navigation](0043-controller-navigation.md) | Accepted |
 | 0044 | [Security audit fixes: CI supply chain, dev flags, inspect index](0044-security-audit-fixes.md) | Accepted, extended by 0049 |
-| 0045 | [Track the rules in the private repo](0045-rules-tracked-in-the-repo.md) | Accepted |
+| 0045 | [Track the rules in the private repo](0045-rules-tracked-in-the-repo.md) | Accepted, amended by 0056 |
 | 0046 | [A guided practice round and first-time tips](0046-practice-round-and-tips.md) | Accepted |
 | 0047 | [High-contrast cards](0047-high-contrast-cards.md) | Accepted |
 | 0048 | [Screen reader support](0048-screen-reader-support.md) | Accepted |

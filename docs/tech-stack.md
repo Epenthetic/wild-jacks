@@ -12,7 +12,7 @@ _Last updated: 2026-12-21. Update when a tool, version or platform decision chan
 | .NET          | SDKs 9.0 / 10.0 installed; .NET 8 runtime      | Newer SDKs build `net8.0` fine. |
 | CI            | GitHub Actions (`ci.yml`, `release.yml`, `ios.yml`) | [ADR 0026](decisions/0026-ci-on-github-actions.md), [0027](decisions/0027-releases-and-repo-settings-as-code.md), [0055](decisions/0055-app-id-and-unsigned-ios-build.md). |
 | Infrastructure| Terraform, GitHub provider (`infra/terraform/github/`) | Repo environments and branch protection ([ADR 0027](decisions/0027-releases-and-repo-settings-as-code.md)). |
-| Source control| Git, private GitHub repo `Epenthetic/wild-jacks`, branch `main` | Line endings normalized to LF via `.gitattributes`. Hooks in `.githooks/`. |
+| Source control| Git, public GitHub repo `Epenthetic/wild-jacks` (proprietary license, ADR 0056), branch `main` | Line endings normalized to LF via `.gitattributes`. Hooks in `.githooks/`. |
 | Dev tooling   | Python 3 scripts in `tools/`; local Ollama models via the Continue extension | [ADR 0022](decisions/0022-local-model-for-routine-dev-work.md). |
 
 ## Local setup (author's machine)
