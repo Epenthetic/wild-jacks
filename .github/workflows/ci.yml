@@ -2,6 +2,7 @@
 name: CI
 
 on:
+  # main only: tag pushes must reach this workflow only via release.yml; RELEASE_SIGNING (android job) depends on it.
   push:
     branches: [main]
   pull_request:

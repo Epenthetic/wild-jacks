@@ -8,7 +8,8 @@ owner must confirm or correct them.
 A single-player card game (C# rules engine `src/WildJacks.Core`, Godot .NET front end `game/`) for Android, Windows and
 Linux, played offline against computer opponents. The game has no network code; the Android build asks for no internet
 permission (`game/export_presets.cfg` `permissions/internet=false`). GitHub Actions builds, tests, signs and publishes
-releases from a private repository with one maintainer; testers install release assets from GitHub, reached through the
+releases from a private repository with one maintainer, and compiles an unsigned iOS build in release runs as a check
+that is never published (ADR 0055); testers install release assets from GitHub, reached through the
 in-game Updates links. Tests (`tests/`), `tools/` and `infra/` do not ship; the dev flags in `game/scripts/Main.cs`
 compile into the game but only debug builds read them (`Main.DevArgs`).
 Online multiplayer is planned but not built.
@@ -68,34 +69,45 @@ Online multiplayer is planned but not built.
 - input: pull request code and workflows (P1); action and tool releases (P2); version tags and secrets (P5); review branches and release-candidate tags (P6)
 - invariants:
   - I1 Jobs that read secrets do not run for pull requests. Enforced: `.github/workflows/ci.yml` jobs `export` and
-    `android` (`if: github.event_name != 'pull_request'`).
+    `android` (`if: github.event_name != 'pull_request'`). The iOS job reads no secrets and never runs for pull requests:
+    `release.yml` job `ios` passes none, and `.github/workflows/ios.yml` triggers only on `workflow_call` and
+    `workflow_dispatch` (ADR 0055).
   - I2 Secrets reach steps only through `env:`, are decoded into files (the keystore under `$RUNNER_TEMP`), and the
     keystore password goes only to the Android `Export` step, never to `GITHUB_ENV`. The keystore secrets reach the
     android job's steps only on `v*` tag push (release) runs; a manual run on any ref, tags included, never receives
     them (ADR 0053). Enforced: `.github/workflows/ci.yml` android job `env.RELEASE_SIGNING`, steps `Signing key`,
-    `Export`.
+    `Export`; `.github/workflows/ci.yml` `on.push.branches` (`main` only, so the one push run with a tag ref is
+    `release.yml` calling `ci.yml`) and `.github/workflows/release.yml` `on.push.tags`.
   - I2a Every third-party action is pinned to a full commit SHA. Enforced: `uses:` lines in `.github/workflows/*.yml`
     and `.github/actions/setup-godot/action.yml`.
   - I2b Ref and tag names reach `run:` scripts only through `env:`, never as `${{ }}` expression text in a script, and a
     tag name with characters other than `[A-Za-z0-9._+-]` fails the run before it is used (ADR 0053). Enforced:
     `.github/workflows/ci.yml` steps `Version stamp` (export and android jobs, with the character check);
     `.github/workflows/release.yml` steps `Package` (with the character check), `Create GitHub release`,
-    `Update the latest-build download`.
+    `Update the latest-build download`. `release.yml`, `.github/workflows/ios.yml` and
+    `.github/actions/setup-godot/action.yml` have no `${{ }}` expression inside any `run:` script (commit and repository
+    come from the runner's `GITHUB_SHA` and `GITHUB_REPOSITORY`); `ci.yml`'s `Export` step still uses the static matrix
+    values `${{ matrix.dir }}` and `${{ matrix.preset }}`.
   - I3 Only the release workflow's `release` job has `contents: write`, and it runs only on `v*` tag pushes; every other
-    job, including the CI jobs a release run calls, gets `contents: read`. Enforced: `.github/workflows/ci.yml`
-    `permissions`; `.github/workflows/release.yml` `on.push.tags`, `permissions` (workflow, jobs `ci` and `release`).
+    job, including the CI and iOS jobs a release run calls, gets `contents: read`. Enforced: `.github/workflows/ci.yml`
+    `permissions`; `.github/workflows/release.yml` `on.push.tags`, `permissions` (workflow, jobs `ci`, `ios` and
+    `release`); `.github/workflows/ios.yml` `permissions`.
   - I4 No workflow uses `pull_request_target` or `workflow_run`. Enforced: `.github/workflows/*.yml` triggers.
 - sinks: `gh release create` and `gh release upload --clobber`; APK signing; the release environments `stage`/`publish`.
 
 ### S2 Toolchain downloads
-- paths: `.github/actions/setup-godot/action.yml`, `game/WildJacks.Game.csproj`, `src/**/*.csproj`, `tests/**/*.csproj`
+- paths: `.github/actions/setup-godot/action.yml`, `.github/workflows/ios.yml`, `game/WildJacks.Game.csproj`,
+  `src/**/*.csproj`, `tests/**/*.csproj`
 - reached by: P2
-- input: the Godot editor and export templates, NuGet packages, cached copies of both
+- input: the Godot editor (Linux and macOS) and export templates, NuGet packages (including the NativeAOT packs the iOS
+  export restores from nuget.org, as the Android export restores Android packs), cached copies of these, and the macOS
+  runner's preinstalled Xcode
 - invariants:
   - I5 Godot and its templates come over HTTPS from `github.com/godotengine/godot` releases at the version in
     `GODOT_VERSION`, and each archive, downloaded or restored from cache, must match the SHA-512 pinned in
-    `GODOT_SHA512` / `GODOT_TEMPLATES_SHA512` before it is unpacked. Enforced: `.github/actions/setup-godot/action.yml`
-    steps `Download and verify Godot`, `Download, verify and install export templates`.
+    `GODOT_SHA512` / `GODOT_TEMPLATES_SHA512` (`GODOT_MACOS_SHA512` for the macOS editor in `ios.yml`) before it is
+    unpacked. Enforced: `.github/actions/setup-godot/action.yml` steps `Download and verify Godot`, `Download, verify
+    and install export templates` (Linux and macOS runners only; any other OS fails).
 - sinks: the Godot binary and templates that build and sign every release; package restore
 
 ### S3 Update links and release distribution

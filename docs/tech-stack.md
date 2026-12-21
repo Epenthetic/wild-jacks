@@ -10,7 +10,7 @@ _Last updated: 2026-12-20. Update when a tool, version or platform decision chan
 | Godot project | `game/WildJacks.Game.csproj`, `Godot.NET.Sdk/4.7.2`, `net8.0` | References Core. No implicit usings: add `using System.Linq;` etc. |
 | Tests         | xUnit (`WildJacks.Core.Tests`, `net8.0`)       | Internals visible to tests. |
 | .NET          | SDKs 9.0 / 10.0 installed; .NET 8 runtime      | Newer SDKs build `net8.0` fine. |
-| CI            | GitHub Actions (`ci.yml`, `release.yml`)       | [ADR 0026](decisions/0026-ci-on-github-actions.md), [0027](decisions/0027-releases-and-repo-settings-as-code.md). |
+| CI            | GitHub Actions (`ci.yml`, `release.yml`, `ios.yml`) | [ADR 0026](decisions/0026-ci-on-github-actions.md), [0027](decisions/0027-releases-and-repo-settings-as-code.md), [0055](decisions/0055-app-id-and-unsigned-ios-build.md). |
 | Infrastructure| Terraform, GitHub provider (`infra/terraform/github/`) | Repo environments and branch protection ([ADR 0027](decisions/0027-releases-and-repo-settings-as-code.md)). |
 | Source control| Git, private GitHub repo `Epenthetic/wild-jacks`, branch `main` | Line endings normalized to LF via `.gitattributes`. Hooks in `.githooks/`. |
 | Dev tooling   | Python 3 scripts in `tools/`; local Ollama models via the Continue extension | [ADR 0022](decisions/0022-local-model-for-routine-dev-work.md). |
@@ -77,7 +77,8 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Android and iOS, then Windows; macOS and Linux desktop builds come along; consoles later.
 
 - Phones: landscape first; portrait also for 2-4 players (Settings > Table orientation); 5-6 players and the menus landscape only (ADR 0041).
-- Android and iOS: supported for C# but labeled experimental. iOS exports need a Mac (NativeAOT, Apple signing); Android exports target .NET 9 (the game project switches when exporting for Android) and are built in CI ([ADR 0037](decisions/0037-android-test-builds.md)).
+- Android and iOS: supported for C# but labeled experimental. Android exports target .NET 9 (the game project switches when exporting for Android) and are built in CI ([ADR 0037](decisions/0037-android-test-builds.md)). iOS exports need macOS and Xcode (NativeAOT); CI's macOS runner compiles an unsigned build as a check, and an installable build also needs Apple signing ([ADR 0055](decisions/0055-app-id-and-unsigned-ios-build.md)). iOS is landscape only for now: portrait tables need an iOS orientation override in `project.godot` (ADR 0055).
+- App ID: `com.lockandslam.game` on Android and iOS (ADR 0055).
 - Windows: a normal desktop export (also accepted by the Microsoft Store). Godot 4 has no UWP export.
 - Consoles (Xbox, PlayStation, Switch 1/2): through the Godot Foundation's console program for licensed developers; confirm C# support per console.
 - Web: Godot 4 C# projects can't export to the web; re-check before planning a browser build.
@@ -88,10 +89,12 @@ Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Andr
 - **test** job: docs check, build, unit tests, headless Godot smoke tests (a whole game, and the practice round).
 - **export** job (not on pull requests): Windows and Linux builds from `game/export_presets.cfg`, uploaded as artifacts for 2 days (about 70 MB each; the free plan stores 500 MB of artifacts).
 - **android** job (not on pull requests): a signed arm64 APK from the `Android` preset, built with JDK 17 and the runner's Android SDK (ADR 0037). Only release runs (a `v*` tag push) sign with the real key from the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets, which keep one key across releases so a new release installs over the old one; a tag-push release without them fails (ADR 0049). The secrets reach the job's steps only on those runs. Every other build (`main` pushes, manual runs on any ref, `v*` tags included) signs with a throwaway key and warns, so testers uninstall before installing one ([ADR 0052](decisions/0052-real-android-key-only-for-release-tags.md), [0053](decisions/0053-release-key-only-on-tag-pushes-and-safe-tag-names.md)).
-- **Ref and tag names** reach `run:` scripts only through `env:` (`REF_NAME`, `REF_TYPE`). A tag name with characters other than letters, digits and `.` `_` `+` `-` fails the run in `Version stamp` and in the release's `Package` step ([ADR 0053](decisions/0053-release-key-only-on-tag-pushes-and-safe-tag-names.md)).
+- **Ref and tag names** reach `run:` scripts only through `env:` (`REF_NAME`, `REF_TYPE`). A tag name with characters other than letters, digits and `.` `_` `+` `-` fails the run in `Version stamp` and in the release's `Package` step ([ADR 0053](decisions/0053-release-key-only-on-tag-pushes-and-safe-tag-names.md)). `release.yml`, `ios.yml` and `setup-godot` have no `${{ }}` expressions inside `run:` scripts at all; they read `GITHUB_SHA` and `GITHUB_REPOSITORY` from the runner's environment.
+- **Push trigger:** `ci.yml` runs on pushes to `main` only, so tag pushes reach it only through `release.yml`. The android job's `RELEASE_SIGNING` depends on this; a comment on `on.push` says so.
+- **ios** job (`ios.yml`, release runs and manual runs only): exports the `iOS` preset on a `macos-latest` runner and compiles it with `xcodebuild` without signing. It uses no secrets, can't fail or hold up a release, and its unsigned `.ipa` is an artifact for 2 days (logs 7 days), never attached to a release. macOS minutes count ten times on a private repo ([ADR 0055](decisions/0055-app-id-and-unsigned-ios-build.md)).
 - **Token scope:** `ci.yml` runs with `contents: read`; in `release.yml` only the `release` job gets `contents: write` (ADR 0049).
 - **Player rules** (export and android jobs): builds pack the tracked `game/rules/player-rules.md` for the Rules screen, and fail if it is missing (ADR 0045).
-- Godot and its .NET export templates come from the official release via `.github/actions/setup-godot` (cached), checked against SHA-512 values pinned in the workflow (ADR 0044). Bump `GODOT_VERSION` together with `GODOT_SHA512` and `GODOT_TEMPLATES_SHA512` (from the release's `SHA512-SUMS.txt`) and the SDK version in `game/WildJacks.Game.csproj`.
+- Godot and its .NET export templates come from the official release via `.github/actions/setup-godot` (cached; Linux and macOS runners), checked against SHA-512 values pinned in the workflow (ADR 0044). Bump `GODOT_VERSION` together with `GODOT_SHA512` and `GODOT_TEMPLATES_SHA512` (from the release's `SHA512-SUMS.txt`) and the SDK version in `game/WildJacks.Game.csproj`, and keep `ios.yml`'s copies in step: its `GODOT_VERSION`, `GODOT_TEMPLATES_SHA512` and `GODOT_MACOS_SHA512` (the macOS editor zip, ADR 0055).
 - Third-party actions are pinned to full commit SHAs with the version in a comment (ADR 0044); update them by SHA, not by tag. The keystore password goes only to the Android `Export` step.
 - Export locally: install the export templates from the Godot editor (Editor > Manage Export Templates), then `godot --headless --path game --export-release "Windows Desktop"` writes to `build/windows/`.
 
@@ -106,7 +109,7 @@ Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Andr
 
 Release-candidate (stage) tags go on the current `main` commit and are pushed by the architect through a reviewed guard script, after both review gates approve that commit for that tag; publish tags stay with the author ([ADR 0051](decisions/0051-release-candidate-tags-pushed-by-the-architect.md), [development-process.md](development-process.md)).
 
-`release.yml` runs the full CI pipeline, then attaches zipped Windows and Linux builds and the Android APK to the release. It also replaces the files in the fixed `playtest` release, which the game's Settings > Updates links to (ADR 0040). CI stamps the tag (or `dev-<commit>`) into `application/config/version`.
+`release.yml` runs the full CI pipeline, then attaches zipped Windows and Linux builds and the Android APK to the release. It also replaces the files in the fixed `playtest` release, which the game's Settings > Updates links to (ADR 0040). Once CI passes it also runs the unsigned iOS build check (`ios.yml`), whose result is never attached (ADR 0055). CI stamps the tag (or `dev-<commit>`) into `application/config/version`.
 
 ## Infrastructure as code ([ADR 0027](decisions/0027-releases-and-repo-settings-as-code.md))
 

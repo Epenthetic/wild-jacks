@@ -1,0 +1,119 @@
+# Unsigned iOS build: a spike that proves the C# project exports and compiles for iOS with Godot's NativeAOT path.
+# No Apple account, signing team, certificate, profile or secret of any kind is used; the result can't be installed
+# as is (an iPhone only runs signed apps) and goes neither into a GitHub release nor the playtest download.
+#
+# macOS runner minutes count ten times in a private repository, so this runs only in release runs (release.yml calls
+# it after CI passes on a v* tag push) and when started by hand; never on pull requests or main pushes.
+name: iOS (unsigned)
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Keep these equal to ci.yml's env when bumping Godot. GODOT_MACOS_SHA512 is the SHA-512 of
+# Godot_v<version>-stable_mono_macos.universal.zip from the release's SHA512-SUMS.txt (ADR 0044); the templates file
+# is the same one ci.yml uses.
+env:
+  GODOT_VERSION: 4.7.2
+  GODOT_MACOS_SHA512: 0862c53d7158c7a67f745e2e46f90b68cf5343cbe8b95d6d4333c469e42ca104af9c121d1746a50e5d221a99d09d82ef7016495f8e0d09255842884ed0502795
+  GODOT_TEMPLATES_SHA512: bb5c41d72370ed743660361f6228006f808ab04ca33abdc545d740b044f3fe057f32ae8cb7873a1bc86ddcd82ae683b9f6dfdfe4179852f2c0f1acde2ff6bd5a
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  ios:
+    name: Export and compile iOS (unsigned)
+    # Same release condition as ci.yml's RELEASE_SIGNING (a v* tag push reaching here through release.yml), or a
+    # manual run. The triggers above already exclude everything else; this repeats it where the job is.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v'))
+    runs-on: macos-latest
+    timeout-minutes: 60
+    # A spike: a failure is reported but never fails the run. release.yml also keeps this job out of the release
+    # job's needs, so it can't hold up a release either way.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      - name: Tool versions
+        run: |
+          sw_vers
+          xcode-select -p
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          dotnet --info
+
+      - name: Set up Godot with export templates
+        uses: ./.github/actions/setup-godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          sha512: ${{ env.GODOT_MACOS_SHA512 }}
+          templates: true
+          templates-sha512: ${{ env.GODOT_TEMPLATES_SHA512 }}
+
+      # Godot refuses to write the Xcode project without a team ID, even though nothing is signed. A placeholder
+      # goes into this runner's copy of the preset only (the committed preset has none) and is cleared again on the
+      # xcodebuild command line below. It is not an Apple credential.
+      - name: Placeholder team ID
+        run: |
+          sed -i '' 's|^application/app_store_team_id=""|application/app_store_team_id="UNSIGNED00"|' game/export_presets.cfg
+          grep -q '^application/app_store_team_id="UNSIGNED00"' game/export_presets.cfg
+
+      # export_project_only: Godot publishes the C# assembly with NativeAOT (ios-arm64 plus simulator), packs it as an
+      # xcframework and writes the Xcode project, without running xcodebuild itself.
+      - name: Export the Xcode project
+        run: |
+          mkdir -p build/ios
+          godot --headless --path game --import
+          godot --headless --path game --export-release "iOS" 2>&1 | tee ios-export.log
+          test "${PIPESTATUS[0]}" -eq 0
+          test -d build/ios/LockAndSlam.xcodeproj
+          ls -la build/ios
+
+      - name: Compile without signing
+        run: |
+          xcodebuild -list -project build/ios/LockAndSlam.xcodeproj
+          xcodebuild build \
+            -project build/ios/LockAndSlam.xcodeproj \
+            -scheme LockAndSlam \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination generic/platform=iOS \
+            -derivedDataPath build/ios-derived \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            2>&1 | tee xcodebuild.log
+          test "${PIPESTATUS[0]}" -eq 0
+          app=build/ios-derived/Build/Products/Release-iphoneos/LockAndSlam.app
+          test -d "$app"
+          mkdir -p build/ios-unsigned/Payload
+          cp -R "$app" build/ios-unsigned/Payload/
+          (cd build/ios-unsigned && zip -qry LockAndSlam-unsigned.ipa Payload)
+          ls -la build/ios-unsigned
+
+      # Not named wild-jacks-*: release.yml downloads that pattern into the release.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lockandslam-ios-unsigned-${{ github.sha }}
+          path: build/ios-unsigned/LockAndSlam-unsigned.ipa
+          retention-days: 2
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lockandslam-ios-logs-${{ github.sha }}
+          path: |
+            ios-export.log
+            xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 7

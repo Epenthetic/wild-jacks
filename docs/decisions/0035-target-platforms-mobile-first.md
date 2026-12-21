@@ -1,6 +1,6 @@
 # 0035. Target platforms: mobile first
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [0055](0055-app-id-and-unsigned-ios-build.md) (an unsigned iOS build check runs in CI on a macOS runner without Apple signing; installable iOS builds still need signing)
 - **Date:** 2026-12-10
 
 ## Context
