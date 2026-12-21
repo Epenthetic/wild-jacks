@@ -37,9 +37,9 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0029 | [Engine updates for the author's round-23 answers](0029-engine-updates-for-round-23-answers.md) | Accepted |
 | 0030 | [Menus, player settings and an in-game rules screen](0030-menus-player-settings-and-rules-screen.md) | Accepted, amended by 0045 |
 | 0031 | [Table animation as a cosmetic layer](0031-table-animation-as-a-cosmetic-layer.md) | Accepted |
-| 0032 | [Cowboy Jacks, the mascot everywhere, and a working title](0032-cowboy-jacks-mascot-and-working-title.md) | Accepted |
+| 0032 | [Cowboy Jacks, the mascot everywhere, and a working title](0032-cowboy-jacks-mascot-and-working-title.md) | Accepted, amended by 0034 and 0054 |
 | 0033 | [Accessibility plan](0033-accessibility-plan.md) | Accepted (in progress) |
-| 0034 | [Working title "Lock & Slam"](0034-working-title-lock-and-slam.md) | Accepted |
+| 0034 | [Working title "Lock & Slam"](0034-working-title-lock-and-slam.md) | Accepted, amended by 0054 |
 | 0035 | [Target platforms: mobile first](0035-target-platforms-mobile-first.md) | Accepted |
 | 0036 | [Phone landscape layout](0036-phone-landscape-layout.md) | Accepted |
 | 0037 | [Android test builds in CI](0037-android-test-builds.md) | Accepted, amended by 0049, 0052 and 0053 |
@@ -59,6 +59,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0051 | [Release-candidate tags pushed by the architect](0051-release-candidate-tags-pushed-by-the-architect.md) | Accepted |
 | 0052 | [Only release tag builds get the real Android key](0052-real-android-key-only-for-release-tags.md) | Accepted, amended by 0053 |
 | 0053 | [The real Android key only on tag pushes; tag names reach CI scripts safely](0053-release-key-only-on-tag-pushes-and-safe-tag-names.md) | Accepted |
+| 0054 | [Game name and the v1 bar](0054-game-name-and-the-v1-bar.md) | Accepted |
 
 ## Template
 

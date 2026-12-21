@@ -1,6 +1,6 @@
 # 0034. Working title "Lock & Slam"
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [0054](0054-game-name-and-the-v1-bar.md) ("Lock & Slam" is the game's name, no longer a working title)
 - **Date:** 2026-12-09
 - **Amends:** [0032](0032-cowboy-jacks-mascot-and-working-title.md)
 

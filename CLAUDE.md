@@ -1,4 +1,4 @@
-# Wild Jacks (working title: Lock & Slam)
+# Wild Jacks (game name: Lock & Slam)
 
 A turn-based card game for 2+ players, adapted from a home game played for decades. Built in C# with Godot.
 
@@ -60,7 +60,7 @@ Godot paths, the `--import` step and headless runs: see [docs/tech-stack.md](doc
 ## Status / roadmap
 
 1. ~~Clean up the rules into `RULES.md`~~
-2. Settle the open questions in `RULES.md` (in progress)
+2. ~~Settle the open questions in `RULES.md`~~ (none open; new ones go to its Open questions list)
 3. ~~Scaffold solution, Core, tests and Godot project~~
 4. ~~Core: dealing, turns, power cards, answers, stacking, limits, scoring, elimination, next dealer~~
 5. ~~Announcements, callouts, Lock claims, cooldown, hand order and displays (with limits and Overflow), play review, reaction delay, sneak cards, inspecting and challenges (option); `IAgent` + `SimpleAgent`~~
@@ -68,7 +68,11 @@ Godot paths, the `--import` step and headless runs: see [docs/tech-stack.md](doc
 7. Godot UI for local play: first playable table done (`LocalTable`, `TableView`, code-built UI in a clean modern Southern style: cowboy Jacks, cow Queens, pig Kings, horse Jokers, the cowboy mascot on menu screens (ADR 0028, 0032), smoke test, `TacticalAgent` opponents, 3-10 s pause setting, watching after elimination, measured agent tuning, drag-to-reorder, animation as a cosmetic layer (ADR 0031), phone landscape layout, first phone playtest fixes and portrait for 2-4 players (ADR 0036, 0038, 0041); 202 tests)
 8. ~~Settings menus (game length, custom options, assisted mode)~~: standard/custom setup, assisted hints, saved player settings, rules screen (ADR 0030); guided practice round and first-time tips (ADR 0046)
 9. ~~Git repo~~ (private GitHub repo `Epenthetic/wild-jacks`, branch `main`); CI on GitHub Actions (build, tests, smoke test, Windows/Linux exports, Android APK), tag-based stage/publish releases, Terraform for repo settings; agent team branch and review model (ADR 0050); release-candidate tags pushed by the architect after both gates approve (ADR 0051); still to do: branch protection (needs GitHub Pro or a public repo)
-10. Online multiplayer (to be scoped)
+10. Online multiplayer: draft spec in [docs/online-play-spec.md](docs/online-play-spec.md), waiting on the author's decisions (its section 9); nothing built yet
 11. Accessibility (ADR 0033, in progress): done: text size, four-color deck, turn marker, vibration for phones and controllers, phone portrait, controller navigation (ADR 0041-0043), high-contrast cards (ADR 0047), screen reader names and announcements (ADR 0048); to do: screen readers on phones (needs Godot 4.8). New UI code takes font sizes from `Ui.FontSize`, stays focusable and names symbol-only controls for screen readers
+12. Graphics overhaul: make the look more interesting and inviting (needed for v1)
+13. Sound and music (needed for v1)
 
-Undecided: the final game name (players see the working title "Lock & Slam", presented by the mascot Wild Jack; "Wild Jacks" stays the code name, ADR 0032, 0034), whether online play is in v1, ideas under consideration in `RULES.md`.
+v1 (author, 2026-12-20): done when every core component is stable and the author has tested it, with the graphics overhaul (12) and sound and music (13). The repository goes public closer to v1.
+
+The game's name is **Lock & Slam** (also written "Lock and Slam"), presented by the mascot Wild Jack; "Wild Jacks" stays the code name in the repository and code (ADR 0032, 0034). Undecided: whether online play is in v1, ideas under consideration in `RULES.md`.

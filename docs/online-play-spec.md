@@ -2,7 +2,7 @@
 
 _Status: **Draft for the author's review.** No code is written until the author approves it, and the open decisions in [section 9](#9-decisions-for-the-author) are settled. Written 2026-12-19 from the code at `main` `d08ea4a`. Once accepted, the decisions here become decision records, and this file is kept current as the design changes._
 
-This spec covers how Wild Jacks (working title Lock & Slam) could be played online. It says what the existing engine already gives us, what has to be built, which choices the author has to make, and in what order to build it. It covers no rules changes. Where online play raises a rules question, it's listed for the author in [section 9](#9-decisions-for-the-author).
+This spec covers how Wild Jacks (game name Lock & Slam) could be played online. It says what the existing engine already gives us, what has to be built, which choices the author has to make, and in what order to build it. It covers no rules changes. Where online play raises a rules question, it's listed for the author in [section 9](#9-decisions-for-the-author).
 
 ## 1. Goals and non-goals
 
