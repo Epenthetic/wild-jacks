@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-09
 - **Amends:** [0028](0028-southern-modern-art-drawn-in-code.md) (Jack art)
+- **Amended by:** [0034](0034-working-title-lock-and-slam.md) (the working title), [0054](0054-game-name-and-the-v1-bar.md) (Lock & Slam is the game's name, no longer a working title)
 
 ## Context
 

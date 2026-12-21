@@ -1,11 +1,16 @@
 # Changelog
 
-Notable changes to Wild Jacks (working title Lock & Slam), one line each, linked to their decision record. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); release sections match the `v0.1.0-rcN` tags. Entries for `v0.1.0-rc1` to `v0.1.0-rc11` were written afterwards from the tags and the commits between them.
+Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to their decision record. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); release sections match the `v0.1.0-rcN` tags. Entries for `v0.1.0-rc1` to `v0.1.0-rc11` were written afterwards from the tags and the commits between them.
 
 ## [Unreleased]
 
+### Added
+
+- A definition of v1: every core component stable and tested by the author, plus a graphics overhaul and sound and music, both now on the roadmap. The repo is to go public closer to v1 ([ADR 0054](docs/decisions/0054-game-name-and-the-v1-bar.md)).
+
 ### Changed
 
+- "Lock & Slam" (or "Lock and Slam") is the game's final name, no longer a working title; "Wild Jacks" stays the code name. Nothing players see changes ([ADR 0054](docs/decisions/0054-game-name-and-the-v1-bar.md)).
 - A manual CI rebuild of a release tag now gives an APK signed with a throwaway key: uninstall the game before installing it. Only the release itself (the tag push) is signed with the real key ([ADR 0053](docs/decisions/0053-release-key-only-on-tag-pushes-and-safe-tag-names.md)).
 
 ### Security

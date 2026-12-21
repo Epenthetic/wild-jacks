@@ -1,6 +1,6 @@
 # Architecture
 
-_Last updated: 2026-12-19. Update this file in the same commit as any structural change (see [ADR 0013](decisions/0013-docs-and-decision-records.md))._
+_Last updated: 2026-12-20. Update this file in the same commit as any structural change (see [ADR 0013](decisions/0013-docs-and-decision-records.md))._
 
 Wild Jacks is split into a pure C# rules engine and a Godot presentation layer. The game rules are in [RULES.md](../RULES.md).
 
@@ -91,7 +91,7 @@ wild-jacks/
         ├── Controller.cs        # controller/keyboard mode, focus helpers, A/B mapping (ADR 0043)
         ├── Device.cs            # phone detection, the phone canvas (turns with the phone), orientation, safe-area insets (ADR 0036, 0038, 0041)
         ├── FitContainer.cs      # centers a menu; on phones scales it to fill the screen (ADR 0038)
-        ├── GameInfo.cs          # player-facing names (working title) in one place (ADR 0032)
+        ├── GameInfo.cs          # player-facing names (game name, mascot) in one place (ADR 0032, 0054)
         ├── Haptics.cs           # vibration patterns for table events, phones and controllers (ADR 0042)
         ├── MascotArt.cs         # the cowboy mascot; Beside() puts it next to any menu screen, with an optional speech bubble
         ├── WoodBackdrop.cs      # walnut planks behind every screen
