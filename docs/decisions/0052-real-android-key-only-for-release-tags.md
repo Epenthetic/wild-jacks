@@ -1,6 +1,6 @@
 # 0052. Only release tag builds get the real Android key
 
-- **Status:** Accepted (amends [0037](0037-android-test-builds.md) and [0049](0049-security-baseline-follow-up.md))
+- **Status:** Accepted (amends [0037](0037-android-test-builds.md) and [0049](0049-security-baseline-follow-up.md)), amended by [0053](0053-release-key-only-on-tag-pushes-and-safe-tag-names.md) (the real key needs a `v*` tag push, a release run; a manual run on a `v*` tag signs with a throwaway key, so the second Consequences line no longer holds)
 - **Date:** 2026-12-19
 
 ## Context

@@ -32,26 +32,32 @@ jobs:
           pattern: wild-jacks-*-${{ github.sha }}
           path: artifacts
 
+      # The tag name reaches the shell only through env (REF_NAME), never as expression text in a script. ci.yml's
+      # Version stamp already rejects unusual characters; Package checks again so this job stands on its own.
       - name: Package
+        env:
+          REF_NAME: ${{ github.ref_name }}
         run: |
+          [[ "$REF_NAME" =~ ^[A-Za-z0-9._+-]+$ ]] || { echo "::error::Unsupported characters in the tag name"; exit 1; }
           mkdir -p dist
           for platform in windows linux; do
             dir="artifacts/wild-jacks-${platform}-${{ github.sha }}"
             test -d "$dir" || { echo "missing $dir"; exit 1; }
-            (cd "$dir" && zip -qr "$GITHUB_WORKSPACE/dist/LockAndSlam-${{ github.ref_name }}-${platform}.zip" .)
+            (cd "$dir" && zip -qr "$GITHUB_WORKSPACE/dist/LockAndSlam-${REF_NAME}-${platform}.zip" .)
           done
           apk="artifacts/wild-jacks-android-${{ github.sha }}/LockAndSlam.apk"
           test -f "$apk" || { echo "missing $apk"; exit 1; }
-          cp "$apk" "dist/LockAndSlam-${{ github.ref_name }}-android.apk"
+          cp "$apk" "dist/LockAndSlam-${REF_NAME}-android.apk"
           ls -la dist
 
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          flags=(--generate-notes --title "Lock & Slam ${{ github.ref_name }}")
-          if [[ "${{ github.ref_name }}" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "${{ github.ref_name }}" dist/*.zip dist/*.apk --repo "${{ github.repository }}" "${flags[@]}"
+          flags=(--generate-notes --title "Lock & Slam $REF_NAME")
+          if [[ "$REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$REF_NAME" dist/*.zip dist/*.apk --repo "${{ github.repository }}" "${flags[@]}"
 
       # A fixed "playtest" release always holds the newest build under constant names, so the game's
       # Settings > Updates can link to it (ADR 0040). Its files are replaced on every release.
@@ -59,11 +65,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
           mkdir -p latest
-          for platform in windows linux; do cp "dist/LockAndSlam-${{ github.ref_name }}-${platform}.zip" "latest/LockAndSlam-${platform}.zip"; done
-          cp "dist/LockAndSlam-${{ github.ref_name }}-android.apk" latest/LockAndSlam-android.apk
-          notes="Always the newest build, currently ${{ github.ref_name }}. Every release replaces these files."
+          for platform in windows linux; do cp "dist/LockAndSlam-${REF_NAME}-${platform}.zip" "latest/LockAndSlam-${platform}.zip"; done
+          cp "dist/LockAndSlam-${REF_NAME}-android.apk" latest/LockAndSlam-android.apk
+          notes="Always the newest build, currently ${REF_NAME}. Every release replaces these files."
           if gh release view playtest > /dev/null 2>&1; then
             gh release upload playtest latest/* --clobber
             gh release edit playtest --notes "$notes"

@@ -42,10 +42,10 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0034 | [Working title "Lock & Slam"](0034-working-title-lock-and-slam.md) | Accepted |
 | 0035 | [Target platforms: mobile first](0035-target-platforms-mobile-first.md) | Accepted |
 | 0036 | [Phone landscape layout](0036-phone-landscape-layout.md) | Accepted |
-| 0037 | [Android test builds in CI](0037-android-test-builds.md) | Accepted, amended by 0049 and 0052 |
+| 0037 | [Android test builds in CI](0037-android-test-builds.md) | Accepted, amended by 0049, 0052 and 0053 |
 | 0038 | [First phone playtest: hand visibility, inspecting, menus](0038-playtest-1-table-information.md) | Accepted |
 | 0039 | [Private player rules in CI builds](0039-private-rules-in-ci-builds.md) | Superseded by 0045 |
-| 0040 | [In-game update links](0040-update-links.md) | Accepted |
+| 0040 | [In-game update links](0040-update-links.md) | Accepted, affected by 0052 and 0053 |
 | 0041 | [Phone portrait layout for small tables](0041-phone-portrait-layout.md) | Accepted |
 | 0042 | [First accessibility settings](0042-accessibility-settings.md) | Accepted |
 | 0043 | [Controller and keyboard navigation](0043-controller-navigation.md) | Accepted |
@@ -54,10 +54,11 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0046 | [A guided practice round and first-time tips](0046-practice-round-and-tips.md) | Accepted |
 | 0047 | [High-contrast cards](0047-high-contrast-cards.md) | Accepted |
 | 0048 | [Screen reader support](0048-screen-reader-support.md) | Accepted |
-| 0049 | [Security baseline follow-up: token scope, release signing, hidden-information tests](0049-security-baseline-follow-up.md) | Accepted, amended by 0052 |
+| 0049 | [Security baseline follow-up: token scope, release signing, hidden-information tests](0049-security-baseline-follow-up.md) | Accepted, amended by 0052 and 0053 |
 | 0050 | [Agent team branch and review model](0050-agent-team-branch-and-review-model.md) | Accepted, amended by 0051 |
 | 0051 | [Release-candidate tags pushed by the architect](0051-release-candidate-tags-pushed-by-the-architect.md) | Accepted |
-| 0052 | [Only release tag builds get the real Android key](0052-real-android-key-only-for-release-tags.md) | Accepted |
+| 0052 | [Only release tag builds get the real Android key](0052-real-android-key-only-for-release-tags.md) | Accepted, amended by 0053 |
+| 0053 | [The real Android key only on tag pushes; tag names reach CI scripts safely](0053-release-key-only-on-tag-pushes-and-safe-tag-names.md) | Accepted |
 
 ## Template
 

@@ -4,6 +4,15 @@ Notable changes to Wild Jacks (working title Lock & Slam), one line each, linked
 
 ## [Unreleased]
 
+### Changed
+
+- A manual CI rebuild of a release tag now gives an APK signed with a throwaway key: uninstall the game before installing it. Only the release itself (the tag push) is signed with the real key ([ADR 0053](docs/decisions/0053-release-key-only-on-tag-pushes-and-safe-tag-names.md)).
+
+### Security
+
+- The real Android signing key and its password are no longer given to manual runs on `v*` tags; only tag-push releases receive them ([ADR 0053](docs/decisions/0053-release-key-only-on-tag-pushes-and-safe-tag-names.md)).
+- Tag names reach CI scripts only through environment variables, and a run whose tag name has unusual characters fails instead of building ([ADR 0053](docs/decisions/0053-release-key-only-on-tag-pushes-and-safe-tag-names.md)).
+
 ## [v0.1.0-rc12] - 2026-12-19
 
 ### Added

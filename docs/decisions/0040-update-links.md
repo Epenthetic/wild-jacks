@@ -1,6 +1,6 @@
 # 0040. In-game update links
 
-- **Status:** Accepted; since [0052](0052-real-android-key-only-for-release-tags.md) only release builds share the real key, so APKs from `main` can't update in place
+- **Status:** Accepted; since [0052](0052-real-android-key-only-for-release-tags.md) only release builds share the real key, so APKs from `main` can't update in place; since [0053](0053-release-key-only-on-tag-pushes-and-safe-tag-names.md) the version stamp also fails on tag names with unusual characters
 - **Date:** 2026-12-11
 
 ## Context
