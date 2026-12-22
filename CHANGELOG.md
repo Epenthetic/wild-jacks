@@ -4,9 +4,13 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 
 ## [Unreleased]
 
+### Changed
+
+- `THREAT-MODEL.md` describes a public repository: anyone can read the code and its full history and open pull requests from a fork, whose CI runs get a read-only token and no secrets and start only after the maintainer approves them ([ADR 0056](docs/decisions/0056-public-repository-under-a-proprietary-license.md)).
+
 ## [v0.1.0-rc13] - 2026-12-21
 
-For testers: **uninstall the old app before installing rc13**, because the app ID changed; saved settings start fresh. The game's name, Lock & Slam, is now final. The new iOS build check produces nothing you can install.
+For Android testers: **uninstall the old app before installing rc13**, because the app ID changed; saved settings on the phone start fresh. Windows and Linux builds keep their settings. The game's name, Lock & Slam, is now final. The new iOS build check produces nothing you can install.
 
 ### Added
 
@@ -16,7 +20,7 @@ For testers: **uninstall the old app before installing rc13**, because the app I
 ### Changed
 
 - The repository is public under a proprietary, all-rights-reserved license (`LICENSE`, copyright Epenthetic Inc.): anyone can read it; no license is granted to copy or reuse its code, text or art without permission (copyright doesn't cover the game's mechanics) ([ADR 0056](docs/decisions/0056-public-repository-under-a-proprietary-license.md)).
-- The app ID is now `com.lockandslam.game`, to match the game's name. **Testers must uninstall the old app before installing rc13; saved settings start fresh** ([ADR 0055](docs/decisions/0055-app-id-and-unsigned-ios-build.md)).
+- The app ID is now `com.lockandslam.game`, to match the game's name. **Android testers must uninstall the old app before installing rc13; saved settings on the phone start fresh** ([ADR 0055](docs/decisions/0055-app-id-and-unsigned-ios-build.md)).
 - "Lock & Slam" (or "Lock and Slam") is the game's final name, no longer a working title; "Wild Jacks" stays the code name. Nothing players see changes ([ADR 0054](docs/decisions/0054-game-name-and-the-v1-bar.md)).
 - A manual CI rebuild of a release tag now gives an APK signed with a throwaway key: uninstall the game before installing it. Only the release itself (the tag push) is signed with the real key ([ADR 0053](docs/decisions/0053-release-key-only-on-tag-pushes-and-safe-tag-names.md)).
 
