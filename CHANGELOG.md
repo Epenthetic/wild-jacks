@@ -8,6 +8,10 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 
 - `THREAT-MODEL.md` describes a public repository: anyone can read the code and its full history and open pull requests from a fork, whose CI runs get a read-only token and no secrets and start only after the maintainer approves them ([ADR 0056](docs/decisions/0056-public-repository-under-a-proprietary-license.md)).
 
+### Security
+
+- Release environments and tags are locked down, configured in Terraform and on after the maintainer runs `terraform apply`: `stage` and `publish` take `v*` tags only, `publish` releases wait for the maintainer's approval, `main` is protected by default, and only the admin role may create, move or delete `v*` tags. The guard scripts stay ([ADR 0057](docs/decisions/0057-release-environments-tag-rules-and-main-protection.md)).
+
 ## [v0.1.0-rc13] - 2026-12-21
 
 For Android testers: **uninstall the old app before installing rc13**, because the app ID changed; saved settings on the phone start fresh. Windows and Linux builds keep their settings. The game's name, Lock & Slam, is now final. The new iOS build check produces nothing you can install.

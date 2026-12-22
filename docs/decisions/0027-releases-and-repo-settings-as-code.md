@@ -1,6 +1,6 @@
 # 0027. Releases go to GitHub Releases; Terraform manages repo settings
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [0057](0057-release-environments-tag-rules-and-main-protection.md) (environments take `v*` tags only, `publish` needs the maintainer's approval, `main` protection on by default, a `v*` tag ruleset)
 - **Date:** 2026-12-09
 - **Builds on:** [0026](0026-ci-on-github-actions.md)
 

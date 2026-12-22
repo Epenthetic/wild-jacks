@@ -32,7 +32,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0024 | [A tactical agent is the default opponent](0024-tactical-agent-default-opponent.md) | Accepted, amended by 0025 |
 | 0025 | [The tactical agent weighs Lock risk and is tuned by measurement](0025-tactical-agent-tuned-by-measurement.md) | Accepted |
 | 0026 | [CI runs on GitHub Actions; environments and Terraform wait for the author](0026-ci-on-github-actions.md) | Accepted, extended by 0027, amended by 0045 and 0049 |
-| 0027 | [Releases go to GitHub Releases; Terraform manages repo settings](0027-releases-and-repo-settings-as-code.md) | Accepted |
+| 0027 | [Releases go to GitHub Releases; Terraform manages repo settings](0027-releases-and-repo-settings-as-code.md) | Accepted, amended by 0057 |
 | 0028 | [Clean, modern, Southern art, drawn in code](0028-southern-modern-art-drawn-in-code.md) | Accepted |
 | 0029 | [Engine updates for the author's round-23 answers](0029-engine-updates-for-round-23-answers.md) | Accepted |
 | 0030 | [Menus, player settings and an in-game rules screen](0030-menus-player-settings-and-rules-screen.md) | Accepted, amended by 0045 |
@@ -62,6 +62,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0054 | [Game name and the v1 bar](0054-game-name-and-the-v1-bar.md) | Accepted, amended by 0055 and 0056 |
 | 0055 | [The app ID matches the game name; an unsigned iOS build check](0055-app-id-and-unsigned-ios-build.md) | Accepted |
 | 0056 | [Public repository under a proprietary license](0056-public-repository-under-a-proprietary-license.md) | Accepted |
+| 0057 | [Release environments take `v*` tags only; main protection and a `v*` tag ruleset](0057-release-environments-tag-rules-and-main-protection.md) | Accepted |
 
 ## Template
 
