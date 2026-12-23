@@ -324,7 +324,7 @@ public partial class TableScreen : Control
             ({ Finished: true }, _) => (null, null),
             ({ Current: { } step }, _) => (step.Text, step.Expected is null ? "Continue" : null),
             ({ }, _) => ("Watch the other players...", null),
-            (_, { } tip) => ("Tip: " + Tips.Text(tip, _table.Options), "Got it"),
+            (_, { } tip) => ("Tip: " + Tips.Text(tip, _table.Options, _table.Round, _table.HumanSeat), "Got it"),
             _ => ((string?)null, (string?)null),
         };
         if (note == _coachNote)
@@ -2005,10 +2005,12 @@ public partial class TableScreen : Control
             }
 
             // Ending 9s reverse play and hand the turn to the last player hit (RULES.md "Stacking power cards").
-            if (preview.Count > 0 && Round.EndingNines(cards) % 2 == 1 && round.CheckStack(cards) is null
+            var endingNines = Round.EndingNines(cards);
+            if (preview.Count > 0 && endingNines % 2 == 1 && round.CheckStack(cards) is null
                 && preview[^1].Target != _table.HumanSeat && round.Players.Count(p => round.StatusOf(p) == PlayerStatus.Active) >= 3)
             {
-                hints.Add($"Careful: your 9 gives the turn to {_table.NameOf(preview[^1].Target)}, and play goes the other way.");
+                var nines = endingNines == 1 ? "your 9 gives" : "your 9s give";
+                hints.Add($"Careful: {nines} the turn to {_table.NameOf(preview[^1].Target)}, and play goes the other way.");
             }
         }
 
