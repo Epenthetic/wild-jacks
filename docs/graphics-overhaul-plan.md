@@ -96,7 +96,7 @@ Code steps go to the features or fixes role ([development-process.md](developmen
 | Every review needs the author at the screen | Step 0b, batching captures into one sitting per pass |
 | Fonts differ between desktop and phone | Step 7, decision D3 |
 | Seats around the table crowd small phone screens, especially portrait with 4 players | Sketches approved before code (2a); portrait keeps its 4-player limit |
-| Painted or generated character images would bring image files into a code-drawn game, and purely machine-generated images may get little copyright protection (not checked) | Decision D11 before step 3 |
+| A kit of code-drawn parts may look samey across characters | Sketches of the roster for the author before step 3 (D12) |
 
 ## 6. Accessibility checklist for every pass
 
@@ -121,7 +121,7 @@ Code steps go to the features or fixes role ([development-process.md](developmen
 | D8 | 2D anti-aliasing | Recommended (D8): decide in step 7, after seeing the phone renders. |
 | D9 | The author's phone model | Author (2026-12-23): a 2021 Pixel "Pro", most likely the Pixel 6 Pro, whose screen runs at up to 120 Hz (not checked; to confirm under About phone). |
 | D10 | Releases | Recommended (D10): one release candidate per pass. |
-| D11 | How the characters are made | Recommended (D11): drawn in code from a kit of parts (faces, hats, hair, mustaches, the animal characters already on the court cards), like the current art: sharp at every size, consistent, and no image files. The alternative, images from an image generator, needs a decision record for image files, a check of the generator's terms, and a security review of the new assets. |
+| D11 | How the characters are made | Author (2026-12-23): drawn in code from a kit of parts (faces, hats, hair, mustaches, the animal characters already on the court cards), like the current art: sharp at every size and no image files. |
 | D12 | Who is in the character roster | Recommended (D12): the author picks from sketches. A starting set: the cowboy (Wild Jack), the cow, the pig and the two horses from the court cards, plus new Southern characters. |
 | D13 | Character choice for computer opponents | Recommended (D13): a different character from the roster for each opponent, chosen at random. |
 
