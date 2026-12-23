@@ -1,6 +1,6 @@
 # 0036. Phone landscape layout
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [0058](0058-in-match-menu.md) (Leave game is no longer in the drawer: it is in the in-match menu, opened from the drawer header, and asks first)
 - **Date:** 2026-12-10
 
 ## Context

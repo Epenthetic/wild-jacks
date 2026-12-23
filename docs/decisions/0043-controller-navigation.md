@@ -1,6 +1,6 @@
 # 0043. Controller and keyboard navigation
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [0058](0058-in-match-menu.md) (Start opens or closes the in-match menu, closing the phone drawer first if it's open; B or Esc opens the menu when nothing else is open)
 - **Date:** 2026-12-12
 
 ## Context
