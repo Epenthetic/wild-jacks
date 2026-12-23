@@ -190,12 +190,14 @@ Stacking is part of standard Wild Jacks. A player may play any number of cards a
   - **An odd number of ending 9s, 3 or more players:** the direction reverses, and the turn goes to the **last player the attack hit**. They have already drawn any cards, and now play in the new direction, back toward the player who played the stack, who may be attacked in turn. Examples with 4 players, clockwise: 7, 9 makes P2 draw 2, then P2 plays counterclockwise, toward P1. 8, 9 skips P2, then P2 plays counterclockwise. 7, 7, 9 makes P2 and P3 draw 2 each, then P3 plays counterclockwise, toward P2.
   - **An even number of ending 9s** cancels out: play goes on as if there were no 9s. 8, 9, 9 skips P2, and P3 plays next, clockwise. 8, 9, 9, 9 works like 8, 9.
   - **2 players:** each 9 works like a Skip. With an odd number of ending 9s, after the opponent takes the attack, the player who played the stack plays again. Example: 7, 9 makes P2 draw 2, then P1 plays.
+  - **When the attack comes back to the player who played it:** with an odd number of ending 9s, the last player hit still plays next, in the new direction, even if that's the player who played the stack. Example with 3 players: 7, 7, 7, 9 makes P2, P3 and P1 draw 2 each, and then P1 plays. *(Confirmed by the author on 2026-12-23.)*
+  - **Going out and Lock:** the usual rules apply. Going out on a stack that ends in 9s works like going out on any power card: the effects still happen and can't be answered, and if the stack makes its player draw, they don't go out. 9s at the end of an attack stack count toward a Lock like any other card. *(Confirmed by the author on 2026-12-23.)*
 - A Joker in a stack is still fully wild, so the card after it can be any suit (in 7, Joker, 7 the second 7 can be any suit). This is different from *answering*, where a 7 on a Joker must match the chosen suit.
 - **Effects go around the table in order and can come back to the player who played the stack.** Players have to build their stack so it doesn't attack themselves. Example: in a 2-player game, two 8s skip the opponent and then skip the player who played them, so the opponent plays next.
 - If the **last** attack of a stack comes back to the player who played it and it's a Draw, that player is the last one affected, so **they can answer it** like anyone else (if they still hold a card that can answer).
 - In standard play, nothing warns a player that their stack will come back to them: they must build it correctly on purpose. **In assisted mode, the game warns them** before they play such a stack.
 
-**Mixing power cards.** Mixing Jokers into 7s and 8s can be turned off in custom games, because some players find it confusing. Separately, stacking 7s directly with 8s and ending attack stacks with 9s can be turned off in custom games; with it off, 7s never stack directly with 8s (a Joker between them is still fine) and 9s can't follow a 7, 8 or Joker. *(The separate setting was chosen by the author on 2026-12-23.)*
+**Mixing power cards.** Mixing Jokers into 7s and 8s can be turned off in custom games, because some players find it confusing. Separately, stacking 7s directly with 8s and ending attack stacks with 9s is **on** in standard games and can be turned off in custom games; with it off, 7s never stack directly with 8s (a Joker between them is still fine) and 9s can't follow a 7, 8 or Joker. *(The separate setting was chosen by the author on 2026-12-23.)*
 
 **Two 9s.** A stack of only 9s doesn't attack anyone; 9s at the end of an attack stack work as described above. Playing two 9s together is special: it gives the player another turn. The first reverse sends play back toward the previous player, and the second reverse sends it back again to the player who played them. In a 2-player game, each 9 works like a Skip, so two 9s are skip, skip: it's still the same player's turn.
 
@@ -282,14 +284,7 @@ In standard play, the game does **not** remind you to announce. You have to reme
 
 These need the author's decision. Nothing above assumes an answer to any of them.
 
-### Engine choices to confirm
-
-The engine needs an answer to run, so it uses the one below until the author decides.
-
-1. **Default for the 7/8/9 stacking setting.** The author chose a separate setting for 7s with 8s and for ending attack stacks with 9s (Appendix AC) but didn't say its default. Current behavior: **on** in standard games, and it can be turned off in custom games.
-2. **Going out on a stack that ends in 9s.** Not covered by the author. Current behavior: the existing rules apply unchanged. The effects still happen and can't be answered; if the stack makes its player draw, they don't go out, and the next player follows the new turn order (with an odd number of ending 9s, the last player hit plays next).
-3. **Lock with 9s.** Not covered by the author. Current behavior: 9s at the end of an attack stack count toward a Lock like any other cards, and calling Lock on that play works as for any other play.
-4. **An attack stack that comes back to its player and ends in an odd number of 9s.** Example: 3 players, 7, 7, 7, 9: P2, P3 and P1 each draw 2. Current behavior: the last player hit (here the player who played it) plays next, in the new direction. In a 2-player game the player who played it always plays next with an odd number of ending 9s, and with an even number play goes on as if there were no 9s.
+*None right now.*
 
 ---
 
@@ -684,3 +679,9 @@ Readings applied:
 - "p1 cannot respond" in message 1 means P2, per answer B.
 - "makes p1 draw" and "back to p1" in message 1 are superseded by answer C: P2 draws, then P2 plays.
 - Answer 4, "a yes b yes", is read as (a): any order, which includes (b).
+
+## Appendix AD: author clarifications, round 29 (2026-12-23)
+
+Confirms the four engine choices listed after round 28: 1 the 7/8/9 setting is on by default; 2 going out on a stack that ends in 9s follows the existing rules; 3 9s at the end of an attack stack count toward a Lock; 4 with an odd number of ending 9s, the last player hit plays next even when that is the player who played the stack.
+
+> 1 ok 2 ok 3 ok 4 ok
