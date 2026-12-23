@@ -10,7 +10,7 @@
 
 **Non-goals:**
 - No rules, Core or play-layer changes.
-- No image files and no `.tscn` scenes unless a decision record allows them (D11).
+- No image files and no `.tscn` scenes unless a decision record allows them. The author is fine with images or sprites where they give higher fidelity, as long as the art is original (D11).
 - Sound and music are roadmap item 13, a separate plan.
 
 **The author's answers (2026-12-23),** after comparing the game with screenshots of other mobile card games (kept out of the repository):
@@ -77,7 +77,7 @@ Each step gets its own branch, review and PR, and a pass ships as its own releas
 | 1 | **Table, light and scene (R3, R4):** a simple scene behind the table (a sky gradient at golden hour, a horizon, porch or barn framing), drawn in code; lighter, warmer walnut with grain, bevels and a matte sheen; felt with a soft weave and falloff; twisted rope with a shadow; "Lock & Slam" and a horseshoe pressed faintly into the felt; a rope or brass frame around the pile; the shared light. | The before and after renders are approved by the author. The frame rate stays within the agreed margin of the 0a baseline (D6). rc shipped and tested on the phone. |
 | 2a | **Seating design (R1, R7), on paper first:** sketches of seats on an oval around the felt for 2–6 players on desktop and phone landscape, and 2–4 in phone portrait (ADR 0041); each seat's card backs as a small tilted fan; the hand much bigger and partly off the bottom edge; the pile bigger. | The author picks a layout from the sketches before any code. |
 | 2b | **Seats around the table:** build the chosen layout in all three table layouts. Seat order and turn order stay as they are; only placement changes. | Every seat, the hand and the pile visible at 130% text size; the hand keeps a tappable strip per card and touch targets stay at least 58 px on phones (ADR 0036); controller focus order follows the new placement (ADR 0043); no card counts on seats (ADR 0038). rc tested. |
-| 3 | **Characters and portraits (R2):** a roster of Southern characters in round brass-ringed portraits on every seat. The current player's ring glows and fills, and the "▶" marker stays. A "Your character" choice in Settings (saved), with computer opponents taking others from the roster. How the characters are made is decision D11. | Every character readable at seat size on the phone; each has a spoken name for screen readers; the choice is saved and survives restarts; no two seats share a character. rc tested. |
+| 3 | **Characters and portraits (R2):** a roster of original Southern characters (code-drawn or sprites, D11) in round brass-ringed portraits on every seat. The current player's ring glows and fills, and the "▶" marker stays. A "Your character" choice in Settings (saved), with computer opponents taking others from the roster. How the characters are made is decision D11. | Every character readable at seat size on the phone; each has a spoken name for screen readers; the choice is saved and survives restarts; no two seats share a character. rc tested. |
 | 4 | **Buttons, calls and prompt (R5, R6):** pill-shaped buttons with a darker bottom edge and cream text with a soft shadow; big pressable call buttons for the game's calls (for example Lock, Slam, Call out); round icon buttons for Menu and Settings; a prompt pill above the hand saying what the player may do now. | Touch targets stay at least 58 px on phones; focus rings and disabled states still clear; the text-size settings (100–130%) still fit; the prompt pill is also announced to screen readers. rc tested. |
 | 5 | **Cards (R7):** bigger, bolder indices; warm offset shadows that grow with lift; a thin inner rim; crisper suits; two-tone shading on the court cards and Jokers; the denim, rope and horseshoe back redrawn more cleanly and boldly. | Both faces approved on the card sheet, including the four-color deck and high contrast. Frame rate within margin. rc tested. |
 | 6 | **Motion:** the hover, focus and drag lift becomes a short tween (about 1.08×) with the shadow growing; flights get a slight back-out snap; pile tosses get a small random tilt (about ±4°); the portrait ring glow on the current seat (D7). | Off disables all of it; Fast and Normal scale it. No action waits for an effect (ADR 0031). Works without hover on touch. rc tested. |
@@ -96,7 +96,7 @@ Code steps go to the features or fixes role ([development-process.md](developmen
 | Every review needs the author at the screen | Step 0b, batching captures into one sitting per pass |
 | Fonts differ between desktop and phone | Step 7, decision D3 |
 | Seats around the table crowd small phone screens, especially portrait with 4 players | Sketches approved before code (2a); portrait keeps its 4-player limit |
-| A kit of code-drawn parts may look samey across characters | Sketches of the roster for the author before step 3 (D12) |
+| Art that copies or closely resembles other games, or images with weak copyright protection | Original art only (D11); sources and licenses recorded with each asset; reference screenshots stay out of the repository |
 
 ## 6. Accessibility checklist for every pass
 
@@ -121,7 +121,7 @@ Code steps go to the features or fixes role ([development-process.md](developmen
 | D8 | 2D anti-aliasing | Recommended (D8): decide in step 7, after seeing the phone renders. |
 | D9 | The author's phone model | Author (2026-12-23): a 2021 Pixel "Pro", most likely the Pixel 6 Pro, whose screen runs at up to 120 Hz (not checked; to confirm under About phone). |
 | D10 | Releases | Recommended (D10): one release candidate per pass. |
-| D11 | How the characters are made | Author (2026-12-23): drawn in code from a kit of parts (faces, hats, hair, mustaches, the animal characters already on the court cards), like the current art: sharp at every size and no image files. |
+| D11 | How the characters and scene are made | Author (2026-12-23): image files or sprites are fine where they give higher fidelity; the requirement is **original art**, never copied or derived from other games. Open (D11): where the art comes from. Recommended (D11): code-drawn for the table, buttons and cards (sharp at every size); original painted sprites for the character portraits and the scene behind the table, made by an artist under a written assignment to Epenthetic Inc. Images from an image generator are the cheaper alternative, but purely machine-generated images may get little or no copyright protection, so others could reuse them (not checked; a question for the author's lawyer), and the generator's terms must allow commercial use. Either way, a decision record allows image files first, and new asset files get a security review. |
 | D12 | Who is in the character roster | Recommended (D12): the author picks from sketches. A starting set: the cowboy (Wild Jack), the cow, the pig and the two horses from the court cards, plus new Southern characters. |
 | D13 | Character choice for computer opponents | Recommended (D13): a different character from the roster for each opponent, chosen at random. |
 
