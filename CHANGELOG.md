@@ -8,10 +8,15 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 
 - `docs/graphics-overhaul.md`: the direction for the graphics overhaul (roadmap item 12, needed for v1): the Southern style stays, with better drawing, shading, lighting and motion, and the accessibility settings always win. A design document only: nothing in the game changes yet ([ADR 0054](docs/decisions/0054-game-name-and-the-v1-bar.md)).
 - `docs/graphics-overhaul-plan.md`: a draft plan for the graphics overhaul, for the author's review: measuring spikes first, then seven steps (table, light and scene; seats around the table; characters and portraits; buttons, calls and prompt; cards; motion; fonts and edges if needed), with the author's answers so far and decisions D1-D13 (D11, where the art comes from, still open). Nothing in the game changes ([ADR 0054](docs/decisions/0054-game-name-and-the-v1-bar.md)).
+- An in-match menu (☰ Menu; Esc or controller Start) with Resume, Rules, Settings and Leave game, which now asks before ending the game. The table pauses while the menu is open. On phones the Menu button is in the More drawer's header, and Start opens the menu instead of the drawer. Settings opened mid-game show only the settings that are safe during a game; a change to the pause between plays applies from the next game ([ADR 0058](docs/decisions/0058-in-match-menu.md)).
 
 ### Changed
 
 - `THREAT-MODEL.md` describes a public repository: anyone can read the code and its full history and open pull requests from a fork, whose CI runs get a read-only token and no secrets and start only after the maintainer approves them ([ADR 0056](docs/decisions/0056-public-repository-under-a-proprietary-license.md)).
+
+### Fixed
+
+- Settings > Updates no longer tells players to sign in to GitHub first: the repository is public, so the download links work without an account ([ADR 0040](docs/decisions/0040-update-links.md), [0056](docs/decisions/0056-public-repository-under-a-proprietary-license.md)).
 
 ### Security
 
