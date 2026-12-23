@@ -1581,13 +1581,21 @@ public partial class TableScreen : Control
         var cards = _awaitingSuitFor ?? _selected;
         if (cards.Count > 0 && round.CurrentPlayer == _table.HumanSeat && round.Phase == TurnPhase.AwaitingPlay)
         {
-            var own = round.PreviewEffects(_table.HumanSeat, cards).Where(e => e.Target == _table.HumanSeat).ToList();
+            var preview = round.PreviewEffects(_table.HumanSeat, cards);
+            var own = preview.Where(e => e.Target == _table.HumanSeat).ToList();
             if (own.Count > 0)
             {
                 var drawn = own.Where(e => e.Kind == AttackKind.Draw).Sum(e => e.DrawCount);
                 hints.Add(drawn > 0
                     ? $"Careful: this stack comes back around to you. You'd draw {drawn}."
                     : "Careful: this stack comes back around and skips you.");
+            }
+
+            // Ending 9s reverse play and hand the turn to the last player hit (RULES.md "Stacking power cards").
+            if (preview.Count > 0 && Round.EndingNines(cards) % 2 == 1 && round.CheckStack(cards) is null
+                && preview[^1].Target != _table.HumanSeat && round.Players.Count(p => round.StatusOf(p) == PlayerStatus.Active) >= 3)
+            {
+                hints.Add($"Careful: your 9 gives the turn to {_table.NameOf(preview[^1].Target)}, and play goes the other way.");
             }
         }
 

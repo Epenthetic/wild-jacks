@@ -19,6 +19,7 @@ public partial class SetupScreen : FitContainer
     private readonly SpinBox _life = new() { MinValue = 50, MaxValue = GameOptions.MaxLifePoints, Step = 50, Value = 500 };
     private readonly Label _lifeWarning = Ui.Hint($"Games over {LongGameWarningAbove} life points may take a very long time.");
     private readonly CheckBox _mixed = new() { Text = "Allow mixed power-card stacks", ButtonPressed = true };
+    private readonly CheckBox _sevenEightNine = new() { Text = "Allow 7s with 8s, and 9s to end attacks", ButtonPressed = true };
     private readonly CheckBox _reminders = new() { Text = "Remind players to announce" };
     private readonly CheckBox _sneak = new() { Text = "Sneak cards (experienced players)" };
     private readonly CheckBox _assisted = new() { Text = "Assisted mode (reminders and warnings)" };
@@ -64,6 +65,7 @@ public partial class SetupScreen : FitContainer
         _lifeWarning.AddThemeColorOverride("font_color", Ui.Warning);
         _custom.AddChild(_lifeWarning);
         _custom.AddChild(_mixed);
+        _custom.AddChild(_sevenEightNine);
         _custom.AddChild(_reminders);
         _custom.AddChild(_sneak);
         column.AddChild(_custom);
@@ -126,6 +128,7 @@ public partial class SetupScreen : FitContainer
             options = GameOptions.Custom((int)_life.Value) with
             {
                 AllowMixedPowerStacks = _mixed.ButtonPressed,
+                AllowSevenEightNineStacks = _sevenEightNine.ButtonPressed,
                 AnnouncementReminders = _reminders.ButtonPressed,
                 SneakCardsAllowed = _sneak.ButtonPressed,
             };
