@@ -59,6 +59,8 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 # eye, at most GameOptions.ReviewablePlays plays while the game goes on, Done, the computer-play notes, and (when the first
 # round starts on a Jack, Joker or 9) that computer players wait for the starting-card banner. It prints
 # "Pile check passed (<layout> layout): ...". --smoke-seed=15 starts on a Jack with a computer player first; 11 on a 9.
+# Smoke runs print "Smoke: <name> played a 7/8/9 mix: ..." for each 7/8 mix or stack ending in 9s (ADR 0060); the default
+# seed (7, 3 players) plays several.
 # These flags work only in the editor or other debug builds; release exports ignore the command line (ADR 0044).
 
 # Screenshot of the table after a few seconds (opens a window briefly)

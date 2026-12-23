@@ -36,6 +36,8 @@ public partial class Main : Control
     private string? _screenshotPath;
     private bool _shotSelected;
     private bool _reportedOut;
+    private Round? _mixRound;
+    private int _mixLogSeen;
     private bool _shotWhenOut;
     private readonly Queue<double> _shotTimes = new(new[] { 6.0 });
     private int _shotNumber;
@@ -458,10 +460,33 @@ public partial class Main : Control
         }
     }
 
+    /// <summary>Prints each 7/8/9 mix played (RULES.md "Stacking power cards"), so a smoke seed can be shown to play one.</summary>
+    private void ReportSevenEightNineMixes(LocalTable table)
+    {
+        if (table.Round is not { } round)
+        {
+            return;
+        }
+
+        if (round != _mixRound)
+        {
+            (_mixRound, _mixLogSeen) = (round, 0);
+        }
+
+        for (; _mixLogSeen < round.Log.Count; _mixLogSeen++)
+        {
+            if (round.Log[_mixLogSeen] is CardsPlayed { IsAnswer: false } play && Round.IsSevenEightNineMix(play.Cards))
+            {
+                GD.Print($"Smoke: {table.NameOf(play.Player)} played a 7/8/9 mix: {string.Join(" ", play.Cards)}");
+            }
+        }
+    }
+
     /// <summary>Plays the human seat with a bot, using the same table calls as the buttons, until the game ends.</summary>
     private void DriveSmoke(TableScreen screen)
     {
         var table = _smokeTable!;
+        ReportSevenEightNineMixes(table);
         if (table.Lesson is not null)
         {
             DriveLesson(table);
