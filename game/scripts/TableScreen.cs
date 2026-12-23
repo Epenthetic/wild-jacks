@@ -69,6 +69,30 @@ public partial class TableScreen : Control
     private readonly TableMenu _menu = new();
     private Button _menuButton = null!;
 
+    // Looking back at the pile: tapping the pile offers Check/Cancel; Check opens the view of the last plays, and an eye
+    // above the seat shows everyone who is looking (Round.IsReviewing).
+    private readonly PileReview _review = new();
+    private PanelContainer _pileChoice = null!;
+    private Button _pileCheck = null!, _pileCancel = null!;
+    private readonly Control _eyes = new() { MouseFilter = MouseFilterEnum.Ignore };
+    private readonly Dictionary<int, ViewerEye> _eyeOf = new();
+    private readonly Dictionary<int, (string Name, bool Reviewing)> _seatLooks = new();
+    private bool _carriedReview;
+
+    /// <summary>
+    /// Whether looking back at the pile pauses the table. Off by default: like a glance at a real table, computer players
+    /// keep their pace and the view refreshes live. The author may change this later; this is the only switch.
+    /// </summary>
+    public static bool LookingBackPausesTable { get; set; }
+
+    // Cues that make computer plays and the starting card easy to notice. They sit on top of the pause between plays.
+    private const double StartingCardHold = 1.5; // seconds the starting-card banner shows before a computer player may act
+    private const float StartingCardBannerSeconds = 3.0f;
+    private const float PlayNoteSeconds = 1.2f;
+    private double _holdUntil;
+    private Round? _cueRound;
+    private EventText? _cueText;
+
     private readonly MarginContainer _margin = new();
     private (float, float, float, float) _insets = (-1, -1, -1, -1);
     private double _insetCheck;
@@ -124,6 +148,27 @@ public partial class TableScreen : Control
 
     /// <summary>Opens the in-match menu; the table pauses until it closes.</summary>
     public void OpenMenu() => _menu.Open();
+
+    /// <summary>The view of the last plays (also for the headless pile check).</summary>
+    public PileReview Review => _review;
+
+    /// <summary>The effects layer, with the notes it has shown (for the headless pile check).</summary>
+    public TableFx Fx => _fx;
+
+    /// <summary>True while the Check/Cancel choice beside the pile is showing.</summary>
+    public bool PileChoiceOpen => _pileChoice.Visible;
+
+    /// <summary>True while the pile has its highlight ring.</summary>
+    public bool PileHighlighted => _pileCard.Selected;
+
+    /// <summary>Seconds of real time computer players still wait for the starting-card banner.</summary>
+    public double HoldRemaining => Math.Max(0, _holdUntil - _clock);
+
+    /// <summary>True when the eye above <paramref name="player"/>'s seat is shown (or fading in).</summary>
+    public bool EyeShowing(int player) => _eyeOf.TryGetValue(player, out var eye) && eye.Showing;
+
+    /// <summary>The name screen readers give the eye above <paramref name="player"/>'s seat.</summary>
+    public string EyeName(int player) => _eyeOf.TryGetValue(player, out var eye) ? eye.AccessibilityName : "";
 
     private void OnMenuResumed()
     {
@@ -199,6 +244,7 @@ public partial class TableScreen : Control
         next._keepWatching = _keepWatching;
         (next._tip, next._tipTurn, next._tipRound) = (_tip, _tipTurn, _tipRound);
         (next._fxRound, next._fxIndex, next._clock, next._busyUntil) = (_fxRound, _fxIndex, _clock, _busyUntil);
+        (next._holdUntil, next._cueRound, next._carriedReview) = (_holdUntil, _cueRound, _review.IsOpen);
         next._announcedTurn = _announcedTurn;
         next._withLastCard.ButtonPressed = _withLastCard.ButtonPressed;
         next._withLock.ButtonPressed = _withLock.ButtonPressed;
@@ -358,6 +404,18 @@ public partial class TableScreen : Control
             return;
         }
 
+        if (_review.IsOpen)
+        {
+            _review.Done.GrabFocus();
+            return;
+        }
+
+        if (_pileChoice.Visible)
+        {
+            _pileCheck.GrabFocus();
+            return;
+        }
+
         if (_drawer.Visible)
         {
             Controller.Focus(_drawerClose, _drawer);
@@ -412,7 +470,15 @@ public partial class TableScreen : Control
         }
         else if (e.IsActionPressed("ui_cancel"))
         {
-            if (_drawer.Visible)
+            if (_review.IsOpen)
+            {
+                CloseReview();
+            }
+            else if (_pileChoice.Visible)
+            {
+                CancelPile();
+            }
+            else if (_drawer.Visible)
             {
                 SetDrawer(false);
             }
@@ -454,9 +520,12 @@ public partial class TableScreen : Control
         }
 
         _overlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _eyes.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(_eyes); // above the seats, below the round-over panel
         AddChild(_overlay);
         AddChild(BuildOutPrompt());
         AddChild(_fx);
+        AddChild(_pileChoice); // above the effects, so notes never cover Check or Cancel
         AddChild(_announcer);
         _status.AccessibilityLive = AccessibilityServer.AccessibilityLiveMode.Assertive; // a refused move needs hearing at once
         _coachText.AccessibilityLive = AccessibilityServer.AccessibilityLiveMode.Polite;
@@ -465,6 +534,10 @@ public partial class TableScreen : Control
             AddChild(BuildDrawer()); // above the effects, so flying cards don't cross it
             ArrangeDrawer();
         }
+
+        // The view of the last plays sits above the drawer and below the menu; the game goes on behind it.
+        _review.CloseRequested += CloseReview;
+        AddChild(_review);
 
         // The menu goes above everything, the drawer included (ADR 0048: it has a name and is announced when it opens).
         _menu.Announce = Announce;
@@ -482,6 +555,12 @@ public partial class TableScreen : Control
         if (_carriedDrawer)
         {
             _drawer.Visible = true;
+        }
+
+        if (_carriedReview)
+        {
+            _review.Open(); // still looking back: the round state says so, and the next refresh fills the rows
+            RefreshPileHighlight();
         }
 
         if (_carriedSettings)
@@ -511,7 +590,13 @@ public partial class TableScreen : Control
 
     public override void _Process(double delta)
     {
-        _table.Update(TimeSpan.FromSeconds(delta * TimeScale));
+        NoticeNewRound();
+        var holding = _clock < _holdUntil || (LookingBackPausesTable && _review.IsOpen);
+        if (!holding)
+        {
+            _table.Update(TimeSpan.FromSeconds(delta * TimeScale));
+        }
+
         var lines = _table.ReadNewLines().ToList();
         foreach (var line in lines)
         {
@@ -533,6 +618,9 @@ public partial class TableScreen : Control
 
         _fx.TimeScale = TimeScale;
         ScanForEffects();
+        KeepPileViewValid();
+        PlacePileChoice();
+        UpdateEyes();
 
         if (HandCard.IsDragging)
         {
@@ -580,6 +668,7 @@ public partial class TableScreen : Control
     {
         var buttonFont = _compact ? 20 : 18;
         _pileCard.CustomMinimumSize = new Vector2(124, 172);
+        CreatePileChoice(buttonFont);
         _draw = Ui.StyleCard(new Button { TooltipText = "Draw a card" }, null, size: _compact ? 36 : 40, caption: "Draw");
         _draw.Pressed += () => Send(new DrawCard(_table.HumanSeat));
         _draw.SizeFlagsVertical = SizeFlags.ShrinkCenter;
@@ -895,6 +984,10 @@ public partial class TableScreen : Control
         {
             side.AddChild(_menuButton); // phones have it in the drawer header instead
         }
+        else
+        {
+            side.AddChild(Ui.Label("Tip: tap the pile to look back.", 15, new Color(Art.Cream, 0.75f)));
+        }
 
         side.AddChild(Ui.Label("Last plays", 18, Ui.Highlight));
         side.AddChild(_plays);
@@ -958,6 +1051,306 @@ public partial class TableScreen : Control
         return _drawer;
     }
 
+    // ------------------------------------------------------------------ looking back at the pile
+
+    /// <summary>The pile takes taps, clicks, Enter and controller A; the Check/Cancel choice floats beside it.</summary>
+    private void CreatePileChoice(int font)
+    {
+        _pileCard.MouseFilter = MouseFilterEnum.Stop;
+        _pileCard.FocusMode = FocusModeEnum.All;
+        _pileCard.TooltipText = "Look back at the last plays";
+        _pileCard.GuiInput += OnPileInput;
+        _pileCard.FocusEntered += () => _pileCard.Focused = Controller.Active;
+        _pileCard.FocusExited += () => _pileCard.Focused = false;
+
+        _pileCheck = Ui.Button("Check", CheckPile, font);
+        _pileCancel = Ui.Button("Cancel", CancelPile, font);
+        var column = new VBoxContainer();
+        column.AddThemeConstantOverride("separation", 8);
+        foreach (var button in new[] { _pileCheck, _pileCancel })
+        {
+            button.CustomMinimumSize = new Vector2(120, 58); // a fingertip-sized target on every layout
+            column.AddChild(button);
+        }
+
+        _pileChoice = Ui.PanelOf(column, Ui.Panel, Ui.Highlight);
+        _pileChoice.Visible = false;
+        _pileChoice.AccessibilityName = "Look back at the last plays?";
+        ((StyleBoxFlat)_pileChoice.GetThemeStylebox("panel")).SetContentMarginAll(8);
+    }
+
+    private void OnPileInput(InputEvent e)
+    {
+        if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } || e.IsActionPressed("ui_accept"))
+        {
+            _pileCard.AcceptEvent();
+            PressPile();
+        }
+    }
+
+    /// <summary>True while the human may look back: in the round, still playing, and the round not over.</summary>
+    private bool CanLookBack =>
+        _table.Stage == TableStage.Playing
+        && _table.HumanInRound
+        && _table.Round is { Phase: not TurnPhase.Finished } round
+        && round.StatusOf(_table.HumanSeat) == PlayerStatus.Active;
+
+    /// <summary>What a tap on the pile does: highlight it and offer Check or Cancel (a second tap cancels).</summary>
+    public void PressPile()
+    {
+        if (_pileChoice.Visible)
+        {
+            CancelPile();
+            return;
+        }
+
+        if (_review.IsOpen)
+        {
+            return;
+        }
+
+        if (!CanLookBack)
+        {
+            Ui.SetText(_status, "You can look back at the pile while you're playing in the round.");
+            return;
+        }
+
+        _pileChoice.Visible = true;
+        PlacePileChoice();
+        RefreshPileHighlight();
+        Announce("Look back at the last plays? Check or Cancel.");
+        if (Controller.Active)
+        {
+            _pileCheck.GrabFocus();
+        }
+    }
+
+    public void CancelPile()
+    {
+        _pileChoice.Visible = false;
+        RefreshPileHighlight();
+        if (Controller.Active)
+        {
+            _pileCard.GrabFocus();
+        }
+    }
+
+    /// <summary>Check: everyone now sees the eye above your seat, and the view of the last plays opens.</summary>
+    public void CheckPile()
+    {
+        _pileChoice.Visible = false;
+        if (_table.Round?.IsReviewing(_table.HumanSeat) != true)
+        {
+            var result = _table.Apply(new ReviewPlays(_table.HumanSeat));
+            if (!result.Succeeded)
+            {
+                Ui.SetText(_status, result.Error ?? "You can't look back right now.");
+                RefreshPileHighlight();
+                return;
+            }
+        }
+
+        _review.Open();
+        if (_table.View() is { } view)
+        {
+            RefreshReview(view);
+        }
+
+        RefreshPileHighlight();
+        _selectionVersion++; // the seats show the eye on the next refresh
+        if (Controller.Active)
+        {
+            _review.Done.GrabFocus();
+        }
+    }
+
+    /// <summary>Done, Esc, B or a tap outside: the view closes and the eye goes away.</summary>
+    public void CloseReview()
+    {
+        if (!_review.IsOpen)
+        {
+            return;
+        }
+
+        _review.Close();
+        if (CanLookBack && _table.Round?.IsReviewing(_table.HumanSeat) == true)
+        {
+            _table.Apply(new StopReviewing(_table.HumanSeat));
+        }
+
+        RefreshPileHighlight();
+        _selectionVersion++;
+        if (Controller.Active)
+        {
+            Controller.Focus(_pileCard, this);
+        }
+    }
+
+    /// <summary>Closes the choice and the view without a word to the round once looking back no longer applies (round over, forfeited).</summary>
+    private void KeepPileViewValid()
+    {
+        var reviewing = CanLookBack && _table.Round?.IsReviewing(_table.HumanSeat) == true;
+        if (_review.IsOpen && !reviewing)
+        {
+            _review.Close();
+            RefreshPileHighlight();
+        }
+
+        if (_pileChoice.Visible && !CanLookBack)
+        {
+            _pileChoice.Visible = false;
+            RefreshPileHighlight();
+        }
+    }
+
+    private void RefreshPileHighlight() => _pileCard.Selected = _pileChoice.Visible || _review.IsOpen;
+
+    /// <summary>Keeps the Check/Cancel choice beside the pile, on whichever side has room.</summary>
+    private void PlacePileChoice()
+    {
+        if (!_pileChoice.Visible)
+        {
+            return;
+        }
+
+        var pile = _pileCard.GetGlobalRect();
+        var size = _pileChoice.GetCombinedMinimumSize();
+        var screen = GetViewportRect().Size;
+        var x = pile.End.X + 10;
+        if (x + size.X > screen.X - 8)
+        {
+            x = pile.Position.X - size.X - 10;
+        }
+
+        var y = Math.Clamp(pile.GetCenter().Y - size.Y / 2, 8, Math.Max(8, screen.Y - size.Y - 8));
+        _pileChoice.Size = size;
+        _pileChoice.GlobalPosition = new Vector2(Math.Max(8, x), y);
+    }
+
+    /// <summary>The rows of the view: the last plays newest first (at most <c>ReviewablePlays</c>, ADR 0014), refreshed live.</summary>
+    private void RefreshReview(TableView view)
+    {
+        if (!_review.IsOpen)
+        {
+            return;
+        }
+
+        var inspecting = _table.HumanInRound ? _table.Round?.InspectingOf(_table.HumanSeat) : null;
+        var rows = new List<Control>();
+        if (_table.Options.SneakCardsAllowed && view.RecentPlays.Count > 0)
+        {
+            rows.Add(StackHint());
+        }
+
+        foreach (var play in view.RecentPlays.Reverse())
+        {
+            rows.Add(PlayRow(play, inspecting, out _));
+        }
+
+        if (view.RecentPlays.Count == 0)
+        {
+            var none = Ui.Label($"No plays yet this round. The starting card is {CardText.Short(view.TopCard)}.", _compact ? 18 : 16);
+            none.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            none.CustomMinimumSize = new Vector2(300, 0);
+            rows.Add(none);
+        }
+
+        _review.SetRows(rows, view.RecentPlays.Count);
+    }
+
+    /// <summary>Shows or hides the eye above each seat, following the round's public viewing state, and keeps it in place.</summary>
+    private void UpdateEyes()
+    {
+        var playing = _table.Stage == TableStage.Playing;
+        foreach (var (player, look) in _seatLooks)
+        {
+            if (!_eyeOf.TryGetValue(player, out var eye))
+            {
+                eye = new ViewerEye { Player = player };
+                _eyes.AddChild(eye);
+                _eyeOf[player] = eye;
+            }
+
+            var rect = SeatPanelRect(player);
+            var show = playing && look.Reviewing && rect is not null;
+            if (show != eye.Showing)
+            {
+                eye.AccessibilityName = $"{look.Name} {(player == _table.HumanSeat ? "are" : "is")} looking at the pile";
+            }
+
+            eye.SetShowing(show, _fx.Enabled ? 0.25f : 0);
+            if (rect is { } panel)
+            {
+                var top = Math.Max(2, panel.Position.Y - eye.Size.Y * 0.6f);
+                eye.Position = new Vector2(panel.GetCenter().X - eye.Size.X / 2, top) - _eyes.GlobalPosition;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ cues for computer plays and the starting card
+
+    /// <summary>
+    /// The banner before the first play when the starting card changes how the round opens: a wild card (any suit) or a 9
+    /// (play reverses, so the dealer goes first). It names who goes first. Null for other starting cards.
+    /// </summary>
+    public static string? StartingCue(Round round, Func<int, string> name)
+    {
+        if (round.Log.Count == 0 || round.Log[0] is not RoundStarted started)
+        {
+            return null;
+        }
+
+        var card = started.StartingCard;
+        var effect = card.IsWild ? "Any suit may be played." : card.Rank == Rank.Nine ? "Play goes counterclockwise." : null;
+        if (effect is null || round.Log.OfType<TurnStarted>().FirstOrDefault() is not { } first)
+        {
+            return null;
+        }
+
+        var who = name(first.Player);
+        return $"Starting card: {CardText.Short(card)}. {effect} {who} {(who == "You" ? "go" : "goes")} first.";
+    }
+
+    /// <summary>A new round with a starting-card banner holds computer players back from the first frame.</summary>
+    private void NoticeNewRound()
+    {
+        if (_table.Round is not { } round || ReferenceEquals(round, _cueRound) || _table.Stage != TableStage.Playing)
+        {
+            return;
+        }
+
+        _cueRound = round;
+        if (StartingCue(round, _table.NameOf) is not null)
+        {
+            _holdUntil = Math.Max(_holdUntil, _clock + StartingCardHold / TimeScale); // extended once the banner is placed
+        }
+    }
+
+    /// <summary>
+    /// Notes over the pile for events the human might miss: the starting-card banner (computer players wait until it has
+    /// been up for <see cref="StartingCardHold"/> seconds), and "Bot 2 played 5♦" for each computer play.
+    /// <paramref name="landed"/> is when the event's cards land (0 with animation off).
+    /// </summary>
+    private void Cue(Round round, GameEvent e, float landed)
+    {
+        switch (e)
+        {
+            case RoundStarted when StartingCue(round, _table.NameOf) is { } banner:
+                var at = Math.Max(landed, 0.1f); // a frame later, so screen readers hear it after the deal's log line
+                _holdUntil = Math.Max(_holdUntil, _clock + at + StartingCardHold / TimeScale);
+                _fx.Note("pile", banner, () => _pileCard.GetGlobalRect(), Ui.Highlight, 24, at, StartingCardBannerSeconds, () => Announce(banner));
+                break;
+            case CardsPlayed played when played.Player != _table.HumanSeat:
+                _cueText ??= new EventText(_table.HumanSeat, _table.NameOf, showOthersStacks: !_table.Options.SneakCardsAllowed);
+                if (_cueText.Describe(played) is { } line)
+                {
+                    _fx.Note("pile", line.TrimEnd('.'), () => _pileCard.GetGlobalRect(), Art.Cream, 20, landed, PlayNoteSeconds);
+                }
+
+                break;
+        }
+    }
+
     // ------------------------------------------------------------------ animation
 
     private static readonly Vector2 SmallCard = new(28, 40);
@@ -986,11 +1379,15 @@ public partial class TableScreen : Control
         var stagger = (float)Math.Max(0, _busyUntil - _clock);
         for (; _fxIndex < round.Log.Count; _fxIndex++)
         {
-            Haptics.Play(GetTree(), round.Log[_fxIndex], _table.HumanSeat); // also when animation is off
+            var e = round.Log[_fxIndex];
+            Haptics.Play(GetTree(), e, _table.HumanSeat); // also when animation is off
             if (_fx.Enabled)
             {
-                stagger = Animate(round, round.Log[_fxIndex], stagger);
+                stagger = Animate(round, e, stagger);
             }
+
+            // Cues show with animation off too; with it on, when the cards land (a play's last card lands 0.7 flights after the stagger).
+            Cue(round, e, !_fx.Enabled ? 0 : e is CardsPlayed ? stagger + _fx.Flight * 0.7f : stagger);
         }
 
         _busyUntil = _clock + stagger;
@@ -1179,6 +1576,7 @@ public partial class TableScreen : Control
         RefreshPile(view);
         RefreshHand(view);
         RefreshPlays(view);
+        RefreshReview(view);
         RefreshActions(view);
         if (Controller.Active && GetViewport().GuiGetFocusOwner() is null)
         {
@@ -1225,6 +1623,7 @@ public partial class TableScreen : Control
             }
 
             _seatPanels[seat.Player] = panel;
+            _seatLooks[seat.Player] = (seat.Name, seat.IsReviewing); // the eye above the seat follows this (UpdateEyes)
             _seats.AddChild(panel);
         }
     }
@@ -1289,6 +1688,7 @@ public partial class TableScreen : Control
             ? $"{suit.Trim()}  ·  {attack.Trim()}\nPlay goes {direction}" // a phone on its side has little height
             : $"{suit}Play goes {direction}{attack}";
         Ui.SetText(_tableInfo, tableText);
+        _pileCard.AccessibilityName = $"Pile: {CardText.Spoken(view.TopCard)}. Press to look back at the last plays.";
         Ui.ArtOf(_draw)!.Caption = view.DrawPileCount == 0 ? "Draw (empty)" : "Draw";
         _draw.AccessibilityName = view.DrawPileCount == 0 ? "Draw pile, empty" : "Draw pile";
     }
@@ -1361,58 +1761,71 @@ public partial class TableScreen : Control
         var inspecting = _table.HumanInRound ? _table.Round?.InspectingOf(_table.HumanSeat) : null;
         if (_table.Options.SneakCardsAllowed && view.RecentPlays.Count > 0)
         {
-            var hint = Ui.Label("A stack shows only its top card. Inspect it to see every card; everyone sees that you're looking.", _compact ? 15 : 13, new Color(Art.Cream, 0.7f));
-            hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            hint.CustomMinimumSize = new Vector2(300, 0);
-            _plays.AddChild(hint);
+            _plays.AddChild(StackHint());
         }
 
         foreach (var play in view.RecentPlays.Reverse())
         {
-            var row = new HBoxContainer();
-            row.AddThemeConstantOverride("separation", 8);
-            var name = Ui.Label(_table.NameOf(play.Player), _compact ? 17 : 15);
-            name.CustomMinimumSize = new Vector2(_compact ? 70 : 60, 0);
-            name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            row.AddChild(name);
-            row.AddChild(PlayCards(play));
-            if (play.ChosenSuit is { } suit)
-            {
-                var called = Ui.Label($"→ {CardText.SuitSymbol(suit)}", _compact ? 20 : 17);
-                called.AccessibilityName = $"called {suit}";
-                called.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-                row.AddChild(called);
-            }
-
-            var spacer = new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-            row.AddChild(spacer);
-            if (_table.Options.SneakCardsAllowed && play.Player != _table.HumanSeat && _table.HumanInRound)
-            {
-                var back = play.PlaysBack;
-                var font = _compact ? 17 : 13;
-                if (inspecting == back)
-                {
-                    row.AddChild(Center(Touch(Ui.Button("Hide", () => Send(new StopInspecting(_table.HumanSeat)), font))));
-                }
-                else if (play.CardCount > 1)
-                {
-                    row.AddChild(Center(Touch(Ui.Button("Inspect", () => Send(new InspectPlay(_table.HumanSeat, back)), font))));
-                }
-
-                if (_table.Round?.CanChallenge(_table.HumanSeat, back) == true)
-                {
-                    challengeable = true;
-                    row.AddChild(Center(Touch(Ui.Button("Challenge", () => Send(new Challenge(_table.HumanSeat, back)), font))));
-                }
-            }
-
-            _plays.AddChild(row);
+            _plays.AddChild(PlayRow(play, inspecting, out var canChallenge));
+            challengeable |= canChallenge;
         }
 
         if (_compact)
         {
             _more.Text = challengeable ? "☰ More •" : "☰ More"; // a challenge can be made from the drawer
         }
+    }
+
+    private Label StackHint()
+    {
+        var hint = Ui.Label("A stack shows only its top card. Inspect it to see every card; everyone sees that you're looking.", _compact ? 15 : 13, new Color(Art.Cream, 0.7f));
+        hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        hint.CustomMinimumSize = new Vector2(300, 0);
+        return hint;
+    }
+
+    /// <summary>One reviewable play: who played it, what was shown, a called suit, and Inspect/Hide/Challenge in sneak games.</summary>
+    private Control PlayRow(PlayView play, int? inspecting, out bool challengeable)
+    {
+        challengeable = false;
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 8);
+        var name = Ui.Label(_table.NameOf(play.Player), _compact ? 17 : 15);
+        name.CustomMinimumSize = new Vector2(_compact ? 70 : 60, 0);
+        name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        row.AddChild(name);
+        row.AddChild(PlayCards(play));
+        if (play.ChosenSuit is { } suit)
+        {
+            var called = Ui.Label($"→ {CardText.SuitSymbol(suit)}", _compact ? 20 : 17);
+            called.AccessibilityName = $"called {suit}";
+            called.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            row.AddChild(called);
+        }
+
+        var spacer = new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        row.AddChild(spacer);
+        if (_table.Options.SneakCardsAllowed && play.Player != _table.HumanSeat && _table.HumanInRound)
+        {
+            var back = play.PlaysBack;
+            var font = _compact ? 17 : 13;
+            if (inspecting == back)
+            {
+                row.AddChild(Center(Touch(Ui.Button("Hide", () => Send(new StopInspecting(_table.HumanSeat)), font))));
+            }
+            else if (play.CardCount > 1)
+            {
+                row.AddChild(Center(Touch(Ui.Button("Inspect", () => Send(new InspectPlay(_table.HumanSeat, back)), font))));
+            }
+
+            if (_table.Round?.CanChallenge(_table.HumanSeat, back) == true)
+            {
+                challengeable = true;
+                row.AddChild(Center(Touch(Ui.Button("Challenge", () => Send(new Challenge(_table.HumanSeat, back)), font))));
+            }
+        }
+
+        return row;
     }
 
     private static T Center<T>(T control) where T : Control

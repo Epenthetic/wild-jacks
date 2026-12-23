@@ -55,6 +55,10 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 # Add --menu-check (headless-safe) to check the in-match menu: it pauses the table, opens Rules, Settings and the leave
 # question, rebuilds for a text size change, resumes, and prints "Menu check passed (<layout> layout)" (ADR 0058).
 # With --phone it checks the phone layout; headless --portrait doesn't stand the canvas upright, so it still checks landscape.
+# Add --pile-check (headless-safe) to check looking back at the pile: tap, Check/Cancel, the public viewing state and the
+# eye, at most GameOptions.ReviewablePlays plays while the game goes on, Done, the computer-play notes, and (when the first
+# round starts on a Jack, Joker or 9) that computer players wait for the starting-card banner. It prints
+# "Pile check passed (<layout> layout): ...". --smoke-seed=15 starts on a Jack with a computer player first; 11 on a 9.
 # These flags work only in the editor or other debug builds; release exports ignore the command line (ADR 0044).
 
 # Screenshot of the table after a few seconds (opens a window briefly)

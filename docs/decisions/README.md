@@ -19,7 +19,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0011 | [Hiding information is the presentation layer's job](0011-hidden-information-in-presentation.md) | Accepted |
 | 0012 | [Hand order is part of Core state](0012-hand-order-in-core.md) | Accepted |
 | 0013 | [Documentation structure and freshness](0013-docs-and-decision-records.md) | Accepted |
-| 0014 | [Players review only the most recent plays](0014-limited-play-review.md) | Accepted |
+| 0014 | [Players review only the most recent plays](0014-limited-play-review.md) | Accepted, amended by 0059 |
 | 0015 | [Hand displays are public Core state](0015-hand-display-state.md) | Accepted, amended by 0017 |
 | 0016 | [Sneak cards are undone from a snapshot](0016-sneak-cards-undo-by-snapshot.md) | Superseded by 0018 |
 | 0017 | [Display limits and Overflow live in Core](0017-display-limits-and-overflow-in-core.md) | Accepted, amended by 0019 |

@@ -9,7 +9,8 @@ namespace WildJacks.Core.Rules;
 /// </summary>
 /// <remarks>
 /// Split by concern into partial files: Turns, Attacks, Limits (pass limit, hoarding, stalls),
-/// Announcements (Last card, Lock, Slam) and Ending (tally and results).
+/// Announcements (Last card, Lock, Slam), Sneak (sneak cards, inspecting, challenges), Review (looking back at the pile)
+/// and Ending (tally and results).
 /// </remarks>
 public sealed partial class Round
 {
@@ -166,6 +167,8 @@ public sealed partial class Round
             Challenge challenge => TryChallenge(seat, challenge.PlaysBack),
             InspectPlay inspect => TryInspect(seat, inspect.PlaysBack),
             StopInspecting => TryStopInspecting(seat),
+            ReviewPlays => TryReview(seat),
+            StopReviewing => TryStopReviewing(seat),
             Announce announce => TryAnnounce(seat, announce.Kind),
             CallOut callOut => TryCallOut(seat, callOut.Target),
             ArrangeHand arrange => TryArrangeHand(seat, arrange.Order),
@@ -329,6 +332,9 @@ public sealed partial class Round
         /// are made); null when not inspecting. Read it through <see cref="Round.InspectingOf"/>.
         /// </summary>
         public int? InspectingPlay { get; set; }
+
+        /// <summary>Looking back at the pile (the reviewable plays). Read it through <see cref="Round.IsReviewing"/>.</summary>
+        public bool Reviewing { get; set; }
 
         /// <summary>Caught sneaking after later turns were taken: the next turn is skipped.</summary>
         public bool LosesNextTurn { get; set; }

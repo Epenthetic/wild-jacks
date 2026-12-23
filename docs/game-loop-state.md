@@ -45,9 +45,9 @@ StartRound(dealSize) ──► Round in play ──► Round.Result set
 
 | Phase | Who may act | Turn actions | Out-of-turn actions |
 | ----- | ----------- | ------------ | ------------------- |
-| `AwaitingPlay` | `CurrentPlayer` | `DrawCard`, `PlayCards`, `EndTurn` (after drawing) | `Announce`, `CallOut`, `ArrangeHand`, `SetHandDisplay`, `InspectPlay`, `StopInspecting`, `Challenge` |
-| `AwaitingAnswer` | `CurrentPlayer` = last player hit by the attack | `PlayCards` (one card, an answer), `AcceptAttack` | `Announce`, `CallOut`, `ArrangeHand`, `SetHandDisplay`, `InspectPlay`, `StopInspecting`, `Challenge` |
-| `Cooldown` | anyone | none | `Announce` (Lock only), `ArrangeHand`, `SetHandDisplay`, `InspectPlay`, `StopInspecting`, `Challenge` |
+| `AwaitingPlay` | `CurrentPlayer` | `DrawCard`, `PlayCards`, `EndTurn` (after drawing) | `Announce`, `CallOut`, `ArrangeHand`, `SetHandDisplay`, `InspectPlay`, `StopInspecting`, `ReviewPlays`, `StopReviewing`, `Challenge` |
+| `AwaitingAnswer` | `CurrentPlayer` = last player hit by the attack | `PlayCards` (one card, an answer), `AcceptAttack` | `Announce`, `CallOut`, `ArrangeHand`, `SetHandDisplay`, `InspectPlay`, `StopInspecting`, `ReviewPlays`, `StopReviewing`, `Challenge` |
+| `Cooldown` | anyone | none | `Announce` (Lock only), `ArrangeHand`, `SetHandDisplay`, `InspectPlay`, `StopInspecting`, `ReviewPlays`, `StopReviewing`, `Challenge` |
 | `Finished` | nobody | none | none |
 
 - Turn actions are also held back until `NextTurnActionAt`: the reaction delay after each play (`GameOptions.TurnReactionDelay`, provisional value). Announcements and callouts are never delayed.
@@ -76,11 +76,13 @@ StartRound(dealSize) ──► Round in play ──► Round.Result set
 | `SetHandDisplay(player, display, splitStackCount)` | Choose how your hand is shown to everyone ([ADR 0015](decisions/0015-hand-display-state.md), [0017](decisions/0017-display-limits-and-overflow-in-core.md)). |
 | `InspectPlay(player, playsBack)` | See every card of one of the reviewable plays. The cards are private; that you're inspecting is public. |
 | `StopInspecting(player)` | Close the inspect view. |
+| `ReviewPlays(player)` | Look back at the pile: open the view of the reviewable plays. Public: everyone sees who is looking (`Round.IsReviewing`, `SeatView.IsReviewing`). Changes nothing else; the round doesn't pause ([ADR 0059](decisions/0059-looking-back-at-the-pile.md)). |
+| `StopReviewing(player)` | Close the view of the reviewable plays. |
 | `Challenge(player, playsBack)` | Challenge a recent play for a sneak card (sneak games only); `playsBack` 0 is the latest. |
 
 ### Events (`GameEvent`)
 
-`RoundStarted`, `TurnStarted`, `CardDrawn`, `DiscardReshuffled`, `CardsPlayed`, `DirectionChanged`, `AttackPending`, `PlayerSkipped`, `PlayerForfeited`, `HoardingWarningIssued`, `HoardingWarningCleared`, `Announced`, `CalledOut`, `WrongCallout`, `HandArranged`, `HandDisplayChanged` (`Expired` when a timed display reverts), `PlayInspected`, `InspectingStopped`, `SneakCaught` (`Late` for a late catch), `WrongChallenge`, `PlayerWentOut`, `HandsSwapped`, `RoundEnded`.
+`RoundStarted`, `TurnStarted`, `CardDrawn`, `DiscardReshuffled`, `CardsPlayed`, `DirectionChanged`, `AttackPending`, `PlayerSkipped`, `PlayerForfeited`, `HoardingWarningIssued`, `HoardingWarningCleared`, `Announced`, `CalledOut`, `WrongCallout`, `HandArranged`, `HandDisplayChanged` (`Expired` when a timed display reverts), `PlayInspected`, `InspectingStopped`, `ReviewingPlays`, `ReviewingStopped`, `SneakCaught` (`Late` for a late catch), `WrongChallenge`, `PlayerWentOut`, `HandsSwapped`, `RoundEnded`.
 
 Private data in events (drawn cards, hand order, the cards in `PlayInspected`) must be filtered per viewer, and in sneak games other players see only a stack's top card unless they inspect it. The filtering is done by the presentation layer ([ADR 0011](decisions/0011-hidden-information-in-presentation.md)).
 
