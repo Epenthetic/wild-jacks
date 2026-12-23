@@ -7,7 +7,7 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 ### Added
 
 - `docs/graphics-overhaul.md`: the direction for the graphics overhaul (roadmap item 12, needed for v1): the Southern style stays, with better drawing, shading, lighting and motion, and the accessibility settings always win. A design document only: nothing in the game changes yet ([ADR 0054](docs/decisions/0054-game-name-and-the-v1-bar.md)).
-- `docs/graphics-overhaul-plan.md`: a draft plan for the graphics overhaul, for the author's review: measuring spikes first, then four passes (table and light, buttons, cards, motion), with decisions D1-D10 left to the author. Nothing in the game changes ([ADR 0054](docs/decisions/0054-game-name-and-the-v1-bar.md)).
+- `docs/graphics-overhaul-plan.md`: a draft plan for the graphics overhaul, for the author's review: measuring spikes first, then seven steps (table, light and scene; seats around the table; characters and portraits; buttons, calls and prompt; cards; motion; fonts and edges if needed), with the author's answers so far and decisions D1-D13 (D11, where the art comes from, still open). Nothing in the game changes ([ADR 0054](docs/decisions/0054-game-name-and-the-v1-bar.md)).
 
 ### Changed
 

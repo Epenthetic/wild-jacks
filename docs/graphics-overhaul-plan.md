@@ -48,12 +48,12 @@ Everything on screen is vector shapes drawn in code every time it redraws. Nothi
 
 | Gap | Where | Needed for |
 |---|---|---|
-| Shaders (wood sheen, felt weave, shared light) | `WoodBackdrop`, the felt panel | Pass 1 |
-| One light direction shared by all drawers | a constant in `Art` | Passes 1 and 3 |
-| Felt with falloff, rope with twist and shadow | a drawn control replacing `Ui.FeltOf`'s flat panel | Pass 1 |
-| Pill buttons, bottom bevel, text shadow | `Ui.CreateTheme`, `Ui.Box` | Pass 2 |
-| Warm, lift-dependent card shadow; inner rim; shaded portraits | `CardArt`, `Art` | Pass 3 |
-| Animated hover/drag lift; pile toss rotation; snap; glow | `TableFx`, `CardArt` | Pass 4 |
+| Shaders (wood sheen, felt weave, shared light) | `WoodBackdrop`, the felt panel | Step 1 |
+| One light direction shared by all drawers | a constant in `Art` | Steps 1 and 5 |
+| Felt with falloff, rope with twist and shadow | a drawn control replacing `Ui.FeltOf`'s flat panel | Step 1 |
+| Pill buttons, bottom bevel, text shadow | `Ui.CreateTheme`, `Ui.Box` | Step 4 |
+| Warm, lift-dependent card shadow; inner rim; shaded portraits | `CardArt`, `Art` | Step 5 |
+| Animated hover/drag lift; pile toss rotation; snap; glow | `TableFx`, `CardArt` | Step 6 |
 | Frame-time measurement | new, see step 0a | every pass |
 | Captures without a window on the author's main screen | new, see step 0b | every pass |
 
@@ -74,11 +74,11 @@ Each step gets its own branch, review and PR, and a pass ships as its own releas
 | 0b | **Capture spike:** can the render tools save images without a window on the author's main screen (a second monitor, an off-screen window position, or a headless display driver)? Throwaway, tools only. | Either a capture method the author accepts (decision D5) works, or the answer is "no", and every capture then waits for the author. |
 | 0c | **Shader spike:** one canvas shader on the wood backdrop (a soft light wash), behind a debug-only flag. | Its frame cost on the phone is measured against 0a. A decision record allows or rejects shaders (D2). |
 | 0d | **"Before" renders** of every screen and both card faces, with the author's OK at that moment. | Images stored for side-by-side review; not committed. |
-| 1 | **Table, light and scene (R3, R4):** a simple scene behind the table (a sky gradient at golden hour, a horizon, porch or barn framing), drawn in code; lighter, warmer walnut with grain, bevels and a matte sheen; felt with a soft weave and falloff; twisted rope with a shadow; "Lock & Slam" and a horseshoe pressed faintly into the felt; a rope or brass frame around the pile; the shared light. | The before and after renders are approved by the author. The frame rate stays within the agreed margin of the 0a baseline (D6). rc shipped and tested on the phone. |
+| 1 | **Table, light and scene (R3, R4):** a simple scene behind the table (a sky gradient at golden hour, a horizon, porch or barn framing), drawn in code or as original art (D11); lighter, warmer walnut with grain, bevels and a matte sheen; felt with a soft weave and falloff; twisted rope with a shadow; "Lock & Slam" and a horseshoe pressed faintly into the felt; a rope or brass frame around the pile; the shared light. | The before and after renders are approved by the author. The frame rate stays within the agreed margin of the 0a baseline (D6). rc shipped and tested on the phone. |
 | 2a | **Seating design (R1, R7), on paper first:** sketches of seats on an oval around the felt for 2–6 players on desktop and phone landscape, and 2–4 in phone portrait (ADR 0041); each seat's card backs as a small tilted fan; the hand much bigger and partly off the bottom edge; the pile bigger. | The author picks a layout from the sketches before any code. |
 | 2b | **Seats around the table:** build the chosen layout in all three table layouts. Seat order and turn order stay as they are; only placement changes. | Every seat, the hand and the pile visible at 130% text size; the hand keeps a tappable strip per card and touch targets stay at least 58 px on phones (ADR 0036); controller focus order follows the new placement (ADR 0043); no card counts on seats (ADR 0038). rc tested. |
 | 3 | **Characters and portraits (R2):** a roster of original Southern characters (code-drawn or sprites, D11) in round brass-ringed portraits on every seat. The current player's ring glows and fills, and the "▶" marker stays. A "Your character" choice in Settings (saved), with computer opponents taking others from the roster. How the characters are made is decision D11. | Every character readable at seat size on the phone; each has a spoken name for screen readers; the choice is saved and survives restarts; no two seats share a character. rc tested. |
-| 4 | **Buttons, calls and prompt (R5, R6):** pill-shaped buttons with a darker bottom edge and cream text with a soft shadow; big pressable call buttons for the game's calls (for example Lock, Slam, Call out); round icon buttons for Menu and Settings; a prompt pill above the hand saying what the player may do now. | Touch targets stay at least 58 px on phones; focus rings and disabled states still clear; the text-size settings (100–130%) still fit; the prompt pill is also announced to screen readers. rc tested. |
+| 4 | **Buttons, calls and prompt (R5, R6):** pill-shaped buttons with a darker bottom edge and cream text with a soft shadow; big pressable call buttons for the game's calls (Last card, Lock and calling someone out; a Slam is announced as Lock, see RULES.md); round icon buttons for Menu and Settings; a prompt pill above the hand saying what the player may do now. | Touch targets stay at least 58 px on phones; focus rings and disabled states still clear; the text-size settings (100–130%) still fit; the prompt pill is also announced to screen readers. rc tested. |
 | 5 | **Cards (R7):** bigger, bolder indices; warm offset shadows that grow with lift; a thin inner rim; crisper suits; two-tone shading on the court cards and Jokers; the denim, rope and horseshoe back redrawn more cleanly and boldly. | Both faces approved on the card sheet, including the four-color deck and high contrast. Frame rate within margin. rc tested. |
 | 6 | **Motion:** the hover, focus and drag lift becomes a short tween (about 1.08×) with the shadow growing; flights get a slight back-out snap; pile tosses get a small random tilt (about ±4°); the portrait ring glow on the current seat (D7). | Off disables all of it; Fast and Normal scale it. No action waits for an effect (ADR 0031). Works without hover on touch. rc tested. |
 | 7 | **Fonts and edges, if the earlier steps show the need:** bundle an openly licensed slab font so phones match desktop (D3), and decide on 2D anti-aliasing (D8). | The phone shows the same face as desktop; edges are clean; frame rate within margin. |
@@ -90,7 +90,7 @@ Code steps go to the features or fixes role ([development-process.md](developmen
 | Risk | Mitigation |
 |---|---|
 | Shaders or extra polygons may cost frame rate on the phone; how Godot's shaders behave on phone GPUs is not checked | Baseline first (0a), the spike before adoption (0c), a margin check in every pass |
-| Card shadows that grow get clipped by the hand's scroll area | Pass 3 measures the clip and keeps the shadow inside the card's control, or turns clipping off there |
+| Card shadows that grow get clipped by the hand's scroll area | Step 5 measures the clip and keeps the shadow inside the card's control, or turns clipping off there |
 | The animated lift changes the hand's overlap or the focus outline | The lift moves the drawing, never the button, so layout and touch areas stay put |
 | A glow on "playable cards" would hint at moves in games without assisted mode | Glow only on the current seat; a playable-card glow only in assisted mode (D7) |
 | Every review needs the author at the screen | Step 0b, batching captures into one sitting per pass |
@@ -122,10 +122,10 @@ Code steps go to the features or fixes role ([development-process.md](developmen
 | D9 | The author's phone model | Author (2026-12-23): a 2021 Pixel "Pro", most likely the Pixel 6 Pro, whose screen runs at up to 120 Hz (not checked; to confirm under About phone). |
 | D10 | Releases | Recommended (D10): one release candidate per pass. |
 | D11 | How the characters and scene are made | Author (2026-12-23): image files or sprites are fine where they give higher fidelity; the requirement is **original art**, never copied or derived from other games. Open (D11): where the art comes from. Recommended (D11): code-drawn for the table, buttons and cards (sharp at every size); original painted sprites for the character portraits and the scene behind the table, made by an artist under a written assignment to Epenthetic Inc. Images from an image generator are the cheaper alternative, but purely machine-generated images may get little or no copyright protection, so others could reuse them (not checked; a question for the author's lawyer), and the generator's terms must allow commercial use. Either way, a decision record allows image files first, and new asset files get a security review. |
-| D12 | Who is in the character roster | Recommended (D12): the author picks from sketches. A starting set: the cowboy (Wild Jack), the cow, the pig and the two horses from the court cards, plus new Southern characters. |
+| D12 | Who is in the character roster | Recommended (D12): the author picks from sketches. A starting set: the cowboy (Wild Jack), the cow and the pig from the court cards, the two horses from the Jokers, plus new Southern characters. |
 | D13 | Character choice for computer opponents | Recommended (D13): a different character from the roster for each opponent, chosen at random. |
 
 ## 8. Doc corrections found
 
-- [graphics-overhaul.md](graphics-overhaul.md) puts the hover lift in `TableFx`. Today it's drawn inside `CardArt`; step 4 decides where the animated lift lives and updates the guide.
-- Planks and their grain lines run vertically today (`WoodBackdrop`); the guide's "subtle horizontal grain" needs either horizontal planks or grain across them, which Pass 1 decides.
+- [graphics-overhaul.md](graphics-overhaul.md) puts the hover lift in `TableFx`. Today it's drawn inside `CardArt`; step 6 decides where the animated lift lives and updates the guide.
+- Planks and their grain lines run vertically today (`WoodBackdrop`); the guide's "subtle horizontal grain" needs either horizontal planks or grain across them, which step 1 decides.
