@@ -89,7 +89,7 @@ If you're hit by a 7 or a Joker, you may **answer** with one card instead of dra
 Play several cards at once if they're all the **same number**: *3♥ 3♣ 3♦*, or all your Queens. Cards that only share a suit can't be stacked.
 
 - The **first** card must match the face-up card. The **last** card becomes the new face-up card. *On 9♣, play 5♣ then 5♥: the next player plays on the 5♥.*
-- **Two 9s** give you another turn (with 2 players, each 9 is a skip, so it's still your turn).
+- **Two 9s** give you another turn (with 2 players, each 9 is a skip, so it's still your turn). 9s at the end of an attack work differently: see below.
 
 ### Stacking power cards
 
@@ -97,10 +97,18 @@ Power cards in a stack hit **one player after another**, in the order you lay th
 
 - *Two 8s skip the next two players.*
 - *Two 7s: the next player draws 2, the one after draws 2.*
-- **Jokers mix with 7s and with 8s.** *7, Joker, 7: P2 draws 2, P3 draws 5, P4 draws 2.* *8, Joker: P2 is skipped, P3 draws 5.* (Custom games can turn mixing off.)
-- **7s never stack directly with 8s.** A Joker between them is fine: *8, Joker, 7.*
+- **Jokers mix with 7s and with 8s.** *7, Joker, 7: P2 draws 2, P3 draws 5, P4 draws 2.* *8, Joker: P2 is skipped, P3 draws 5.* (Custom games can turn this off.)
+- **7s and 8s mix in any order.** *8, 7: P2 is skipped, P3 draws 2 (and may answer).* *7, 8: P2 draws 2, P3 is skipped.* (Custom games can turn this off, together with ending 9s.)
 - A Joker inside a stack is still wild, so the card after it can be any suit.
-- **Only the last player hit can answer**, and only if the last card is a Draw. *P1 plays two 7s. P2 draws 2. P3 may answer with a 7: then P2 and P3 both lose their turn, draw nothing, and P4 draws 6.*
+- **Only the last player hit can answer**, and only if the last card is a Draw. *P1 plays two 7s. P2 draws 2. P3 may answer with a 7: then P2 and P3 both lose their turn, draw nothing, and P4 draws 6.* *After 7, 8, nobody can answer: the 8 covers the 7.*
+
+### Ending an attack with 9s
+
+You can finish a stack of 7s, 8s and Jokers with one or more **9s**. A 9 can't start the stack, and once you lay a 9, only 9s can follow (*8, 9, 8* isn't allowed). Nobody can answer a stack that ends in 9s.
+
+- **One 9 (or 3, 5...):** play reverses, and the **last player you hit plays next**, going the other way. They can attack you back! *4 players: 7, 9: P2 draws 2, then P2 plays, toward P1.* *7, 7, 9: P2 and P3 draw 2 each, then P3 plays, toward P2.*
+- **Two 9s (or 4...):** they cancel out. *8, 9, 9: P2 is skipped and P3 plays next, as if you'd played just the 8.*
+- **2 players:** each 9 is a skip, so after your opponent takes the hit, **you play again**. *7, 9: your opponent draws 2, then it's your turn.*
 
 ### Stacks come back around
 

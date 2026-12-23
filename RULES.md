@@ -150,7 +150,7 @@ How suspicious a big hand is depends on how many players are left. Holding that 
 | ----- | ------ |
 | 7     | **Draw 2**: the next player draws 2 cards and loses their turn. |
 | 8     | **Skip**: the next player loses their turn. |
-| 9     | **Reverse**: the direction of play reverses. That's all it does. In a 2-player game, reversing sends play straight back to the player who played it, so it works like a Skip. |
+| 9     | **Reverse**: the direction of play reverses. That's all it does. In a 2-player game, reversing sends play straight back to the player who played it, so it works like a Skip. At the end of an attack stack, 9s also decide who plays next (see "Stacking power cards"). |
 | Joker | **Wild suit + Draw 5**: the player picks any suit, and the next player draws 5 cards and loses their turn. |
 
 The 7, 8 and Joker make the affected player lose their turn. In a game of 3 or more players, a 9 doesn't skip anyone; it only changes the direction of play.
@@ -167,11 +167,11 @@ A player hit by a Draw card can pass it on instead of drawing. Only the player w
 
 ### Skips are final
 
-A Skip **can't be answered**. It's just a lost turn, so only Draw cards (7s and Jokers) can be answered. If a stack ends on an 8, every effect in it happens at once and nobody can answer. *(Rule changed by the author on 2026-12-09; it used to be possible to pass a Skip on with an 8.)*
+A Skip **can't be answered**. It's just a lost turn, so only Draw cards (7s and Jokers) can be answered. If a stack ends on an 8, every effect in it happens at once and nobody can answer. The same goes for a stack that ends in 9s (see "Stacking power cards"): the 9s cover the Draw, so every effect happens at once and nobody can answer. *(Rule changed by the author on 2026-12-09; it used to be possible to pass a Skip on with an 8.)*
 
 ### Answering stacked power cards
 
-When a player stacks Draw cards, **only the last player affected can answer**, and only if the last card of the stack is a Draw. Example: P1 plays two 7s. P2 and P3 are both affected, but only P3 can answer. P2 can't. Nobody other than the last player in line can add to the attack.
+When a player stacks Draw cards, **only the last player affected can answer**, and only if the last card of the stack is a Draw. Example: P1 plays two 7s. P2 and P3 are both affected, but only P3 can answer. P2 can't. Nobody other than the last player in line can add to the attack. With 4 players: after 8, 7, P2 is skipped and P3 can answer the 7; after 7, 8 or 7, 9, P2 draws 2 and can't answer, because another card covers the 7.
 
 > Example with two 7s: P1 plays two 7s together. They take effect one after another, so P2 draws 2 and P3 draws 2, and both lose their turn. If P3 has a 7, P3 can answer with it instead. Then **only P4 draws, and P4 draws 6**: the ultimate punish. P2, P3 and P4 all lose their turns, and P2 and P3 draw nothing.
 
@@ -185,15 +185,19 @@ Stacking is part of standard Wild Jacks. A player may play any number of cards a
 
 - Two 8s played together skip the next two players.
 - **Jokers stack with 7s and with 8s.** This allows targeted attacks. Example: 7, Joker, 7 makes P2 draw 2, P3 draw 5 and P4 draw 2. An 8 and a Joker skip P2 and make P3 draw 5.
-- **7s never stack directly with 8s.** *(Rule changed by the author on 2026-12-09; same-suit 7/8 stacks used to be allowed.)* A Joker between them is fine: 8, Joker, 7 is valid.
+- **7s and 8s stack together in any order and any number**, and Jokers mix in like 7s. Each 7, 8 or Joker hits the next player in turn, who draws (for a 7 or a Joker) and loses their turn. Examples with 4 players: 8, 7 skips P2 and makes P3 draw 2 (P3 can answer); 7, 8 makes P2 draw 2 and skips P3 (nobody can answer). *(Rule changed by the author on 2026-12-23; from 2026-12-09 until then, 7s never stacked directly with 8s, and only a Joker between them was allowed.)*
+- **9s can end an attack stack.** After any 7, 8 or Joker, a stack may go on with one or more 9s. Once a 9 is played, only 9s may follow, so 8, 9, 8 isn't allowed. A 9 can't start a mixed stack (a stack of only 9s works as described under "Two 9s"). A stack ending in 9s can't be answered. *(Added by the author on 2026-12-23.)*
+  - **An odd number of ending 9s, 3 or more players:** the direction reverses, and the turn goes to the **last player the attack hit**. They have already drawn any cards, and now play in the new direction, so they can attack the player who hit them. Examples with 4 players, clockwise: 7, 9 makes P2 draw 2, then P2 plays counterclockwise, toward P1. 8, 9 skips P2, then P2 plays counterclockwise. 7, 7, 9 makes P2 and P3 draw 2 each, then P3 plays counterclockwise, toward P2.
+  - **An even number of ending 9s** cancels out: play goes on as if there were no 9s. 8, 9, 9 skips P2, and P3 plays next, clockwise. 8, 9, 9, 9 works like 8, 9.
+  - **2 players:** each 9 works like a Skip. With an odd number of ending 9s, after the opponent takes the attack, the player who played the stack plays again. Example: 7, 9 makes P2 draw 2, then P1 plays.
 - A Joker in a stack is still fully wild, so the card after it can be any suit (in 7, Joker, 7 the second 7 can be any suit). This is different from *answering*, where a 7 on a Joker must match the chosen suit.
 - **Effects go around the table in order and can come back to the player who played the stack.** Players have to build their stack so it doesn't attack themselves. Example: in a 2-player game, two 8s skip the opponent and then skip the player who played them, so the opponent plays next.
 - If the **last** attack of a stack comes back to the player who played it and it's a Draw, that player is the last one affected, so **they can answer it** like anyone else (if they still hold a card that can answer).
 - In standard play, nothing warns a player that their stack will come back to them: they must build it correctly on purpose. **In assisted mode, the game warns them** before they play such a stack.
 
-**Mixing power cards.** Mixing Jokers into 7s and 8s can be turned off in custom games, because some players find it confusing.
+**Mixing power cards.** Mixing Jokers into 7s and 8s can be turned off in custom games, because some players find it confusing. Separately, stacking 7s directly with 8s and ending attack stacks with 9s can be turned off in custom games; with it off, 7s never stack directly with 8s (a Joker between them is still fine) and 9s can't follow a 7, 8 or Joker. *(The separate setting was chosen by the author on 2026-12-23.)*
 
-**Two 9s.** Playing two 9s together is special: it gives the player another turn. The first reverse sends play back toward the previous player, and the second reverse sends it back again to the player who played them. In a 2-player game, each 9 works like a Skip, so two 9s are skip, skip: it's still the same player's turn.
+**Two 9s.** A stack of only 9s doesn't attack anyone; 9s at the end of an attack stack work as described above. Playing two 9s together is special: it gives the player another turn. The first reverse sends play back toward the previous player, and the second reverse sends it back again to the player who played them. In a 2-player game, each 9 works like a Skip, so two 9s are skip, skip: it's still the same player's turn.
 
 Stacking matters because it makes the Lock win condition possible (see below).
 
@@ -278,7 +282,14 @@ In standard play, the game does **not** remind you to announce. You have to reme
 
 These need the author's decision. Nothing above assumes an answer to any of them.
 
-*None right now.*
+### Engine choices to confirm
+
+The engine needs an answer to run, so it uses the one below until the author decides.
+
+1. **Default for the 7/8/9 stacking setting.** The author chose a separate setting for 7s with 8s and for ending attack stacks with 9s (Appendix AC) but didn't say its default. Current behavior: **on** in standard games, and it can be turned off in custom games.
+2. **Going out on a stack that ends in 9s.** Not covered by the author. Current behavior: the existing rules apply unchanged. The effects still happen and can't be answered; if the stack makes its player draw, they don't go out, and the next player follows the new turn order (with an odd number of ending 9s, the last player hit plays next).
+3. **Lock with 9s.** Not covered by the author. Current behavior: 9s at the end of an attack stack count toward a Lock like any other cards, and calling Lock on that play works as for any other play.
+4. **An attack stack that comes back to its player and ends in an odd number of 9s.** Example: 3 players, 7, 7, 7, 9: P2, P3 and P1 each draw 2. Current behavior: the last player hit (here the player who played it) plays next, in the new direction. In a 2-player game the player who played it always plays next with an odd number of ending 9s, and with an even number play goes on as if there were no 9s.
 
 ---
 
@@ -626,3 +637,50 @@ Answers the open question on answering your own attack, and gives art and menu d
 > In the menus, you can add the rules as one of the option. Just ensure the way the rules are written are clear, concise and gives examples. But do not include my personal reasonings at current, if you recorded those
 >
 > Those may later be added in the tutorial and a seperate play guide, but basic rules, though extensive should jsut be rules
+
+## Appendix AC: author clarifications, round 28 (2026-12-23)
+
+Three messages: a new stacking rule, answers to the cases put to the author, and answers to the follow-up questions. They change "Stacking power cards", "Skips are final", "Answering stacked power cards", "Mixing power cards" and "Two 9s", and replace the 2026-12-09 rule that 7s never stack directly with 8s. The default for the new setting wasn't given; see "Engine choices to confirm".
+
+Message 1 (the new rule):
+
+> I would like to update stacking options
+>
+> 8 can also start a stack for 7s and 9s
+>
+> So you can skip p2 and make p3 draw 2
+>
+> In the same case, 7 followed by 8 should allow you to make p2 draw 2 and skip p3 (however, in this case, p1 cannot respond as another card is already covered the 7)
+>
+> 9s on the other hand cannot start, but they can end
+>
+> 7 followed by 9 makes p1 draw, but then also reversed the turn back to p1 (this could put  p1 in the attack zone of p2, but this is a strategy thing up to the player).
+>
+> 9s can follow other 9s, but a stack including a 9 must end with a 9
+>
+> so you can;t play 8 -> 9 -> 8, to skip back to yourself. But you can play 8 -> 9 > 9  to essentially skip p2 turn twice (sort of a card throwaway) or 8 -> 9 -> -> 9 -> 9, which would be essentially the same as just 8  - > 9
+
+Message 2 answers these cases, with 4 players, clockwise, and P1 playing: A = 8→7, B = 7→8, C = 7→9, D = 8→9, E = 8→9→9 (the two reverses cancel and P3 plays next), F = 8→9→9→9 (same as 8→9), H = a 9 can't start a mixed stack.
+
+> A yes
+> B Yes
+> C. No, it would actually be p2s turn, but now the direction has changed (except 2p games where then 9 essentially works as a skip). Now there may need to be a tutorial warning for this that pops up the first time a player decides to try this to let them know that the person they just attacked will now be able to do the same to them
+> D. Same as C
+> E Yes
+> F Yes
+> H Yes
+
+Message 3 answers these follow-ups: 1. In 7→9, does P2 draw then play? 2. In 7→7→9, does the turn go back to P3, counterclockwise? 3. In a 2-player game, with 7→9, does P2 draw 2 and then P1 plays again? 4. Order of 7s and 8s: (a) any order and any number, or (b) only 8-then-7s and 7-then-8s? 5. Can a 9 end a stack containing a Joker? 6. Mixing switch: (a) one switch, (b) a separate switch, (c) none?
+
+> 1 yes
+> 2 Yes
+> 3 Yes
+> 4  a yes b yes
+> 5. Treat jokers like 7s, all scenarios that 7s can be played, so can jokers. Jokers just have additional drawing and is a wild card (changing suit and can be played on any suit). So yes
+> 6. b is probably better, so we'll go with that
+
+Readings applied:
+
+- "p1 cannot respond" in message 1 means P2, per answer B.
+- "makes p1 draw" and "back to p1" in message 1 are superseded by answer C: P2 draws, then P2 plays.
+- Answer 4, "a yes b yes", is read as (a): any order, which includes (b).
