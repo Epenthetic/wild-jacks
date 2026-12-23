@@ -67,10 +67,10 @@ public sealed class Lesson
         }
     }
 
-    /// <summary>Why the lesson doesn't want this action now, or null when it's fine. Rearranging the hand is always fine.</summary>
+    /// <summary>Why the lesson doesn't want this action now, or null when it's fine. Rearranging the hand and looking back at the pile are always fine.</summary>
     internal string? Refuse(PlayerAction action) => action switch
     {
-        ArrangeHand or SetHandDisplay => null,
+        ArrangeHand or SetHandDisplay or ReviewPlays or StopReviewing => null,
         _ when Current is null => "Watch the other players for a moment.",
         _ when Current.Expected is null => "Read the note first, then continue.",
         _ => Completes(action) ? null : Current.Nudge,
@@ -79,7 +79,7 @@ public sealed class Lesson
     /// <summary>Called after an action succeeded.</summary>
     internal void Done(PlayerAction action)
     {
-        if (action is ArrangeHand or SetHandDisplay)
+        if (action is ArrangeHand or SetHandDisplay or ReviewPlays or StopReviewing)
         {
             return;
         }
