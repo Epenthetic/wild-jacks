@@ -106,7 +106,7 @@ Power cards in a stack hit **one player after another**, in the order you lay th
 
 You can finish a stack of 7s, 8s and Jokers with one or more **9s**. A 9 can't start the stack, and once you lay a 9, only 9s can follow (*8, 9, 8* isn't allowed). Nobody can answer a stack that ends in 9s.
 
-- **One 9 (or 3, 5...):** play reverses, and the **last player you hit plays next**, going the other way. They can attack you back! *4 players: 7, 9: P2 draws 2, then P2 plays, toward P1.* *7, 7, 9: P2 and P3 draw 2 each, then P3 plays, toward P2.*
+- **One 9 (or 3, 5...):** play reverses, and the **last player you hit plays next**, going the other way, back toward you, so they may attack you back. *4 players: 7, 9: P2 draws 2, then P2 plays, toward P1.* *7, 7, 9: P2 and P3 draw 2 each, then P3 plays, toward P2.*
 - **Two 9s (or 4...):** they cancel out. *8, 9, 9: P2 is skipped and P3 plays next, as if you'd played just the 8.*
 - **2 players:** each 9 is a skip, so after your opponent takes the hit, **you play again**. *7, 9: your opponent draws 2, then it's your turn.*
 
