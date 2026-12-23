@@ -1,6 +1,6 @@
 # 0060. 7s and 8s stack in any order; 9s can end an attack stack
 
-- **Status:** Accepted (extends [0046](0046-practice-round-and-tips.md): an eleventh tip; follows [0010](0010-open-questions-behind-options.md): the new setting's default waits for the author)
+- **Status:** Accepted (extends [0046](0046-practice-round-and-tips.md): an eleventh tip; followed [0010](0010-open-questions-behind-options.md) until the author confirmed the new setting's default in round 29)
 - **Date:** 2026-12-23
 
 ## Context

@@ -635,7 +635,7 @@ Answers the open question on answering your own attack, and gives art and menu d
 
 ## Appendix AC: author clarifications, round 28 (2026-12-23)
 
-Three messages: a new stacking rule, answers to the cases put to the author, and answers to the follow-up questions. They change "Stacking power cards", "Skips are final", "Answering stacked power cards", "Mixing power cards" and "Two 9s", and replace the 2026-12-09 rule that 7s never stack directly with 8s. The default for the new setting wasn't given; see "Engine choices to confirm".
+Three messages: a new stacking rule, answers to the cases put to the author, and answers to the follow-up questions. They change "Stacking power cards", "Skips are final", "Answering stacked power cards", "Mixing power cards" and "Two 9s", and replace the 2026-12-09 rule that 7s never stack directly with 8s. The default for the new setting wasn't given; the author confirmed it in round 29 (Appendix AD).
 
 Message 1 (the new rule):
 
