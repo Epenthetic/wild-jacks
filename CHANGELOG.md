@@ -4,6 +4,10 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 
 ## [Unreleased]
 
+### Added
+
+- `docs/graphics-overhaul.md`: the direction for the graphics overhaul (roadmap item 12, needed for v1): the Southern style stays, with better drawing, shading, lighting and motion, and the accessibility settings always win. A design document only: nothing in the game changes yet ([ADR 0054](docs/decisions/0054-game-name-and-the-v1-bar.md)).
+
 ### Changed
 
 - `THREAT-MODEL.md` describes a public repository: anyone can read the code and its full history and open pull requests from a fork, whose CI runs get a read-only token and no secrets and start only after the maintainer approves them ([ADR 0056](docs/decisions/0056-public-repository-under-a-proprietary-license.md)).

@@ -22,8 +22,8 @@ The repository is public. In every tracked file, commit message, code comment an
 
 - **Style and materials (ADR 0028):** walnut, felt, rope, leather, brass, cream, slab serif, the court-card characters and the mascot. Colors may be lightened, warmed and given more depth; the materials and palette families stay the same.
 - **Drawn in code:** cards and table art stay vector shapes drawn in code (`Art`, `CardArt`, `MascotArt`, `WoodBackdrop`, `Ui.CreateTheme()`). They're sharp at every size. Shaders for lighting and texture are a new tool for this overhaul, and adopting them needs a decision record when the work starts. Image files stay out unless a later decision allows them.
-- **UI built in code ([ADR 0023](decisions/0023-play-layer-and-code-built-ui.md)):** restyle through the shared `Theme` and the `Ui` helpers; don't add `.tscn` scenes.
-- **Animation is a cosmetic layer ([ADR 0031](decisions/0031-table-animation-as-a-cosmetic-layer.md)).** New motion lives in `TableFx` and the C# `Tween` helpers, and it follows the player's animation setting, including off.
+- **UI built in code ([ADR 0023](decisions/0023-play-layer-and-code-built-ui.md)):** restyle through the shared `Theme` (`Ui.CreateTheme()`) and the `Ui` helpers. ADR 0023 left room to move screens into `.tscn` scenes later; doing that needs its own decision record.
+- **Animation is a cosmetic layer ([ADR 0031](decisions/0031-table-animation-as-a-cosmetic-layer.md)).** New motion, including the hover lift and glow, lives in `TableFx` and Godot tweens (`CreateTween`), never delays an action, and follows the player's animation setting (Off, Normal, Fast).
 - **Accessibility always wins ([ADR 0033](decisions/0033-accessibility-plan.md), [0042](decisions/0042-accessibility-settings.md), [0047](decisions/0047-high-contrast-cards.md), [0048](decisions/0048-screen-reader-support.md)).** The guide styles the standard look only:
   - the four-color deck and high-contrast cards (pure white, 7:1 suit contrast) override it;
   - text sizes still go through `Ui.FontSize`;
@@ -55,7 +55,7 @@ The repository is public. In every tracked file, commit message, code comment an
   - a thin inner rim so the cream face looks like thick laminated cardstock;
   - suits that stay bright and clean;
   - crisper court-card portraits with simple two-tone shading.
-- **Card backs:** a clean, symmetrical Southern pattern in the palette (brass, leather, denim), drawn in code.
+- **Card backs:** keep the denim back with rope stitching and a horseshoe ([ADR 0028](decisions/0028-southern-modern-art-drawn-in-code.md)), redrawn in code as a clean, symmetrical design with brass and leather accents.
 - **Shadows and lift:** every card resting on the table casts a soft, slightly offset, warm dark-brown shadow (about `#28140A` at 25–30% opacity), never pure black. On hover or drag, the card scales up slightly (about 1.08×) and its shadow moves further out and softens, so it lifts off the table.
 - **Motion,** for dealing, snapping into the hand fan and tossing onto the pile:
   - snappy and slightly bouncy, using back-out easing;
@@ -67,5 +67,5 @@ The repository is public. In every tracked file, commit message, code comment an
 ## Checks
 
 - **Contrast:** the table and trim stay lower in saturation and contrast than the card faces, so the board reads at a glance on a phone.
-- **Review renders:** compare the review tools' renders before and after each pass (`--card-sheet`, `--setup-shot`, table screenshots), with a normal face and a high-contrast face, on both the phone layouts and the desktop layout.
+- **Review renders:** compare renders before and after each pass (`--card-sheet`, `--setup-shot`, `--fx-sheet`, table screenshots), each with and without `--high-contrast` and with and without `--phone`. These runs open a window, so they need the author's OK at that moment; agents run headless only ([development-process.md](development-process.md)).
 - **Performance:** keep frame rate on the author's Android phone; any shader is measured there before it's kept.
