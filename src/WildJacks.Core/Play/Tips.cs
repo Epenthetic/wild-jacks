@@ -16,6 +16,7 @@ public enum Tip
     CalledOut,
     Hoarding,
     RoundEnding,
+    NinesTurnBack,
 }
 
 /// <summary>
@@ -55,6 +56,7 @@ public static class Tips
         Tip.CalledOut => "You were called out for not saying \"Last card\". You can say it before your play, with it, or right after.",
         Tip.Hoarding => $"Your hand is very big and you chose to draw. Play {options.HoardingCardsToPlay} cards within {options.HoardingWarningTurns} turns, or you forfeit the round.",
         Tip.RoundEnding => "Someone went out, so the round is ending. If they finished four of a kind on the pile and didn't call it, anyone can still call \"Lock\". A wrong call forfeits.",
+        Tip.NinesTurnBack => "Your 9 hands the turn back to the player you just hit, and play now goes the other way, so they can attack you next.",
         _ => throw new ArgumentOutOfRangeException(nameof(tip)),
     };
 
@@ -74,6 +76,8 @@ public static class Tips
             Tip.CalledOut => round.Log.OfType<CalledOut>().Any(e => e.Target == player),
             Tip.Hoarding => round.Log.OfType<HoardingWarningIssued>().Any(e => e.Player == player),
             Tip.RoundEnding => round.Phase == TurnPhase.Cooldown,
+            Tip.NinesTurnBack => round.Players.Count(p => round.StatusOf(p) == PlayerStatus.Active) >= 3
+                && round.Log.OfType<CardsPlayed>().Any(e => e.Player == player && !e.IsAnswer && Round.EndingNines(e.Cards) % 2 == 1),
             _ => false,
         };
     }
