@@ -44,6 +44,7 @@ To play, open `game/project.godot` in the Godot editor and run it. The other dev
 | Engine phases, actions, events | [docs/game-loop-state.md](docs/game-loop-state.md) |
 | Online play: draft spec, awaiting the author's decisions | [docs/online-play-spec.md](docs/online-play-spec.md) |
 | Graphics overhaul direction (roadmap item 12) | [docs/graphics-overhaul.md](docs/graphics-overhaul.md) |
+| Graphics overhaul plan: draft, awaiting the author's review | [docs/graphics-overhaul-plan.md](docs/graphics-overhaul-plan.md) |
 | Why things are the way they are | [docs/decisions/](docs/decisions/README.md) |
 | What changed in each release | [CHANGELOG.md](CHANGELOG.md) |
 | How work is done: roles, branches, reviews | [docs/development-process.md](docs/development-process.md) |
