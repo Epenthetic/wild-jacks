@@ -1,6 +1,6 @@
 # 0025. The tactical agent weighs Lock risk and is tuned by measurement
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [0061](0061-tactical-agent-plays-seven-eight-nine-mixes.md)
 - **Date:** 2026-12-09
 - **Amends:** [0024](0024-tactical-agent-default-opponent.md)
 
