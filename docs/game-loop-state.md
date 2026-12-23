@@ -51,7 +51,7 @@ StartRound(dealSize) ──► Round in play ──► Round.Result set
 | `Finished` | nobody | none | none |
 
 - Turn actions are also held back until `NextTurnActionAt`: the reaction delay after each play (`GameOptions.TurnReactionDelay`, provisional value). Announcements and callouts are never delayed.
-- Attacks that can't be answered resolve at once, without an `AwaitingAnswer` phase.
+- Attacks that can't be answered resolve at once, without an `AwaitingAnswer` phase. That includes an attack stack ending in 9s (`GameOptions.AllowSevenEightNineStacks`): its effects resolve in the old direction, then each 9 reverses play, and an odd number of 9s starts the turn of the last player hit (in a 2-player game, the attacker) instead of the player after them (RULES.md "Stacking power cards", [ADR 0060](decisions/0060-seven-eight-nine-attack-stacks.md)).
 - Forfeited players can't act. Their cards stay in play ([ADR 0029](decisions/0029-engine-updates-for-round-23-answers.md)).
 - `Round.PreviewEffects(player, cards)` lists a play's effects without playing it, for assisted-mode warnings (ADR 0029).
 - `Challenge` works only when `GameOptions.SneakCardsAllowed` is on. Each play can be challenged until `ChallengeTurns` turns by other players have started. An early catch restores the round to just before the play, so the phase can go from `AwaitingAnswer` back to `AwaitingPlay` (a sneak play can't go out). A late catch leaves later turns standing and skips the player's next turn ([ADR 0018](decisions/0018-challenge-windows-early-and-late-catches.md), [0020](decisions/0020-public-inspecting-and-sneak-hand-limits.md)).
@@ -92,7 +92,7 @@ Private data in events (drawn cards, hand order, the cards in `PlayInspected`) m
 
 ### Queries for UI and agents
 
-`HandOf`, `StatusOf`, `TopCard`, `ChosenSuit`, `Direction`, `DrawPileCount`, `PendingAttack`, `HasDrawnThisTurn`, `IsLegalSingle`, `HasLegalPlay`, `CheckStack`, `CheckAnswer`, `CanCallOut`, `IsLockOnPile`, `Reminders`, `PlayHistory`, `ReviewablePlays`, `DisplayOf` (returns Overflow when forced), `CanChallenge`, `InspectingOf` (public indicator), `IsReviewing` (public indicator), `OpenSneakPlaysBack`, `CooldownEndsAt`, `TopRunLength`, `Log`. On `Game`: `UpcomingDealer` (fixes the random first dealer so they can choose the deal size).
+`HandOf`, `StatusOf`, `TopCard`, `ChosenSuit`, `Direction`, `DrawPileCount`, `PendingAttack`, `HasDrawnThisTurn`, `IsLegalSingle`, `HasLegalPlay`, `CheckStack`, `EndingNines` (static: how many 9s end an attack stack), `CheckAnswer`, `CanCallOut`, `IsLockOnPile`, `Reminders`, `PlayHistory`, `ReviewablePlays`, `DisplayOf` (returns Overflow when forced), `CanChallenge`, `InspectingOf` (public indicator), `OpenSneakPlaysBack`, `CooldownEndsAt`, `TopRunLength`, `Log`. On `Game`: `UpcomingDealer` (fixes the random first dealer so they can choose the deal size).
 
 `IsLockOnPile`, `OpenSneakPlaysBack` and `CanCallOut` are for agents and assisted mode; standard play must not show them to players. Players may only review `ReviewablePlays`, not the full `PlayHistory` ([ADR 0014](decisions/0014-limited-play-review.md)).
 

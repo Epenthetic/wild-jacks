@@ -31,6 +31,13 @@ public sealed record GameOptions
     /// <summary>Allow mixed power-card stacks (which mixes: see RULES.md). Can be turned off in custom games.</summary>
     public bool AllowMixedPowerStacks { get; init; } = true;
 
+    /// <summary>
+    /// Allow 7s and 8s to stack directly in any order, and attack stacks to end in 9s (RULES.md "Stacking power cards").
+    /// Separate from <see cref="AllowMixedPowerStacks"/>; can be turned off in custom games. Default pending the author (RULES.md
+    /// "Engine choices to confirm").
+    /// </summary>
+    public bool AllowSevenEightNineStacks { get; init; } = true;
+
     /// <summary>Hand size at which a chosen draw triggers a hoarding warning, keyed by players still in the round.</summary>
     public IReadOnlyDictionary<int, int> HoardingLimitByPlayerCount { get; init; } = new Dictionary<int, int>
     {

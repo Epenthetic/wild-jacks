@@ -124,9 +124,10 @@ public class StackingTests
     }
 
     [Fact]
-    public void Sevens_never_stack_directly_with_eights()
+    public void With_the_7_8_9_mixes_off_sevens_never_stack_directly_with_eights()
     {
-        var r = Layout("5H", NeverLegalOn5H(), "8H 7H 8C 2D", "QC", "QD", "KD");
+        var options = Instant with { AllowSevenEightNineStacks = false };
+        var r = Layout(options, "5H", NeverLegalOn5H(), "8H 7H 8C 2D", "QC", "QD", "KD");
         r.PlayFails(0, "8H 7H");
         r.PlayFails(0, "7H 8H");
     }

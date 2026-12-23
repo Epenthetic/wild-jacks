@@ -53,10 +53,31 @@ public sealed partial class Round
     /// <summary>True if <paramref name="card"/> may follow <paramref name="previous"/> in a stack.</summary>
     private bool Chains(Card previous, Card card) =>
         card.Rank == previous.Rank
-        || (_options.AllowMixedPowerStacks && (MixesWithJoker(previous, card) || MixesWithJoker(card, previous)));
+        || (_options.AllowMixedPowerStacks && (MixesWithJoker(previous, card) || MixesWithJoker(card, previous)))
+        || (_options.AllowSevenEightNineStacks && MixesSevenEightNine(previous, card));
 
     /// <summary>The power-card mix allowed in stacks (RULES.md).</summary>
     private static bool MixesWithJoker(Card joker, Card other) => joker.IsJoker && other.Rank is Rank.Seven or Rank.Eight;
+
+    /// <summary>7s and 8s in any order, and 9s ending an attack stack (RULES.md "Stacking power cards"). 9s never lead into anything else.</summary>
+    private static bool MixesSevenEightNine(Card previous, Card card) =>
+        ((previous.Rank is Rank.Seven or Rank.Eight) && (card.Rank is Rank.Seven or Rank.Eight))
+        || ((previous.Rank is Rank.Seven or Rank.Eight or Rank.Joker) && card.Rank == Rank.Nine);
+
+    /// <summary>
+    /// How many 9s end an attack stack (RULES.md "Stacking power cards"): 0 when the stack has no 9s or is only 9s. Only
+    /// meaningful for a stack that passed <see cref="CheckStack"/>.
+    /// </summary>
+    public static int EndingNines(IReadOnlyList<Card> cards)
+    {
+        var nines = 0;
+        for (var i = cards.Count - 1; i >= 0 && cards[i].Rank == Rank.Nine; i--)
+        {
+            nines++;
+        }
+
+        return nines == cards.Count ? 0 : nines;
+    }
 
     private void Begin(Card starting)
     {
@@ -196,6 +217,13 @@ public sealed partial class Round
         }
 
         var effects = BuildEffects(seat.Id, cards);
+        var endingNines = EndingNines(cards);
+        if (endingNines > 0)
+        {
+            ResolveEndingNines(seat, effects, endingNines, wentOut);
+            return;
+        }
+
         if (wentOut)
         {
             ApplyEffects(effects); // going out on a power card: it still hits, and can't be answered
@@ -216,6 +244,43 @@ public sealed partial class Round
         {
             BeginAttack(seat.Id, effects);
         }
+    }
+
+    /// <summary>
+    /// An attack stack ending in 9s (RULES.md "Stacking power cards"): the 9s cover the last card, so every effect happens at
+    /// once and nothing can be answered. Effects follow the old direction; then each 9 reverses it, and an odd number hands
+    /// the turn to the last player hit (with 2 players, back to the attacker). An even number plays on as if there were no 9s.
+    /// </summary>
+    private void ResolveEndingNines(Seat seat, List<AttackEffect> effects, int nines, bool wentOut)
+    {
+        ApplyEffects(effects);
+        for (var i = 0; i < nines; i++)
+        {
+            Reverse();
+        }
+
+        if (wentOut && seat.Hand.Count == 0)
+        {
+            GoOut(seat);
+            return;
+        }
+
+        var last = effects[^1].Target;
+        int next;
+        if (nines % 2 == 0)
+        {
+            next = NextActive(last);
+        }
+        else if (ActiveCount == 2)
+        {
+            next = seat.Status == PlayerStatus.Active ? seat.Id : NextActive(last);
+        }
+        else
+        {
+            next = _seats[last].Status == PlayerStatus.Active ? last : NextActive(last);
+        }
+
+        StartTurn(next);
     }
 
     private void StartTurn(int player)
