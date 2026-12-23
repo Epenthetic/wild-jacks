@@ -24,6 +24,7 @@ namespace WildJacks.Game;
 /// show controller focus without a controller.
 /// Run with <c>-- --drag-check</c> to check drag-to-reorder with simulated mouse input (see <see cref="DragCheck"/>).
 /// Run with <c>-- --pad-check</c> to check controller navigation with simulated controller input (see <see cref="PadCheck"/>).
+/// Add <c>--menu-check</c> to <c>--smoke</c> to check the in-match menu pauses and resumes the game (see <see cref="MenuCheck"/>).
 /// </summary>
 public partial class Main : Control
 {
@@ -81,6 +82,11 @@ public partial class Main : Control
             var seedArg = args.FirstOrDefault(a => a.StartsWith("--smoke-seed="));
             var seed = seedArg is null ? 7 : int.Parse(seedArg["--smoke-seed=".Length..]);
             _smokeDriver = new SimpleAgent(new System.Random(seed));
+            if (args.Contains("--menu-check"))
+            {
+                AddChild(new MenuCheck(() => _screen as TableScreen, () => _smokeTable, RebuildTable));
+            }
+
             if (args.Contains("--lesson"))
             {
                 StartPractice(timeScale: _screenshotPath is null ? 20 : 1);
@@ -309,6 +315,22 @@ public partial class Main : Control
 
     private LocalTable? _smokeTable;
 
+    /// <summary>
+    /// The text size changed in the in-match menu: control sizes are fixed when they're built, so the theme and the table
+    /// are built again for the same game, which stays paused with the menu on its Settings page.
+    /// </summary>
+    private void RebuildTable(TableScreen old)
+    {
+        if (_screen != old)
+        {
+            return;
+        }
+
+        Ui.TextScale = PlayerSettings.TextScale;
+        Theme = Ui.CreateTheme();
+        Swap(old.Rebuild());
+    }
+
     private void StartGame(GameOptions options, int players, double timeScale, int? seed, bool assisted = false)
     {
         var rng = seed is { } s ? new System.Random(s) : new System.Random();
@@ -316,14 +338,15 @@ public partial class Main : Control
         Device.AllowPortrait(players <= Device.MaxPortraitPlayers);
         var screen = new TableScreen(table) { TimeScale = timeScale, Assisted = assisted };
         screen.BackToMenu += ShowSetup;
+        screen.TextScaleChanged += RebuildTable;
         if (DevArgs().Contains("--tips"))
         {
             screen.SeenTips = new HashSet<Tip>(); // preview every tip without saving
         }
-        else if (!_smoke && PlayerSettings.Tips)
+        else if (!_smoke)
         {
-            screen.SeenTips = PlayerSettings.SeenTips.ToHashSet();
-            screen.TipShown += PlayerSettings.SawTip;
+            screen.TipShown += PlayerSettings.SawTip; // also when tips are turned on mid-game, from the in-match menu
+            screen.SeenTips = PlayerSettings.Tips ? PlayerSettings.SeenTips.ToHashSet() : null;
         }
 
         _smokeTable = table;
@@ -338,6 +361,7 @@ public partial class Main : Control
         Device.AllowPortrait(Lesson.Players <= Device.MaxPortraitPlayers);
         var screen = new TableScreen(table) { TimeScale = timeScale };
         screen.BackToMenu += ShowSetup;
+        screen.TextScaleChanged += RebuildTable;
         screen.PracticeAgain += () => CallDeferred(MethodName.StartPractice, 1.0); // not while its button is still handling the press
         if (!_smoke)
         {

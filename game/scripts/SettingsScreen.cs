@@ -7,7 +7,8 @@ namespace WildJacks.Game;
 
 /// <summary>
 /// Player preferences that apply to every game, in two columns: play (pause, animation, assisted mode, orientation) and
-/// accessibility (text size, card colors and contrast, vibration) with updates.
+/// accessibility (text size, card colors and contrast, vibration) with updates. Opened from the in-match menu
+/// (<see cref="InGame"/>), it shows only the settings that are safe mid-game.
 /// </summary>
 public partial class SettingsScreen : FitContainer
 {
@@ -26,13 +27,31 @@ public partial class SettingsScreen : FitContainer
     /// <summary>Raised after the text size changes; the owner rebuilds the theme and this screen.</summary>
     public event Action? TextScaleChanged;
 
+    /// <summary>Raised after the four-color deck or high-contrast setting changes, so cards on screen can repaint.</summary>
+    public event Action? CardLookChanged;
+
+    /// <summary>Raised after first-time tips are turned on or off.</summary>
+    public event Action? TipsChanged;
+
+    /// <summary>
+    /// Opened from the in-match menu: hides the settings that only apply when a game is set up (assisted mode, table
+    /// orientation) and the Updates section.
+    /// </summary>
+    public bool InGame { get; init; }
+
+    private OptionButton _textScale = null!;
+
+    /// <summary>Gives focus to the text size choice (after the screen was rebuilt for a new size).</summary>
+    public void FocusTextScale() => _textScale.GrabFocus();
+
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var page = new VBoxContainer();
         page.AddThemeConstantOverride("separation", 14);
         page.AddChild(Ui.Title("Settings", 40));
-        var columns = new HBoxContainer();
+        // A phone held upright mid-game has no room for two columns side by side.
+        var columns = new BoxContainer { Vertical = InGame && Device.Phone && Device.Portrait };
         columns.AddThemeConstantOverride("separation", 32);
         page.AddChild(columns);
         var column = Column(columns, "Play");
@@ -46,7 +65,9 @@ public partial class SettingsScreen : FitContainer
         pause.Selected = pause.GetItemIndex(PlayerSettings.PauseSeconds);
         pause.ItemSelected += i => PlayerSettings.PauseSeconds = pause.GetItemId((int)i);
         column.AddChild(Ui.Row("Pause between plays", pause));
-        column.AddChild(Ui.Hint("Time to follow what the computer players do, and to call a Lock."));
+        column.AddChild(Ui.Hint(InGame
+            ? "Time to follow what the computer players do, and to call a Lock. A change applies from the next game."
+            : "Time to follow what the computer players do, and to call a Lock."));
 
         var animation = new OptionButton();
         foreach (var speed in Enum.GetValues<AnimationSpeed>())
@@ -58,7 +79,7 @@ public partial class SettingsScreen : FitContainer
         animation.ItemSelected += i => PlayerSettings.Animation = (AnimationSpeed)animation.GetItemId((int)i);
         column.AddChild(Ui.Row("Card animation", animation));
 
-        if (Device.Phone)
+        if (Device.Phone && !InGame)
         {
             var orientation = new OptionButton();
             orientation.AddItem("Turn with the phone", (int)TableOrientation.Auto);
@@ -70,18 +91,26 @@ public partial class SettingsScreen : FitContainer
             column.AddChild(Ui.Hint($"For games of up to {Device.MaxPortraitPlayers} players. Bigger tables and the menus stay landscape."));
         }
 
-        var assisted = new CheckBox { Text = "Assisted mode for new games", ButtonPressed = PlayerSettings.Assisted };
-        assisted.Toggled += on => PlayerSettings.Assisted = on;
-        column.AddChild(assisted);
-        column.AddChild(Ui.Hint("Reminds you to announce, and warns before a stack that would come back to hit you."));
+        if (!InGame)
+        {
+            var assisted = new CheckBox { Text = "Assisted mode for new games", ButtonPressed = PlayerSettings.Assisted };
+            assisted.Toggled += on => PlayerSettings.Assisted = on;
+            column.AddChild(assisted);
+            column.AddChild(Ui.Hint("Reminds you to announce, and warns before a stack that would come back to hit you."));
+        }
 
         var tips = new CheckBox { Text = "First-time tips", ButtonPressed = PlayerSettings.Tips };
-        tips.Toggled += on => PlayerSettings.Tips = on;
+        tips.Toggled += on =>
+        {
+            PlayerSettings.Tips = on;
+            TipsChanged?.Invoke();
+        };
         column.AddChild(tips);
         column.AddChild(Ui.Hint("Short notes the first time something comes up in a game. Turn off and on to see them all again."));
 
         column = Column(columns, "Accessibility");
-        var textScale = new OptionButton();
+        _textScale = new OptionButton();
+        var textScale = _textScale;
         foreach (var percent in PlayerSettings.TextScales)
         {
             textScale.AddItem($"{percent}%", percent);
@@ -101,6 +130,7 @@ public partial class SettingsScreen : FitContainer
         {
             Art.FourColorDeck = PlayerSettings.FourColorDeck = on;
             Redraw(sample);
+            CardLookChanged?.Invoke();
         };
         column.AddChild(fourColor);
         column.AddChild(Ui.Hint("Diamonds blue and clubs green, so no two suits share a color."));
@@ -110,6 +140,7 @@ public partial class SettingsScreen : FitContainer
         {
             Art.HighContrastCards = PlayerSettings.HighContrastCards = on;
             Redraw(sample);
+            CardLookChanged?.Invoke();
         };
         column.AddChild(contrast);
         column.AddChild(Ui.Hint("White cards with large numbers and darker suits."));
@@ -126,18 +157,21 @@ public partial class SettingsScreen : FitContainer
         column.AddChild(Ui.Row("Vibration", vibration));
         column.AddChild(Ui.Hint("Phones and controllers: your turn, an attack on you, a penalty, a Lock or Slam."));
 
-        column.AddChild(Ui.Title("Updates", 26));
-        column.AddChild(Ui.Hint($"Installed version: {Updates.InstalledVersion}"));
-        var updates = new HBoxContainer();
-        updates.AddThemeConstantOverride("separation", 12);
-        if (Updates.LatestDownloadUrl is { } latest)
+        if (!InGame)
         {
-            updates.AddChild(Ui.Button("Download latest", () => OS.ShellOpen(latest), 18));
-        }
+            column.AddChild(Ui.Title("Updates", 26));
+            column.AddChild(Ui.Hint($"Installed version: {Updates.InstalledVersion}"));
+            var updates = new HBoxContainer();
+            updates.AddThemeConstantOverride("separation", 12);
+            if (Updates.LatestDownloadUrl is { } latest)
+            {
+                updates.AddChild(Ui.Button("Download latest", () => OS.ShellOpen(latest), 18));
+            }
 
-        updates.AddChild(Ui.Button("All versions", () => OS.ShellOpen(Updates.AllReleasesUrl), 18));
-        column.AddChild(updates);
-        column.AddChild(Ui.Hint("Opens GitHub in your browser (sign in first). Install the download over this version."));
+            updates.AddChild(Ui.Button("All versions", () => OS.ShellOpen(Updates.AllReleasesUrl), 18));
+            column.AddChild(updates);
+            column.AddChild(Ui.Hint("Opens GitHub in your browser. Install the download over this version."));
+        }
 
         page.AddChild(Ui.Button("Back", () => BackRequested?.Invoke(), 20));
         AddChild(MascotArt.Beside(Ui.PanelOf(page, Ui.Panel), 150));
@@ -166,7 +200,7 @@ public partial class SettingsScreen : FitContainer
         }
     }
 
-    private static VBoxContainer Column(HBoxContainer columns, string heading)
+    private static VBoxContainer Column(BoxContainer columns, string heading)
     {
         var column = new VBoxContainer { CustomMinimumSize = new Vector2(440, 0) };
         column.AddThemeConstantOverride("separation", 12);

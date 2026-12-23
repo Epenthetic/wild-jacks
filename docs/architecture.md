@@ -1,6 +1,6 @@
 # Architecture
 
-_Last updated: 2026-12-22. Update this file in the same commit as any structural change (see [ADR 0013](decisions/0013-docs-and-decision-records.md))._
+_Last updated: 2026-12-23. Update this file in the same commit as any structural change (see [ADR 0013](decisions/0013-docs-and-decision-records.md))._
 
 Wild Jacks is split into a pure C# rules engine and a Godot presentation layer. The game rules are in [RULES.md](../RULES.md).
 
@@ -85,7 +85,7 @@ wild-jacks/
     ├── project.godot
     ├── scenes/Main.tscn         # entry scene (script only; UI is built in code)
     └── scripts/
-        ├── Main.cs              # switches screens; theme and backdrop; --smoke (--lesson), --tips, --screenshot, --shot-at, --setup-shot (--show=), --card-sheet, --fx-sheet, --drag-check, --pad-check, --pad, --phone (--portrait, --turn); debug builds only
+        ├── Main.cs              # switches screens; theme and backdrop; --smoke (--lesson, --menu-check), --tips, --screenshot, --shot-at, --setup-shot (--show=), --card-sheet, --fx-sheet, --drag-check, --pad-check, --pad, --phone (--portrait, --turn); debug builds only
         ├── Art.cs               # palette, fonts, vector suits, the cowboy on Jacks, cow Queens, pig Kings, Joker horses, archived donkey (ADR 0028, 0032)
         ├── CardArt.cs           # draws one card (face or back) at any size
         ├── Controller.cs        # controller/keyboard mode, focus helpers, A/B mapping (ADR 0043)
@@ -97,14 +97,16 @@ wild-jacks/
         ├── WoodBackdrop.cs      # walnut planks behind every screen
         ├── DragCheck.cs         # --drag-check: simulated mouse drag to test hand reordering (needs a window)
         ├── PadCheck.cs          # --pad-check: simulated controller input to test focus, select and move (needs a window)
+        ├── MenuCheck.cs         # --smoke --menu-check: headless check that the in-match menu pauses and resumes the game (ADR 0058)
         ├── HandCard.cs          # a hand card: click to select, drag onto another card to reorder
         ├── PlayerSettings.cs    # player preferences (pause, animation, assisted, tips) saved to user://settings.cfg (ADR 0030)
         ├── RulesScreen.cs       # shows the player rules from game/rules/ (ADR 0045)
-        ├── SettingsScreen.cs    # edits PlayerSettings; Updates section
+        ├── SettingsScreen.cs    # edits PlayerSettings; Updates section; a mid-game subset (InGame) inside the in-match menu (ADR 0058)
         ├── Updates.cs           # installed version and download links (ADR 0040)
         ├── SetupScreen.cs       # standard or custom game, assisted mode, links to the practice round, rules and settings
         ├── TableFx.cs           # card flights, banners and shakes over the table (ADR 0031)
         ├── TableScreen.cs       # the table: seats, pile, hand, actions, last plays, log; maps log events to effects; compact phone layout with a drawer (ADR 0036)
+        ├── TableMenu.cs         # in-match menu over the table (Resume, Rules, Settings, Leave with confirmation); pauses the scene tree while open (ADR 0058)
         └── Ui.cs                # theme, panels, felt, card buttons, spoken text for screen readers (ADR 0048)
 ```
 

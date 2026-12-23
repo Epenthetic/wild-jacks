@@ -1,6 +1,6 @@
 # 0030. Menus, player settings and an in-game rules screen
 
-- **Status:** Accepted, amended by [0045](0045-rules-tracked-in-the-repo.md) (the player rules file is tracked, and CI builds show it instead of a placeholder)
+- **Status:** Accepted, amended by [0045](0045-rules-tracked-in-the-repo.md) (the player rules file is tracked, and CI builds show it instead of a placeholder), extended by [0058](0058-in-match-menu.md) (the rules and a subset of the settings also open from the in-match menu)
 - **Date:** 2026-12-09
 
 ## Context

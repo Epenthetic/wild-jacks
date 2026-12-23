@@ -1,6 +1,6 @@
 # Development process
 
-_Last updated: 2026-12-22. Update when roles, the branch model or the review flow change, and add a decision record for the reason._
+_Last updated: 2026-12-23. Update when roles, the branch model or the review flow change, and add a decision record for the reason._
 
 Since 2026-12-18 the author (the project's owner) hands the work to a team of AI coding agents with fixed roles. The author keeps every decision about the game rules, reviews every pull request and merges it. This file describes how that works; the project's own guides ([CLAUDE.md](../CLAUDE.md), the skills in `.claude/skills/`, the docs in this folder) still apply to every agent and to any single tool that takes over later.
 
@@ -50,7 +50,7 @@ A release is made by pushing a version tag ([ADR 0027](decisions/0027-releases-a
 
 - **Game rules:** only the author changes them. Open points go in the "Open questions" section of `RULES.md` (see [CLAUDE.md](../CLAUDE.md)).
 - **Agent guides:** changes to `CLAUDE.md` and other agent-instruction files are made with the author present, who approves them at the time.
-- **Headless only:** agents run builds, tests and Godot headless. Nothing may open a window on the author's screen; windowed dev flags (screenshots, `--drag-check`, `--pad-check`, `--phone`) need the author's OK at that moment.
+- **Headless only:** agents run builds, tests and Godot headless. Nothing may open a window on the author's screen; windowed dev flags (screenshots, `--drag-check`, `--pad-check`, `--phone`) need the author's OK at that moment. Headless checks (`--smoke`, also with `--lesson` or `--menu-check`) open no window.
 - **Local models:** routine work only, as [ADR 0022](decisions/0022-local-model-for-routine-dev-work.md) allows, and never rules logic, rule interpretations or design. A new local model is used only after the author has tried it.
 - **Scratch files** stay inside the project, in a folder git ignores locally, and are cleaned up afterwards.
 - **Secrets** are never printed, copied into docs or committed.
