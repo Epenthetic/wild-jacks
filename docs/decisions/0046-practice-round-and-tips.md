@@ -1,6 +1,6 @@
 # 0046. A guided practice round and first-time tips
 
-- **Status:** Accepted
+- **Status:** Accepted, extended by [0060](0060-seven-eight-nine-attack-stacks.md) (an eleventh tip, `NinesTurnBack`)
 - **Date:** 2026-12-12
 
 ## Context
