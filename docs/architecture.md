@@ -1,6 +1,6 @@
 # Architecture
 
-_Last updated: 2026-12-21. Update this file in the same commit as any structural change (see [ADR 0013](decisions/0013-docs-and-decision-records.md))._
+_Last updated: 2026-12-22. Update this file in the same commit as any structural change (see [ADR 0013](decisions/0013-docs-and-decision-records.md))._
 
 Wild Jacks is split into a pure C# rules engine and a Godot presentation layer. The game rules are in [RULES.md](../RULES.md).
 
@@ -45,7 +45,7 @@ wild-jacks/
 │   └── decisions/               # numbered decision records
 ├── .claude/skills/              # project skills for Claude Code
 ├── .github/                     # CI and release workflows, setup-godot action (ADR 0026, 0027)
-├── infra/terraform/github/      # repo environments and branch protection as code (ADR 0027)
+├── infra/terraform/github/      # repo settings as code: environments, branch protection, v* tag ruleset (ADR 0027, 0057)
 ├── .githooks/                   # pre-commit docs check, local-model commit drafts (ADR 0022)
 ├── tools/                       # dev scripts: check_docs.py, draft_commit_msg.py
 ├── src/WildJacks.Core/
@@ -137,7 +137,7 @@ Details of phases, actions and events: [game-loop-state.md](game-loop-state.md).
 - Painted art to replace the code-drawn art where wanted (ADR 0028).
 - An installable iOS build: CI compiles an unsigned one in release runs (ADR 0055), but installing on an iPhone needs Apple signing, and iOS is landscape only until `project.godot` gets an iOS orientation override.
 - Screen readers on phones: they wait for Godot 4.8 (ADR 0048).
-- Branch protection is ready in Terraform and free now that the repo is public (ADR 0056), but not turned on yet (see [tech-stack.md](tech-stack.md)).
+- Branch protection for `main`, the `v*` tag ruleset and the tag-only release environments are configured in Terraform (ADR 0057), but not in effect until the maintainer runs `terraform apply` (see [tech-stack.md](tech-stack.md)).
 - Online multiplayer: draft spec in [online-play-spec.md](online-play-spec.md), awaiting the author's decisions; no code yet.
 
 Built since this list was first written: table animation (`TableFx`, ADR 0031) and the setup, settings and rules screens with assisted mode (ADR 0030).

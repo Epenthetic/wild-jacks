@@ -11,9 +11,9 @@ variable "repository" {
 }
 
 variable "enable_branch_protection" {
-  description = "Protect main (pull requests and passing CI required). Needs GitHub Pro, or a public repository, while the repo is private on a free plan."
+  description = "Protect main (pull requests and passing CI required). On by default since the repository went public (ADR 0056); set false to turn it off (a private repository on a free plan can't use it)."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "required_approvals" {
