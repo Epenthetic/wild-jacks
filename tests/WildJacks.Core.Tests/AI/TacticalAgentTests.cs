@@ -116,4 +116,82 @@ public class TacticalAgentTests
 
         Assert.True(wins * 100 >= minWinPercent * rounds, $"tactical won {wins} of {rounds}");
     }
+
+    // ------------------------------------------------------------------ 7/8/9 mixes (RULES.md "Stacking power cards", ADR 0060)
+
+    private static readonly GameOptions MixesOff = Instant with { AllowSevenEightNineStacks = false };
+
+    [Fact]
+    public void It_plays_an_8_then_a_7_to_make_the_player_after_next_draw_when_they_are_close_to_going_out()
+    {
+        var r = Layout("5H", NeverLegalOn5H(), "8H 7C KD QS 2S", "QC KC 2C 3C 4C 6C", "QD");
+        var action = Assert.IsType<PlayCards>(Agent().ChooseAction(r, 0));
+        Assert.Equal(Cs("8H 7C"), action.Cards);
+
+        r.Ok(action);
+        Assert.Equal(new[] { new AttackEffect(1, AttackKind.Skip, 0), new AttackEffect(2, AttackKind.Draw, 2) }, r.PendingAttack);
+    }
+
+    [Fact]
+    public void It_doesnt_use_the_mixes_when_the_switch_is_off()
+    {
+        var r = Layout(MixesOff, "5H", NeverLegalOn5H(), "8H 7C KD QS 2S", "QC KC 2C 3C 4C 6C", "QD");
+        var action = Assert.IsType<PlayCards>(Agent().ChooseAction(r, 0));
+        Assert.Equal(Cs("8H"), action.Cards);
+    }
+
+    [Fact]
+    public void It_doesnt_play_a_mix_that_comes_back_to_attack_itself()
+    {
+        // 2 players: an 8 then a 7 skips the opponent and makes the agent draw.
+        var two = Layout("5H", NeverLegalOn5H(), "8H 7C KD QS 2S", "QC");
+        var action = Assert.IsType<PlayCards>(Agent().ChooseAction(two, 0));
+        Assert.DoesNotContain(two.PreviewEffects(0, action.Cards), e => e.Target == 0);
+
+        // 3 players: 8, 7, 7 would come round to the agent; 8, 7 stops in time.
+        var three = Layout("5H", NeverLegalOn5H(), "8H 7C 7D KD QS", "QC KC 2C 3C 4C 6C", "QD");
+        action = Assert.IsType<PlayCards>(Agent().ChooseAction(three, 0));
+        Assert.Equal(Cs("8H 7C"), action.Cards);
+    }
+
+    [Fact]
+    public void With_2_players_it_seals_a_draw_with_a_9_and_plays_again()
+    {
+        var r = Layout("5H", NeverLegalOn5H(), "7H 9C KD QS", "QC 2C");
+        var action = Assert.IsType<PlayCards>(Agent().ChooseAction(r, 0));
+        Assert.Equal(Cs("7H 9C"), action.Cards);
+
+        r.Ok(action);
+        Assert.Null(r.PendingAttack);
+        Assert.Equal((4, 0), (r.HandSize(1), r.CurrentPlayer));
+    }
+
+    [Fact]
+    public void It_doesnt_hand_the_turn_back_to_a_player_close_to_going_out()
+    {
+        // An 8 then a 9 would give the skipped player, who holds one card, the next turn.
+        var r = Layout("5H", NeverLegalOn5H(), "8H 9C KS 2S", "QC", "QD KD 2D 3D 4D 6D");
+        var action = Assert.IsType<PlayCards>(Agent().ChooseAction(r, 0));
+        Assert.Equal(Cs("8H"), action.Cards);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Tactical_agents_play_the_new_mixes_only_when_the_switch_is_on(bool on)
+    {
+        var options = GameOptions.Standard with { AllowSevenEightNineStacks = on };
+        var mixes = 0;
+        for (var seed = 0; seed < 50; seed++)
+        {
+            var rng = new Random(seed);
+            var seats = Enumerable.Range(0, 4).ToList();
+            var round = Round.Deal(options, seats, dealer: 3, dealSize: 6, rng);
+            var agents = seats.ToDictionary(p => p, _ => (IAgent)new TacticalAgent(rng));
+            RoundRunner.PlayOut(round, agents);
+            mixes += round.Log.OfType<CardsPlayed>().Count(e => Round.IsSevenEightNineMix(e.Cards));
+        }
+
+        Assert.Equal(on, mixes > 0);
+    }
 }
