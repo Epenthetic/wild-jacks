@@ -12,15 +12,19 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 - Tap the pile (or press Enter or controller A on it), then Check, to look back at the last plays; the number shown is the review limit in the rules, which hasn't changed. Everyone sees who is looking: an eye appears above their seat and the log says so. The game doesn't pause while you look ([ADR 0059](docs/decisions/0059-looking-back-at-the-pile.md)).
 - Computer plays are shown briefly over the pile ("Bot 2 played 5♦"), so a fast play isn't missed ([ADR 0059](docs/decisions/0059-looking-back-at-the-pile.md)).
 - A starting-card banner: when the round starts on a Jack, Joker or 9, a banner names the card, what it does and who goes first, and computer players wait for it before playing ([ADR 0059](docs/decisions/0059-looking-back-at-the-pile.md)).
+- For developers: smoke runs print each 7/8/9 mix played, and the default seed plays several ([ADR 0061](docs/decisions/0061-tactical-agent-plays-seven-eight-nine-mixes.md)).
 
 ### Changed
 
 - New stacking rules from the author (round 28): 7s and 8s stack together in any order, and 9s can end an attack stack (with an odd number of them and 3 or more players, the last player hit plays next, and play goes the other way); a stack ending in 9s can't be answered. Custom games can turn this off with its own switch, "Allow 7s with 8s, and 9s to end attacks" (on by default; the author confirmed this and three other engine choices in round 29, RULES.md Appendix AD). A one-time tip explains the turn going back the first time a player does it, and assisted mode warns who will play next ([ADR 0060](docs/decisions/0060-seven-eight-nine-attack-stacks.md)).
+- Computer players now play 7s with 8s and end attacks with 9s when that switch is on; with it off they play exactly as before ([ADR 0061](docs/decisions/0061-tactical-agent-plays-seven-eight-nine-mixes.md)).
+- The rules (and the in-game rules screen) now say that any player may look back at the last plays at any time and that everyone sees them looking; wording approved by the author ([ADR 0059](docs/decisions/0059-looking-back-at-the-pile.md)).
 - `THREAT-MODEL.md` describes a public repository: anyone can read the code and its full history and open pull requests from a fork, whose CI runs get a read-only token and no secrets and start only after the maintainer approves them ([ADR 0056](docs/decisions/0056-public-repository-under-a-proprietary-license.md)).
 
 ### Fixed
 
 - Settings > Updates no longer tells players to sign in to GitHub first: the repository is public, so the download links work without an account ([ADR 0040](docs/decisions/0040-update-links.md), [0056](docs/decisions/0056-public-repository-under-a-proprietary-license.md)).
+- The assisted-mode hint and the one-time tip say "your 9s" when more than one 9 ends the stack, instead of "your 9" ([ADR 0060](docs/decisions/0060-seven-eight-nine-attack-stacks.md)).
 
 ### Security
 
