@@ -31,12 +31,12 @@ Everything on screen is vector shapes drawn in code every time it redraws. Nothi
 
 **Motion:** card flights (cubic ease-out, no arc or rotation), banners, the pile shake and a flip-in for new hand cards. The animation setting (Off, Fast 0.18 s, Normal 0.35 s) controls all of them. The hover and selection lift is drawn instantly inside `CardArt`, so it isn't animated and ignores the setting.
 
-**Testing:** CI runs only headless smoke tests, so it never checks pixels. Every render tool (`--card-sheet`, `--setup-shot`, `--fx-sheet`, `--screenshot`) opens a window. No test covers `game/` code.
+**Testing:** CI's only Godot runs are headless (smoke tests and exports), so it never checks pixels. Every render tool (`--card-sheet`, `--setup-shot`, `--fx-sheet`, `--screenshot`) opens a window. No test covers `game/` code.
 
 **Known unknowns:**
 - no frame-rate data exists, and the author's phone model isn't recorded;
-- which slab font a phone actually shows is unknown, since no font is bundled and Rockwell is a desktop font;
-- whether polygon edges look jagged on the phone is unchecked; 2D anti-aliasing is off by default (not checked on a device).
+- which slab font a phone actually shows is unknown, since no font is bundled and Rockwell is a desktop font that phones likely lack (not checked);
+- whether polygon edges look jagged on the phone is unchecked; the project sets no 2D anti-aliasing, and Godot's default is off (not checked).
 
 | Gap | Where | Needed for |
 |---|---|---|
@@ -72,13 +72,13 @@ Each step gets its own branch, review and PR, and a pass ships as its own releas
 | 4 | **Motion:** the hover, focus and drag lift becomes a short tween (about 1.08×) with the shadow growing; flights get a slight back-out snap; pile tosses get a small random tilt (about ±4°); an optional soft glow on the current seat (D7). | Off disables all of it; Fast and Normal scale it. No action waits for an effect (ADR 0031). Works without hover on touch. rc tested. |
 | 5 | **Fonts and edges, if the earlier steps show the need:** bundle an openly licensed slab font so phones match desktop (D3), and decide on 2D anti-aliasing (D8). | The phone shows the same face as desktop; edges are clean; frame rate within margin. |
 
-Code steps go to Shalnark (#6) or Machi (#3). Each step's documentation, decision record and changelog line go to the docs gate; anything new that reaches the build (a font file, a shader) goes to the security gate as well. Before-and-after captures, and every run that opens a window, wait for the author's OK at that moment.
+Code steps go to the features or fixes role ([development-process.md](development-process.md)). Each step's documentation, decision record and changelog line go to the docs gate; anything new that reaches the build (a font file, a shader) goes to the security gate as well. Before-and-after captures, and every run that opens a window, wait for the author's OK at that moment.
 
 ## 5. Risks
 
 | Risk | Mitigation |
 |---|---|
-| Shaders or extra polygons cost frame rate on the phone | Baseline first (0a), the spike before adoption (0c), a margin check in every pass |
+| Shaders or extra polygons may cost frame rate on the phone; how Godot's shaders behave on phone GPUs is not checked | Baseline first (0a), the spike before adoption (0c), a margin check in every pass |
 | Card shadows that grow get clipped by the hand's scroll area | Pass 3 measures the clip and keeps the shadow inside the card's control, or turns clipping off there |
 | The animated lift changes the hand's overlap or the focus outline | The lift moves the drawing, never the button, so layout and touch areas stay put |
 | A glow on "playable cards" would hint at moves in games without assisted mode | Glow only on the current seat; a playable-card glow only in assisted mode (D7) |
@@ -100,7 +100,7 @@ Code steps go to Shalnark (#6) or Machi (#3). Each step's documentation, decisio
 |---|---|---|
 | D1 | Pass order | Recommended (D1): table and light first (largest area on screen), then buttons, cards, motion. |
 | D2 | Allow shaders | Recommended (D2): yes, each one measured on the phone against the baseline, recorded in a decision record after step 0c. |
-| D3 | Bundle a slab font | Recommended (D3): yes, an openly licensed slab font (Rockwell is a commercial font and can't be bundled); reviewed by the security gate as a new asset. |
+| D3 | Bundle a slab font | Recommended (D3): yes, an openly licensed slab font (Rockwell is a commercial font, not checked, so it isn't bundled); reviewed by the security gate as a new asset. |
 | D4 | A "Show frame rate" toggle in Settings | Recommended (D4): yes, off by default, so the author can measure on the phone without a special build. |
 | D5 | How "before and after" captures are taken | Recommended (D5): whatever step 0b proves works without covering the author's main screen; until then, only with the author's OK in the moment. |
 | D6 | The frame-rate margin each pass must keep | Recommended (D6): no pass may drop below the phone's refresh rate on the table screen, or lose more than 10% from the baseline if it is already below. |
@@ -112,4 +112,4 @@ Code steps go to Shalnark (#6) or Machi (#3). Each step's documentation, decisio
 ## 8. Doc corrections found
 
 - [graphics-overhaul.md](graphics-overhaul.md) puts the hover lift in `TableFx`. Today it's drawn inside `CardArt`; step 4 decides where the animated lift lives and updates the guide.
-- Planks are vertical today; the guide's "horizontal grain" means a change of plank direction in Pass 1.
+- Planks and their grain lines run vertically today (`WoodBackdrop`); the guide's "subtle horizontal grain" needs either horizontal planks or grain across them, which Pass 1 decides.
