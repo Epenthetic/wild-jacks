@@ -1,6 +1,6 @@
 # Tech stack
 
-_Last updated: 2026-12-22. Update when a tool, version or platform decision changes, and add a decision record for the reason._
+_Last updated: 2026-12-23. Update when a tool, version or platform decision changes, and add a decision record for the reason._
 
 | Area          | Choice                                         | Notes |
 | ------------- | ---------------------------------------------- | ----- |
@@ -52,6 +52,9 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 # the export and android jobs 30 minutes each.
 # Add --smoke-seed=N for a repeatable deal, --smoke-players=N (2-6) for a different table size,
 # or --lesson to play the practice round instead
+# Add --menu-check (headless-safe) to check the in-match menu: it pauses the table, opens Rules, Settings and the leave
+# question, rebuilds for a text size change, resumes, and prints "Menu check passed (<layout> layout)" (ADR 0058).
+# With --phone it checks the phone layout; headless --portrait doesn't stand the canvas upright, so it still checks landscape.
 # These flags work only in the editor or other debug builds; release exports ignore the command line (ADR 0044).
 
 # Screenshot of the table after a few seconds (opens a window briefly)
