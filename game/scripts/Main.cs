@@ -25,6 +25,7 @@ namespace WildJacks.Game;
 /// Run with <c>-- --drag-check</c> to check drag-to-reorder with simulated mouse input (see <see cref="DragCheck"/>).
 /// Run with <c>-- --pad-check</c> to check controller navigation with simulated controller input (see <see cref="PadCheck"/>).
 /// Add <c>--menu-check</c> to <c>--smoke</c> to check the in-match menu pauses and resumes the game (see <see cref="MenuCheck"/>).
+/// Add <c>--pile-check</c> to <c>--smoke</c> to check looking back at the pile, the eye and the play cues (see <see cref="PileCheck"/>).
 /// </summary>
 public partial class Main : Control
 {
@@ -85,6 +86,11 @@ public partial class Main : Control
             if (args.Contains("--menu-check"))
             {
                 AddChild(new MenuCheck(() => _screen as TableScreen, () => _smokeTable, RebuildTable));
+            }
+
+            if (args.Contains("--pile-check"))
+            {
+                AddChild(new PileCheck(() => _screen as TableScreen, () => _smokeTable));
             }
 
             if (args.Contains("--lesson"))
