@@ -137,8 +137,7 @@ Details of phases, actions and events: [game-loop-state.md](game-loop-state.md).
 - Painted art to replace the code-drawn art where wanted (ADR 0028).
 - An installable iOS build: CI compiles an unsigned one in release runs (ADR 0055), but installing on an iPhone needs Apple signing, and iOS is landscape only until `project.godot` gets an iOS orientation override.
 - Screen readers on phones: they wait for Godot 4.8 (ADR 0048).
-- Branch protection for `main`, the `v*` tag ruleset and the tag-only release environments are configured in Terraform (ADR 0057), but not in effect until the maintainer runs `terraform apply` (see [tech-stack.md](tech-stack.md)).
 - Online multiplayer: draft spec in [online-play-spec.md](online-play-spec.md), awaiting the author's decisions; no code yet.
 - The graphics overhaul (roadmap item 12): direction in [graphics-overhaul.md](graphics-overhaul.md), order of work in the draft [graphics-overhaul-plan.md](graphics-overhaul-plan.md), awaiting the author's review; no code yet.
 
-Built since this list was first written: table animation (`TableFx`, ADR 0031) and the setup, settings and rules screens with assisted mode (ADR 0030).
+Built since this list was first written: table animation (`TableFx`, ADR 0031) and the setup, settings and rules screens with assisted mode (ADR 0030); branch protection for `main`, the `v*` tag ruleset and the tag-only release environments, configured in Terraform and in effect since 2026-12-22 (ADR 0057, [tech-stack.md](tech-stack.md)).

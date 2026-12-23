@@ -15,7 +15,7 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 
 ### Security
 
-- Release environments and tags are locked down, configured in Terraform and on after the maintainer runs `terraform apply`: `stage` and `publish` take `v*` tags only, `publish` releases wait for the maintainer's approval, `main` is protected by default, and only the admin role may create, move or delete `v*` tags. The guard scripts stay ([ADR 0057](docs/decisions/0057-release-environments-tag-rules-and-main-protection.md)).
+- Release environments and tags are locked down, configured in Terraform and in effect since 2026-12-22: `stage` and `publish` take `v*` tags only, `publish` releases wait for the maintainer's approval, `main` is protected by default, and only the admin role may create, move or delete `v*` tags. The guard scripts stay ([ADR 0057](docs/decisions/0057-release-environments-tag-rules-and-main-protection.md)).
 
 ## [v0.1.0-rc13] - 2026-12-21
 
