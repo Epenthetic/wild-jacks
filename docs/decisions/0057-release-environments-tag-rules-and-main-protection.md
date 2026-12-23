@@ -1,6 +1,6 @@
 # 0057. Release environments take `v*` tags only; main protection and a `v*` tag ruleset
 
-- **Status:** Accepted (amends [0027](0027-releases-and-repo-settings-as-code.md); answers the question in [0050](0050-agent-team-branch-and-review-model.md) and [0056](0056-public-repository-under-a-proprietary-license.md))
+- **Status:** Accepted; in effect since 2026-12-22 (amends [0027](0027-releases-and-repo-settings-as-code.md); answers the question in [0050](0050-agent-team-branch-and-review-model.md) and [0056](0056-public-repository-under-a-proprietary-license.md))
 - **Date:** 2026-12-22
 
 ## Context

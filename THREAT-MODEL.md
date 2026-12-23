@@ -44,8 +44,8 @@ Online multiplayer is planned but not built.
 ## Wanted
 - W1 A repository secret (A2) or the write token (A4) reachable by code from a pull request, or printed to a log.
   Where: S1. Who: P1 through a fork pull request, or P2. Why: the repository is public, so workflow triggers and job
-  conditions are the gate. `main` protection and the `v*` tag ruleset are configured in Terraform; in effect after
-  apply (ADR 0057). They don't change what a fork pull request's run can reach. (assumed)
+  conditions are the gate. `main` protection and the `v*` tag ruleset are configured in Terraform and in effect since 2026-12-22
+  (ADR 0057). They don't change what a fork pull request's run can reach. (assumed)
 - W2 Third-party code downloaded or run by CI without a check that could end up in a signed release. Where: S1, S2.
   Why: a signed APK installs over testers' builds. (assumed)
 - W3 An in-game update link or a release step that could lead testers to a file other than the owner's build.
@@ -176,7 +176,7 @@ Online multiplayer is planned but not built.
   - I15 Terraform reads the repository and manages only the `stage` and `publish` environments (deployments from `v*`
     tags only; `publish` waits for the maintainer's approval, which gates the release job, not the build jobs), branch
     protection for `main` (on by default) and the "Release tags (v*)" ruleset (only the admin role may create, move or
-    delete `v*` tags). Configured in Terraform; in effect after apply (ADR 0057). Enforced: `infra/terraform/github/`.
+    delete `v*` tags). Configured in Terraform; in effect since 2026-12-22 (ADR 0057). Enforced: `infra/terraform/github/`.
 - sinks: the local Ollama endpoint; GitHub repository settings
 
 ## Global invariants
