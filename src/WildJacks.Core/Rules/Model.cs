@@ -131,6 +131,15 @@ public sealed record InspectPlay(int Player, int PlaysBack = 0) : PlayerAction(P
 /// <summary>Close the inspect view.</summary>
 public sealed record StopInspecting(int Player) : PlayerAction(Player);
 
+/// <summary>
+/// Look back at the pile: open the view of the reviewable plays (ADR 0014). Allowed at any time, even out of turn.
+/// Everyone sees that the player is looking.
+/// </summary>
+public sealed record ReviewPlays(int Player) : PlayerAction(Player);
+
+/// <summary>Close the view of the reviewable plays.</summary>
+public sealed record StopReviewing(int Player) : PlayerAction(Player);
+
 /// <summary>Choose how your hand is displayed. For <see cref="HandDisplay.Split"/>, <paramref name="SplitStackCount"/> cards go in the stack.</summary>
 public sealed record SetHandDisplay(int Player, HandDisplay Display, int SplitStackCount = 0) : PlayerAction(Player);
 
@@ -200,6 +209,12 @@ public sealed record PlayInspected(int Player, int PlaysBack, IReadOnlyList<Card
 
 /// <summary>A player closed the inspect view.</summary>
 public sealed record InspectingStopped(int Player) : GameEvent;
+
+/// <summary>Public: a player is looking back at the pile (the reviewable plays).</summary>
+public sealed record ReviewingPlays(int Player) : GameEvent;
+
+/// <summary>Public: a player stopped looking back at the pile.</summary>
+public sealed record ReviewingStopped(int Player) : GameEvent;
 
 /// <summary>A challenge found no sneak card; the challenger drew a penalty.</summary>
 public sealed record WrongChallenge(int Challenger, int Target, int CardsDrawn) : GameEvent;

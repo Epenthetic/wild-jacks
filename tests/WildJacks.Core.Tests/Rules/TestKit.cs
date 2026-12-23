@@ -77,7 +77,7 @@ internal static class TestKit
             var challenges = string.Join("", Enumerable.Range(0, 8).Select(back => r.CanChallenge(p, back) ? '1' : '0'));
             lines.Add(
                 $"p{p} hand=[{string.Join(",", r.HandOf(p))}] status={r.StatusOf(p)} display={r.DisplayOf(p)} " +
-                $"inspecting={r.InspectingOf(p)} exposed={r.CanCallOut(p)} reminders={r.Reminders(p)} challenges={challenges}");
+                $"inspecting={r.InspectingOf(p)} reviewing={r.IsReviewing(p)} exposed={r.CanCallOut(p)} reminders={r.Reminders(p)} challenges={challenges}");
         }
 
         return string.Join("\n", lines);

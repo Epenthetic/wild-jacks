@@ -63,6 +63,7 @@ wild-jacks/
 │   │       ├── Round.Announcements.cs   # announcements, callouts, lock claims, reminders
 │   │       ├── Round.Ending.cs          # going out, cooldown, results
 │   │       ├── Round.Hand.cs            # hand order, display and its limits, play history and review window
+│   │       ├── Round.Review.cs          # looking back at the pile: the public viewing state (ADR 0014)
 │   │       └── Round.Sneak.cs           # sneak cards, inspecting, challenge windows, snapshot and undo
 │   └── AI/
 │       ├── IAgent.cs            # ChooseAction + React
