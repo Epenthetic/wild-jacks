@@ -76,7 +76,7 @@ StartRound(dealSize) ──► Round in play ──► Round.Result set
 | `SetHandDisplay(player, display, splitStackCount)` | Choose how your hand is shown to everyone ([ADR 0015](decisions/0015-hand-display-state.md), [0017](decisions/0017-display-limits-and-overflow-in-core.md)). |
 | `InspectPlay(player, playsBack)` | See every card of one of the reviewable plays. The cards are private; that you're inspecting is public. |
 | `StopInspecting(player)` | Close the inspect view. |
-| `ReviewPlays(player)` | Look back at the pile: open the view of the reviewable plays. Public: everyone sees who is looking (`Round.IsReviewing`, `SeatView.IsReviewing`). Changes nothing else; the round doesn't pause. |
+| `ReviewPlays(player)` | Look back at the pile: open the view of the reviewable plays. Public: everyone sees who is looking (`Round.IsReviewing`, `SeatView.IsReviewing`). Changes nothing else; the round doesn't pause ([ADR 0059](decisions/0059-looking-back-at-the-pile.md)). |
 | `StopReviewing(player)` | Close the view of the reviewable plays. |
 | `Challenge(player, playsBack)` | Challenge a recent play for a sneak card (sneak games only); `playsBack` 0 is the latest. |
 
@@ -92,7 +92,7 @@ Private data in events (drawn cards, hand order, the cards in `PlayInspected`) m
 
 ### Queries for UI and agents
 
-`HandOf`, `StatusOf`, `TopCard`, `ChosenSuit`, `Direction`, `DrawPileCount`, `PendingAttack`, `HasDrawnThisTurn`, `IsLegalSingle`, `HasLegalPlay`, `CheckStack`, `CheckAnswer`, `CanCallOut`, `IsLockOnPile`, `Reminders`, `PlayHistory`, `ReviewablePlays`, `DisplayOf` (returns Overflow when forced), `CanChallenge`, `InspectingOf` (public indicator), `OpenSneakPlaysBack`, `CooldownEndsAt`, `TopRunLength`, `Log`. On `Game`: `UpcomingDealer` (fixes the random first dealer so they can choose the deal size).
+`HandOf`, `StatusOf`, `TopCard`, `ChosenSuit`, `Direction`, `DrawPileCount`, `PendingAttack`, `HasDrawnThisTurn`, `IsLegalSingle`, `HasLegalPlay`, `CheckStack`, `CheckAnswer`, `CanCallOut`, `IsLockOnPile`, `Reminders`, `PlayHistory`, `ReviewablePlays`, `DisplayOf` (returns Overflow when forced), `CanChallenge`, `InspectingOf` (public indicator), `IsReviewing` (public indicator), `OpenSneakPlaysBack`, `CooldownEndsAt`, `TopRunLength`, `Log`. On `Game`: `UpcomingDealer` (fixes the random first dealer so they can choose the deal size).
 
 `IsLockOnPile`, `OpenSneakPlaysBack` and `CanCallOut` are for agents and assisted mode; standard play must not show them to players. Players may only review `ReviewablePlays`, not the full `PlayHistory` ([ADR 0014](decisions/0014-limited-play-review.md)).
 

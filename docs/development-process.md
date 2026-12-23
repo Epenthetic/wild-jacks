@@ -50,7 +50,7 @@ A release is made by pushing a version tag ([ADR 0027](decisions/0027-releases-a
 
 - **Game rules:** only the author changes them. Open points go in the "Open questions" section of `RULES.md` (see [CLAUDE.md](../CLAUDE.md)).
 - **Agent guides:** changes to `CLAUDE.md` and other agent-instruction files are made with the author present, who approves them at the time.
-- **Headless only:** agents run builds, tests and Godot headless. Nothing may open a window on the author's screen; windowed dev flags (screenshots, `--drag-check`, `--pad-check`, `--phone`) need the author's OK at that moment. Headless checks (`--smoke`, also with `--lesson` or `--menu-check`) open no window.
+- **Headless only:** agents run builds, tests and Godot headless. Nothing may open a window on the author's screen; windowed dev flags (screenshots, `--drag-check`, `--pad-check`, `--phone`) need the author's OK at that moment. Headless checks (`--smoke`, also with `--lesson`, `--menu-check` or `--pile-check`) open no window.
 - **Local models:** routine work only, as [ADR 0022](decisions/0022-local-model-for-routine-dev-work.md) allows, and never rules logic, rule interpretations or design. A new local model is used only after the author has tried it.
 - **Scratch files** stay inside the project, in a folder git ignores locally, and are cleaned up afterwards.
 - **Secrets** are never printed, copied into docs or committed.

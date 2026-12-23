@@ -63,7 +63,7 @@ wild-jacks/
 │   │       ├── Round.Announcements.cs   # announcements, callouts, lock claims, reminders
 │   │       ├── Round.Ending.cs          # going out, cooldown, results
 │   │       ├── Round.Hand.cs            # hand order, display and its limits, play history and review window
-│   │       ├── Round.Review.cs          # looking back at the pile: the public viewing state (ADR 0014)
+│   │       ├── Round.Review.cs          # looking back at the pile: the public viewing state (ADR 0014, 0059)
 │   │       └── Round.Sneak.cs           # sneak cards, inspecting, challenge windows, snapshot and undo
 │   └── AI/
 │       ├── IAgent.cs            # ChooseAction + React
@@ -99,9 +99,9 @@ wild-jacks/
         ├── DragCheck.cs         # --drag-check: simulated mouse drag to test hand reordering (needs a window)
         ├── PadCheck.cs          # --pad-check: simulated controller input to test focus, select and move (needs a window)
         ├── MenuCheck.cs         # --smoke --menu-check: headless check that the in-match menu pauses and resumes the game (ADR 0058)
-        ├── PileCheck.cs         # --smoke --pile-check: headless check of looking back at the pile, the eye and the play cues
-        ├── PileReview.cs        # the view of the last plays opened from the pile; doesn't pause the game (ADR 0014)
-        ├── ViewerEye.cs         # the translucent eye above a seat while that player looks back at the pile, drawn in code
+        ├── PileCheck.cs         # --smoke --pile-check: headless check of looking back at the pile, the eye and the play cues (ADR 0059)
+        ├── PileReview.cs        # the view of the last plays opened from the pile; doesn't pause the game (ADR 0014, 0059)
+        ├── ViewerEye.cs         # the translucent eye above a seat while that player looks back at the pile, drawn in code (ADR 0059)
         ├── HandCard.cs          # a hand card: click to select, drag onto another card to reorder
         ├── PlayerSettings.cs    # player preferences (pause, animation, assisted, tips) saved to user://settings.cfg (ADR 0030)
         ├── RulesScreen.cs       # shows the player rules from game/rules/ (ADR 0045)
@@ -120,6 +120,7 @@ wild-jacks/
 - **Practice round:** `LocalTable.ForLesson(options, rng)`; the UI shows `Lesson.Current`, and calls `ContinueLesson()` when the player has read a note ([ADR 0046](decisions/0046-practice-round-and-tips.md)).
 - **Starting a game (engine level):** `new Game(options, players, rng)`; `game.UpcomingDealer` chooses the deal size; `game.StartRound(dealSize)` returns a `Round`.
 - **Playing:** the UI or an agent sends `round.Apply(action)`; on success it renders the returned events. The host calls `round.Tick(elapsed)` every frame.
+- **Looking back at the pile:** the UI sends `ReviewPlays` / `StopReviewing` (`Round.Review.cs`); Core emits the public `ReviewingPlays` / `ReviewingStopped` events and exposes `Round.IsReviewing` and `SeatView.IsReviewing`, which `TableScreen` shows as the eye above the seat (`ViewerEye`). `PileReview` shows `TableView.RecentPlays` (at most `ReviewablePlays`). Agents never send these actions ([ADR 0059](decisions/0059-looking-back-at-the-pile.md)).
 - **Ending a round:** when `round.Result` is set, call `game.FinishRound()` to apply points, eliminations and choose the next dealer.
 
 Details of phases, actions and events: [game-loop-state.md](game-loop-state.md).
