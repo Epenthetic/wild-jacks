@@ -64,6 +64,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0056 | [Public repository under a proprietary license](0056-public-repository-under-a-proprietary-license.md) | Accepted |
 | 0057 | [Release environments take `v*` tags only; main protection and a `v*` tag ruleset](0057-release-environments-tag-rules-and-main-protection.md) | Accepted |
 | 0058 | [An in-match menu that pauses the table](0058-in-match-menu.md) | Accepted |
+| 0059 | [Looking back at the pile, in public, and cues for computer plays](0059-looking-back-at-the-pile.md) | Accepted |
 | 0060 | [7s and 8s stack in any order; 9s can end an attack stack](0060-seven-eight-nine-attack-stacks.md) | Accepted |
 
 ## Template
