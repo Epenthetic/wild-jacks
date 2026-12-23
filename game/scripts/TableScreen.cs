@@ -65,6 +65,10 @@ public partial class TableScreen : Control
     private readonly Control _drawer = new() { Visible = false };
     private Button _sayLastCard = null!, _sayLock = null!, _more = null!;
 
+    // The in-match menu: "☰ Menu" heads the side column on wide screens and the More drawer on phones.
+    private readonly TableMenu _menu = new();
+    private Button _menuButton = null!;
+
     private readonly MarginContainer _margin = new();
     private (float, float, float, float) _insets = (-1, -1, -1, -1);
     private double _insetCheck;
@@ -109,8 +113,97 @@ public partial class TableScreen : Control
 
     public event Action? BackToMenu;
 
+    /// <summary>Raised after the text size changes in the in-match menu: the owner rebuilds the theme and swaps in <see cref="Rebuild"/>.</summary>
+    public event Action<TableScreen>? TextScaleChanged;
+
     /// <summary>Opens the phone drawer (for screenshots; players use the More button).</summary>
     public void OpenDrawer() => SetDrawer(_compact);
+
+    /// <summary>The in-match menu (also for the headless menu check).</summary>
+    public TableMenu Menu => _menu;
+
+    /// <summary>Opens the in-match menu; the table pauses until it closes.</summary>
+    public void OpenMenu() => _menu.Open();
+
+    private void OnMenuResumed()
+    {
+        // Back to the button that opened the menu; on phones it's in the drawer, which may be closed (Esc or Start opened it).
+        if (_menuButton.IsVisibleInTree())
+        {
+            _menuButton.GrabFocus();
+        }
+        else if (Controller.Active)
+        {
+            FocusDefault();
+        }
+
+        _signature = int.MinValue; // catch up on anything a setting changed
+    }
+
+    /// <summary>The four-color or high-contrast setting changed: repaint every card on the table now, behind the menu.</summary>
+    private void RedrawCards()
+    {
+        void Walk(Node node)
+        {
+            foreach (var child in node.GetChildren())
+            {
+                if (child is CanvasItem item)
+                {
+                    item.QueueRedraw();
+                }
+
+                Walk(child);
+            }
+        }
+
+        Walk(this);
+    }
+
+    /// <summary>First-time tips turned on (from the start again) or off mid-game.</summary>
+    private void OnTipsChanged()
+    {
+        if (_table.Lesson is not null)
+        {
+            return; // the practice round has its own notes
+        }
+
+        SeenTips = PlayerSettings.Tips ? PlayerSettings.SeenTips.ToHashSet() : null;
+        if (!PlayerSettings.Tips)
+        {
+            _tip = null;
+        }
+    }
+
+    private string? _carriedLog;
+    private bool _carriedDrawer;
+    private bool _carriedSettings;
+
+    /// <summary>
+    /// A new table screen for the same game, after the text size changed: sizes are fixed when controls are built, so the
+    /// table is built again. It keeps the log, the selection, tips, the watching choice, the drawer and the menu on its
+    /// Settings page, and skips effects for events already shown. Events are handed over, so the owner's handlers stay.
+    /// </summary>
+    public TableScreen Rebuild()
+    {
+        var next = new TableScreen(_table) { TimeScale = TimeScale, Assisted = Assisted, SeenTips = SeenTips };
+        next.BackToMenu = BackToMenu;
+        next.TextScaleChanged = TextScaleChanged;
+        next.PracticeFinished = PracticeFinished;
+        next.PracticeAgain = PracticeAgain;
+        next.TipShown = TipShown;
+        next._carriedLog = _log.GetParsedText();
+        next._carriedDrawer = _drawer.Visible;
+        next._carriedSettings = _menu.IsOpen && _menu.Current == TableMenu.Page.Settings;
+        next._selected.AddRange(_selected);
+        next._awaitingSuitFor = _awaitingSuitFor;
+        next._keepWatching = _keepWatching;
+        (next._tip, next._tipTurn, next._tipRound) = (_tip, _tipTurn, _tipRound);
+        (next._fxRound, next._fxIndex, next._clock, next._busyUntil) = (_fxRound, _fxIndex, _clock, _busyUntil);
+        next._announcedTurn = _announcedTurn;
+        next._withLastCard.ButtonPressed = _withLastCard.ButtonPressed;
+        next._withLock.ButtonPressed = _withLock.ButtonPressed;
+        return next;
+    }
 
     // ------------------------------------------------------------------ practice round and tips (ADR 0046)
 
@@ -254,11 +347,17 @@ public partial class TableScreen : Control
 
     // ------------------------------------------------------------------ controller (ADR 0043)
 
-    private readonly Label _padHints = Ui.Label("Ⓐ select · Ⓧ play · Ⓨ draw, end turn or accept · LB/RB move card · Back sort", 14, new Color(Art.Cream, 0.75f));
+    private readonly Label _padHints = Ui.Label("Ⓐ select · Ⓧ play · Ⓨ draw, end turn or accept · LB/RB move card · Back sort · Start menu", 14, new Color(Art.Cream, 0.75f));
 
     /// <summary>Where controller focus starts: the drawer when open, else the hand, else the first button that can be used.</summary>
     public void FocusDefault()
     {
+        if (_menu.IsOpen)
+        {
+            _menu.FocusDefault();
+            return;
+        }
+
         if (_drawer.Visible)
         {
             Controller.Focus(_drawerClose, _drawer);
@@ -299,8 +398,11 @@ public partial class TableScreen : Control
                 case JoyButton.Back:
                     SortHand();
                     break;
-                case JoyButton.Start when _compact:
-                    SetDrawer(!_drawer.Visible);
+                case JoyButton.Start when _drawer.Visible:
+                    SetDrawer(false); // close the drawer first, like Esc
+                    break;
+                case JoyButton.Start:
+                    OpenMenu(); // the menu closes itself while open: the table is paused then
                     break;
                 default:
                     return;
@@ -321,7 +423,7 @@ public partial class TableScreen : Control
             }
             else
             {
-                return;
+                OpenMenu();
             }
 
             AcceptEvent();
@@ -362,6 +464,30 @@ public partial class TableScreen : Control
         {
             AddChild(BuildDrawer()); // above the effects, so flying cards don't cross it
             ArrangeDrawer();
+        }
+
+        // The menu goes above everything, the drawer included (ADR 0048: it has a name and is announced when it opens).
+        _menu.Announce = Announce;
+        _menu.Resumed += OnMenuResumed;
+        _menu.LeaveConfirmed += () => BackToMenu?.Invoke();
+        _menu.TextScaleChanged += () => TextScaleChanged?.Invoke(this);
+        _menu.CardLookChanged += RedrawCards;
+        _menu.TipsChanged += OnTipsChanged;
+        AddChild(_menu);
+        if (_carriedLog is { Length: > 0 } carried)
+        {
+            _log.AddText(carried);
+        }
+
+        if (_carriedDrawer)
+        {
+            _drawer.Visible = true;
+        }
+
+        if (_carriedSettings)
+        {
+            _menu.FocusTextScaleOnOpen = true;
+            _menu.Open(TableMenu.Page.Settings);
         }
 
         _padHints.AutowrapMode = TextServer.AutowrapMode.WordSmart; // never widens the table
@@ -480,6 +606,7 @@ public partial class TableScreen : Control
         _sayLock = Touch(Ui.Button("\"Lock!\"", () => Send(new Announce(_table.HumanSeat, Announcement.Lock)), _compact ? 20 : 16));
         Touch(_callOut);
         Touch(_display);
+        _menuButton = Named(Touch(Ui.Button("☰ Menu", OpenMenu, _compact ? 20 : 18)), "Menu");
         if (_compact)
         {
             _callOut.AddThemeFontSizeOverride("font_size", Ui.FontSize(20));
@@ -497,7 +624,6 @@ public partial class TableScreen : Control
             _withLastCard.Text = "Say \"Last card\" with play";
             _withLock.Text = "Call \"Lock\" with play";
             _more = Touch(Ui.Button("☰ More", () => SetDrawer(!_drawer.Visible), 20));
-            _padHints.Text += " · Start more";
             foreach (var label in new[] { _turnInfo, _status, _assist, _lastPlay, _padHints })
             {
                 label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -765,13 +891,17 @@ public partial class TableScreen : Control
     private Control BuildSide()
     {
         var side = new VBoxContainer { CustomMinimumSize = new Vector2(_compact ? 0 : 340, 0) };
+        if (!_compact)
+        {
+            side.AddChild(_menuButton); // phones have it in the drawer header instead
+        }
+
         side.AddChild(Ui.Label("Last plays", 18, Ui.Highlight));
         side.AddChild(_plays);
         side.AddChild(Ui.Label("Table log", 18, Ui.Highlight));
         _log.AddThemeFontSizeOverride("normal_font_size", Ui.FontSize(_compact ? 16 : 14));
         side.AddChild(Ui.PanelOf(_log, Ui.Panel));
         side.GetChild<PanelContainer>(side.GetChildCount() - 1).SizeFlagsVertical = SizeFlags.ExpandFill;
-        side.AddChild(Touch(Ui.Button("Leave game", () => BackToMenu?.Invoke(), _compact ? 20 : 16)));
         return side;
     }
 
@@ -798,6 +928,9 @@ public partial class TableScreen : Control
         heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         heading.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         header.AddChild(heading);
+        // The menu sits here on phones: the top row is already full with seats, and the drawer opens in both orientations.
+        header.AddThemeConstantOverride("separation", 8);
+        header.AddChild(_menuButton);
         _drawerClose = Touch(Ui.Button("Close ✕", () => SetDrawer(false), 20));
         header.AddChild(_drawerClose);
         column.AddChild(header);
