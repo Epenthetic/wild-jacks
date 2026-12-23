@@ -236,7 +236,7 @@ Announcements ("Last card", "Lock") are made from a menu and can be made at any 
 **Missed Locks.** Once another card is played on top of a Lock, it can no longer be called. To give players a fair chance to react:
 
 - There's a short pause between turns: **3 seconds** by default. Players can set it anywhere from **3 to 10 seconds**, so that it's easier to follow what the computer players do.
-- Players can review the **last 4 plays** (not a whole turn cycle, since a 9 reverses direction and makes "a cycle" unclear). Reviewing further back isn't allowed, so card counting still matters over the round.
+- Players can review the **last 4 plays** (not a whole turn cycle, since a 9 reverses direction and makes "a cycle" unclear). Reviewing further back isn't allowed, so card counting still matters over the round. Any player may look back at the last 4 plays at any time; the table sees that they're looking. *(Wording approved by the author on 2026-12-23, ADR 0059.)*
 
 ### Hand management
 
