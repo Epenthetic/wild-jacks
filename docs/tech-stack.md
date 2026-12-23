@@ -11,7 +11,7 @@ _Last updated: 2026-12-22. Update when a tool, version or platform decision chan
 | Tests         | xUnit (`WildJacks.Core.Tests`, `net8.0`)       | Internals visible to tests. |
 | .NET          | SDKs 9.0 / 10.0 installed; .NET 8 runtime      | Newer SDKs build `net8.0` fine. |
 | CI            | GitHub Actions (`ci.yml`, `release.yml`, `ios.yml`) | [ADR 0026](decisions/0026-ci-on-github-actions.md), [0027](decisions/0027-releases-and-repo-settings-as-code.md), [0055](decisions/0055-app-id-and-unsigned-ios-build.md). |
-| Infrastructure| Terraform, GitHub provider (`infra/terraform/github/`) | Repo environments (`v*` tags only, publish reviewer), branch protection and a `v*` tag ruleset; configured, on after apply ([ADR 0027](decisions/0027-releases-and-repo-settings-as-code.md), [0057](decisions/0057-release-environments-tag-rules-and-main-protection.md)). |
+| Infrastructure| Terraform, GitHub provider (`infra/terraform/github/`) | Repo environments (`v*` tags only, publish reviewer), branch protection and a `v*` tag ruleset; in effect since 2026-12-22 ([ADR 0027](decisions/0027-releases-and-repo-settings-as-code.md), [0057](decisions/0057-release-environments-tag-rules-and-main-protection.md)). |
 | Source control| Git, public GitHub repo `Epenthetic/wild-jacks` (proprietary license, ADR 0056), branch `main` | Line endings normalized to LF via `.gitattributes`. Hooks in `.githooks/`. |
 | Dev tooling   | Python 3 scripts in `tools/`; local Ollama models via the Continue extension | [ADR 0022](decisions/0022-local-model-for-routine-dev-work.md). |
 
@@ -105,7 +105,7 @@ Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Andr
 | dev | Your machine | Local builds, tests, hooks |
 | test | CI (`ci.yml`) | Every push and pull request |
 | stage | GitHub prerelease | Tag with a hyphen, e.g. `git tag v0.1.0-rc1 && git push origin v0.1.0-rc1` |
-| publish | GitHub release | Plain version tag, e.g. `v0.1.0`; after `terraform apply`, waits for the maintainer's approval ([ADR 0057](decisions/0057-release-environments-tag-rules-and-main-protection.md)) |
+| publish | GitHub release | Plain version tag, e.g. `v0.1.0`; waits for the maintainer's approval ([ADR 0057](decisions/0057-release-environments-tag-rules-and-main-protection.md)) |
 
 Release-candidate (stage) tags go on the current `main` commit and are pushed by the architect through a reviewed guard script, after both review gates approve that commit for that tag; publish tags stay with the author ([ADR 0051](decisions/0051-release-candidate-tags-pushed-by-the-architect.md), [development-process.md](development-process.md)).
 
@@ -113,7 +113,7 @@ Release-candidate (stage) tags go on the current `main` commit and are pushed by
 
 ## Infrastructure as code ([ADR 0027](decisions/0027-releases-and-repo-settings-as-code.md))
 
-Terraform (1.6 or later, GitHub provider) in `infra/terraform/github/` manages the repo settings below ([ADR 0057](decisions/0057-release-environments-tag-rules-and-main-protection.md)). They are configured, and on after the maintainer runs `terraform apply`. State is local and gitignored.
+Terraform (1.6 or later, GitHub provider) in `infra/terraform/github/` manages the repo settings below ([ADR 0057](decisions/0057-release-environments-tag-rules-and-main-protection.md)). They are in effect since 2026-12-22, when the maintainer ran `terraform apply`. State is local and gitignored.
 
 - **Environments:** `stage` and `publish` accept deployments from `v*` tags only. `publish` waits for the maintainer to approve each deployment; `stage` has no reviewers, so release-candidate tags release unattended (ADR 0051).
 - **Branch protection for `main`,** on by default (`enable_branch_protection`, can be set `false`): pull requests, CI's build-and-test check on an up-to-date branch, no force pushes or deletions.
@@ -130,4 +130,3 @@ terraform apply
 ## Planned (not set up yet)
 
 - **Cloud infrastructure** for online play (servers, storage) can extend the Terraform setup once online play is scoped.
-- **Branch protection and the `v*` tag ruleset:** configured in Terraform, on by default; not in effect until the maintainer runs `terraform apply` ([ADR 0057](decisions/0057-release-environments-tag-rules-and-main-protection.md)).
