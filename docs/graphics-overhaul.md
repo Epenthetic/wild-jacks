@@ -1,0 +1,71 @@
+# Graphics overhaul: direction
+
+> **Roadmap item 12, needed for v1** ([ADR 0054](decisions/0054-game-name-and-the-v1-bar.md)). Not started.
+>
+> **Scope:** how things are drawn, shaded, lit and animated. Gameplay, rules, Core state, the play layer and the accessibility settings don't change.
+
+The author's verdict (2026-12-22): the current look is lackluster. **The style stays** and gets a much better finish. That style is the clean, modern Southern style of [ADR 0028](decisions/0028-southern-modern-art-drawn-in-code.md):
+- a walnut plank table around denim-teal felt edged in rope;
+- saddle-leather buttons with cream text and brass highlights;
+- the slab-serif type;
+- cream card faces;
+- the animal court cards and the two horse Jokers;
+- the cowboy mascot Wild Jack.
+
+This guide describes the finish. It began as a general brief the author supplied and was adapted to the game's existing decisions.
+
+## Public wording
+
+The repository is public. In every tracked file, commit message, code comment and decision record, describe the look in plain terms such as "warm sunlit tabletop" or "laminated cardstock". Never name or compare with third-party games, brands or trademarked assets.
+
+## What stays fixed
+
+- **Style and materials (ADR 0028):** walnut, felt, rope, leather, brass, cream, slab serif, the court-card characters and the mascot. Colors may be lightened, warmed and given more depth; the materials and palette families stay the same.
+- **Drawn in code:** cards and table art stay vector shapes drawn in code (`Art`, `CardArt`, `MascotArt`, `WoodBackdrop`, `Ui.CreateTheme()`). They're sharp at every size. Shaders for lighting and texture are a new tool for this overhaul, and adopting them needs a decision record when the work starts. Image files stay out unless a later decision allows them.
+- **UI built in code ([ADR 0023](decisions/0023-play-layer-and-code-built-ui.md)):** restyle through the shared `Theme` and the `Ui` helpers; don't add `.tscn` scenes.
+- **Animation is a cosmetic layer ([ADR 0031](decisions/0031-table-animation-as-a-cosmetic-layer.md)).** New motion lives in `TableFx` and the C# `Tween` helpers, and it follows the player's animation setting, including off.
+- **Accessibility always wins ([ADR 0033](decisions/0033-accessibility-plan.md), [0042](decisions/0042-accessibility-settings.md), [0047](decisions/0047-high-contrast-cards.md), [0048](decisions/0048-screen-reader-support.md)).** The guide styles the standard look only:
+  - the four-color deck and high-contrast cards (pure white, 7:1 suit contrast) override it;
+  - text sizes still go through `Ui.FontSize`;
+  - controls stay focusable and named;
+  - the turn marker stays at least as clear as it is now.
+- **The deck:** 52 cards plus the Adult and Baby Jokers.
+
+## Pass 1: table, theme and lighting
+
+- **Wood:** the walnut planks read warmer and lighter, as if sunlit, not dark. Add:
+  - subtle horizontal grain;
+  - faint bevel lines between planks;
+  - a gentle matte sheen.
+
+  Avoid harsh contrast and heavy vignettes.
+- **Felt and rope:** give the felt a soft woven texture and a slight falloff toward its rope edge. Give the rope visible twist and a small drop shadow, so the felt sits inside the wood rather than on top of it.
+- **Light:** a soft, warm wash from the top-left across the whole table, so wood, felt and cards share one light.
+- **Trim:** an optional low-contrast Southern pattern along the table edges (stitched leather, branding-iron or tooled-leather motifs) at about 15–20% opacity. It must never compete with the cards.
+- **UI:** buttons, score badges and turn indicators get:
+  - rounded pill shapes;
+  - a slightly darker bottom edge for a pressed-leather bevel;
+  - crisp cream text with a soft drop shadow;
+  - bright brass highlights for the active state.
+
+## Pass 2: cards and motion
+
+- **Card faces:**
+  - generous rounded corners;
+  - a thin inner rim so the cream face looks like thick laminated cardstock;
+  - suits that stay bright and clean;
+  - crisper court-card portraits with simple two-tone shading.
+- **Card backs:** a clean, symmetrical Southern pattern in the palette (brass, leather, denim), drawn in code.
+- **Shadows and lift:** every card resting on the table casts a soft, slightly offset, warm dark-brown shadow (about `#28140A` at 25–30% opacity), never pure black. On hover or drag, the card scales up slightly (about 1.08×) and its shadow moves further out and softens, so it lifts off the table.
+- **Motion,** for dealing, snapping into the hand fan and tossing onto the pile:
+  - snappy and slightly bouncy, using back-out easing;
+  - a small random rotation on the pile, about ±4°;
+  - an optional soft glow pulse around the active player or playable cards.
+
+  All of it follows the animation setting.
+
+## Checks
+
+- **Contrast:** the table and trim stay lower in saturation and contrast than the card faces, so the board reads at a glance on a phone.
+- **Review renders:** compare the review tools' renders before and after each pass (`--card-sheet`, `--setup-shot`, table screenshots), with a normal face and a high-contrast face, on both the phone layouts and the desktop layout.
+- **Performance:** keep frame rate on the author's Android phone; any shader is measured there before it's kept.
