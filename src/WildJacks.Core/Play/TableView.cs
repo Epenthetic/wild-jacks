@@ -9,6 +9,7 @@ public sealed record HandSlot(Card Card, bool Visible);
 /// <summary>What the viewer can see of one seat.</summary>
 /// <param name="SpreadCards">Cards shown spread out (backs, for opponents).</param>
 /// <param name="HasStack">True when some cards are stacked, so the exact count isn't visible.</param>
+/// <param name="IsReviewing">True while the player is looking back at the pile; everyone sees it.</param>
 public sealed record SeatView(
     int Player,
     string Name,
@@ -21,7 +22,8 @@ public sealed record SeatView(
     bool HasStack,
     bool IsCurrent,
     bool IsDealer,
-    bool IsInspecting);
+    bool IsInspecting,
+    bool IsReviewing);
 
 /// <summary>A reviewable play as the viewer sees it. <see cref="Shown"/> may be only the top card (sneak games).</summary>
 public sealed record PlayView(int PlaysBack, int Player, IReadOnlyList<Card> Shown, int CardCount, bool IsAnswer, Suit? ChosenSuit);
@@ -102,7 +104,8 @@ public sealed record TableView(
             stacked > 0,
             inRound && round.CurrentPlayer == player && round.Phase is TurnPhase.AwaitingPlay or TurnPhase.AwaitingAnswer,
             round.Dealer == player,
-            inRound && round.InspectingOf(player) is not null);
+            inRound && round.InspectingOf(player) is not null,
+            inRound && round.IsReviewing(player));
     }
 
     /// <summary>The viewer sees only the top card of whatever part of their hand is stacked.</summary>

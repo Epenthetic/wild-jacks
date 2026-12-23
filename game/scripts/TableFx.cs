@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using WildJacks.Core.Cards;
 
@@ -98,6 +99,88 @@ public partial class TableFx : Control
             {
                 tween.TweenProperty(target, "rotation", angle, step);
             }
+        });
+    }
+
+    private readonly Dictionary<string, Label> _notes = new();
+    private readonly List<string> _notesShown = new();
+
+    /// <summary>Every note shown so far, oldest first (for the headless checks).</summary>
+    public IReadOnlyList<string> NotesShown => _notesShown;
+
+    /// <summary>Raised when a note appears, with its text.</summary>
+    public event Action<string>? NoteShown;
+
+    /// <summary>
+    /// A short line of text just above <paramref name="at"/>, readable for <paramref name="hold"/> seconds of real time
+    /// (scaled like the game clock), in the banner style. With animation on it fades in and out; with animation off it is
+    /// plain text that appears and disappears. A new note with the same <paramref name="key"/> replaces the one showing.
+    /// </summary>
+    public void Note(string key, string text, Func<Rect2?> at, Color color, int fontSize, float delay, float hold, Action? shown = null)
+    {
+        After(delay, () =>
+        {
+            if (_notes.TryGetValue(key, out var old) && IsInstanceValid(old))
+            {
+                old.QueueFree();
+            }
+
+            _notes.Remove(key);
+            if (at() is not { } area)
+            {
+                return;
+            }
+
+            var label = Ui.Title(text, fontSize, color);
+            label.MouseFilter = MouseFilterEnum.Ignore;
+            label.AddThemeColorOverride("font_outline_color", Art.LeatherDark);
+            label.AddThemeConstantOverride("outline_size", Math.Max(4, fontSize / 5));
+            label.HorizontalAlignment = HorizontalAlignment.Center;
+            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+
+            // Wrap long notes to the screen; never wider than the text needs.
+            var screen = GetViewportRect().Size;
+            var natural = Art.Slab.GetStringSize(text, HorizontalAlignment.Left, -1, Ui.FontSize(fontSize)).X + Ui.FontSize(fontSize);
+            var width = Math.Min(natural, Math.Max(200, screen.X - 32));
+            label.CustomMinimumSize = new Vector2(width, 0);
+            AddChild(label);
+            var size = label.GetCombinedMinimumSize();
+            label.Size = size;
+            label.PivotOffset = size / 2;
+            var position = new Vector2(area.GetCenter().X - size.X / 2, area.Position.Y - size.Y - 6);
+            position.X = Math.Clamp(position.X, 8, Math.Max(8, screen.X - size.X - 8));
+            position.Y = Math.Clamp(position.Y, 4, Math.Max(4, screen.Y - size.Y - 4));
+            label.Position = Local(position);
+            _notes[key] = label;
+            _notesShown.Add(text);
+            NoteShown?.Invoke(text);
+            shown?.Invoke();
+
+            var tween = label.CreateTween();
+            if (Enabled)
+            {
+                var unit = Math.Max(Flight, 0.12f);
+                label.Modulate = new Color(1, 1, 1, 0);
+                label.Scale = new Vector2(0.85f, 0.85f);
+                tween.TweenProperty(label, "modulate:a", 1f, unit);
+                tween.Parallel().TweenProperty(label, "scale", Vector2.One, unit).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+                tween.TweenInterval(hold / TimeScale);
+                tween.TweenProperty(label, "modulate:a", 0f, unit);
+            }
+            else
+            {
+                tween.TweenInterval(hold / TimeScale);
+            }
+
+            tween.TweenCallback(Callable.From(() =>
+            {
+                if (_notes.TryGetValue(key, out var current) && current == label)
+                {
+                    _notes.Remove(key);
+                }
+
+                label.QueueFree();
+            }));
         });
     }
 

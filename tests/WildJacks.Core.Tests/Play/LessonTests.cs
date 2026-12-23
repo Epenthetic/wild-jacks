@@ -100,6 +100,11 @@ public class LessonTests
 
         Assert.True(table.Apply(new ArrangeHand(0, table.Round!.HandOf(0).Reverse().ToList())).Succeeded);
         Assert.Same(step, table.Lesson.Current);
+
+        // Looking back at the pile is allowed at any point and doesn't count as a step.
+        Assert.True(table.Apply(new ReviewPlays(0)).Succeeded);
+        Assert.True(table.Apply(new StopReviewing(0)).Succeeded);
+        Assert.Same(step, table.Lesson.Current);
     }
 
     [Fact]

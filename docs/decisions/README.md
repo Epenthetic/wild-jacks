@@ -19,7 +19,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0011 | [Hiding information is the presentation layer's job](0011-hidden-information-in-presentation.md) | Accepted |
 | 0012 | [Hand order is part of Core state](0012-hand-order-in-core.md) | Accepted |
 | 0013 | [Documentation structure and freshness](0013-docs-and-decision-records.md) | Accepted |
-| 0014 | [Players review only the most recent plays](0014-limited-play-review.md) | Accepted |
+| 0014 | [Players review only the most recent plays](0014-limited-play-review.md) | Accepted, amended by 0059 |
 | 0015 | [Hand displays are public Core state](0015-hand-display-state.md) | Accepted, amended by 0017 |
 | 0016 | [Sneak cards are undone from a snapshot](0016-sneak-cards-undo-by-snapshot.md) | Superseded by 0018 |
 | 0017 | [Display limits and Overflow live in Core](0017-display-limits-and-overflow-in-core.md) | Accepted, amended by 0019 |
@@ -64,6 +64,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0056 | [Public repository under a proprietary license](0056-public-repository-under-a-proprietary-license.md) | Accepted |
 | 0057 | [Release environments take `v*` tags only; main protection and a `v*` tag ruleset](0057-release-environments-tag-rules-and-main-protection.md) | Accepted |
 | 0058 | [An in-match menu that pauses the table](0058-in-match-menu.md) | Accepted |
+| 0059 | [Looking back at the pile, in public, and cues for computer plays](0059-looking-back-at-the-pile.md) | Accepted |
 
 ## Template
 

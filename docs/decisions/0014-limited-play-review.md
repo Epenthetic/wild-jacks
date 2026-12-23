@@ -1,6 +1,6 @@
 # 0014. Players review only the most recent plays
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by [0059](0059-looking-back-at-the-pile.md): players open the reviewable plays by tapping the pile, and everyone sees who is looking; the limit is unchanged)
 - **Date:** 2026-12-09
 
 ## Context

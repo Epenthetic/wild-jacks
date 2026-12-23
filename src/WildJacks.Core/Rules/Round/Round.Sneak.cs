@@ -243,7 +243,7 @@ public sealed partial class Round
         {
             window.Fresh &= action switch
             {
-                ArrangeHand or SetHandDisplay or InspectPlay or StopInspecting => true,
+                ArrangeHand or SetHandDisplay or InspectPlay or StopInspecting or ReviewPlays or StopReviewing => true,
                 Announce => action.Player == window.Player,
                 _ => false,
             };
