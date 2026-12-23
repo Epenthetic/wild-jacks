@@ -33,8 +33,8 @@ public sealed record GameOptions
 
     /// <summary>
     /// Allow 7s and 8s to stack directly in any order, and attack stacks to end in 9s (RULES.md "Stacking power cards").
-    /// Separate from <see cref="AllowMixedPowerStacks"/>; can be turned off in custom games. Default pending the author (RULES.md
-    /// "Engine choices to confirm").
+    /// Separate from <see cref="AllowMixedPowerStacks"/>; on by default (confirmed by the author, RULES.md Appendix AD) and can be
+    /// turned off in custom games.
     /// </summary>
     public bool AllowSevenEightNineStacks { get; init; } = true;
 
