@@ -29,8 +29,8 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0021 | [Stacked and Split have separate turn budgets](0021-separate-display-budgets.md) | Accepted |
 | 0022 | [A local model handles routine dev work; docs checks are deterministic](0022-local-model-for-routine-dev-work.md) | Accepted |
 | 0023 | [A Core play layer drives tables; the first UI is built in code](0023-play-layer-and-code-built-ui.md) | Accepted |
-| 0024 | [A tactical agent is the default opponent](0024-tactical-agent-default-opponent.md) | Accepted, amended by 0025 |
-| 0025 | [The tactical agent weighs Lock risk and is tuned by measurement](0025-tactical-agent-tuned-by-measurement.md) | Accepted |
+| 0024 | [A tactical agent is the default opponent](0024-tactical-agent-default-opponent.md) | Accepted, amended by 0025 and 0061 |
+| 0025 | [The tactical agent weighs Lock risk and is tuned by measurement](0025-tactical-agent-tuned-by-measurement.md) | Accepted, amended by 0061 |
 | 0026 | [CI runs on GitHub Actions; environments and Terraform wait for the author](0026-ci-on-github-actions.md) | Accepted, extended by 0027, amended by 0045 and 0049 |
 | 0027 | [Releases go to GitHub Releases; Terraform manages repo settings](0027-releases-and-repo-settings-as-code.md) | Accepted, amended by 0057 |
 | 0028 | [Clean, modern, Southern art, drawn in code](0028-southern-modern-art-drawn-in-code.md) | Accepted |
@@ -65,7 +65,8 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0057 | [Release environments take `v*` tags only; main protection and a `v*` tag ruleset](0057-release-environments-tag-rules-and-main-protection.md) | Accepted |
 | 0058 | [An in-match menu that pauses the table](0058-in-match-menu.md) | Accepted |
 | 0059 | [Looking back at the pile, in public, and cues for computer plays](0059-looking-back-at-the-pile.md) | Accepted |
-| 0060 | [7s and 8s stack in any order; 9s can end an attack stack](0060-seven-eight-nine-attack-stacks.md) | Accepted |
+| 0060 | [7s and 8s stack in any order; 9s can end an attack stack](0060-seven-eight-nine-attack-stacks.md) | Accepted, amended by 0061 |
+| 0061 | [The tactical agent plays the 7/8/9 mixes](0061-tactical-agent-plays-seven-eight-nine-mixes.md) | Accepted |
 
 ## Template
 

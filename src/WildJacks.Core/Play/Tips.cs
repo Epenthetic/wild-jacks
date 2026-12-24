@@ -44,7 +44,11 @@ public static class Tips
         return null;
     }
 
-    public static string Text(Tip tip, GameOptions options) => tip switch
+    /// <summary>
+    /// The tip's text. Pass the round and player for <see cref="Tip.NinesTurnBack"/>, so it says "9s" when more than one 9
+    /// ended the play; without them it says "9".
+    /// </summary>
+    public static string Text(Tip tip, GameOptions options, Round? round = null, int player = -1) => tip switch
     {
         Tip.NoLegalPlay => "Nothing in your hand fits the pile. Draw a card: if it fits, you can play it right away.",
         Tip.Attacked => "You're hit by a Draw. Answer with one 7 or Joker that fits to pass it on with more cards added, or accept it and draw.",
@@ -56,7 +60,10 @@ public static class Tips
         Tip.CalledOut => "You were called out for not saying \"Last card\". You can say it before your play, with it, or right after.",
         Tip.Hoarding => $"Your hand is very big and you chose to draw. Play {options.HoardingCardsToPlay} cards within {options.HoardingWarningTurns} turns, or you forfeit the round.",
         Tip.RoundEnding => "Someone went out, so the round is ending. If they finished four of a kind on the pile and didn't call it, anyone can still call \"Lock\". A wrong call forfeits.",
-        Tip.NinesTurnBack => "Your 9 hands the turn back to the player you just hit, and play now goes the other way, so they can attack you next.",
+        Tip.NinesTurnBack => (round is not null && TurnBackPlay(round, player) is { } play && Round.EndingNines(play.Cards) > 1
+                ? "Your 9s hand"
+                : "Your 9 hands")
+            + " the turn back to the player you just hit, and play now goes the other way, so they can attack you next.",
         _ => throw new ArgumentOutOfRangeException(nameof(tip)),
     };
 
@@ -77,10 +84,14 @@ public static class Tips
             Tip.Hoarding => round.Log.OfType<HoardingWarningIssued>().Any(e => e.Player == player),
             Tip.RoundEnding => round.Phase == TurnPhase.Cooldown,
             Tip.NinesTurnBack => round.Players.Count(p => round.StatusOf(p) == PlayerStatus.Active) >= 3
-                && round.Log.OfType<CardsPlayed>().Any(e => e.Player == player && !e.IsAnswer && Round.EndingNines(e.Cards) % 2 == 1),
+                && TurnBackPlay(round, player) is not null,
             _ => false,
         };
     }
+
+    /// <summary>The player's latest play that ended in an odd number of 9s, which handed the turn back (RULES.md "Stacking power cards").</summary>
+    private static CardsPlayed? TurnBackPlay(Round round, int player) =>
+        round.Log.OfType<CardsPlayed>().LastOrDefault(e => e.Player == player && !e.IsAnswer && Round.EndingNines(e.Cards) % 2 == 1);
 
     private static bool IsPlain(Card card) => !card.IsWild && card.Rank is not (Rank.Seven or Rank.Eight or Rank.Nine);
 }

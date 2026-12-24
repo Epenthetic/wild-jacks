@@ -1,6 +1,6 @@
 # 0060. 7s and 8s stack in any order; 9s can end an attack stack
 
-- **Status:** Accepted (extends [0046](0046-practice-round-and-tips.md): an eleventh tip; followed [0010](0010-open-questions-behind-options.md) until the author confirmed the new setting's default in round 29)
+- **Status:** Accepted (extends [0046](0046-practice-round-and-tips.md): an eleventh tip; followed [0010](0010-open-questions-behind-options.md) until the author confirmed the new setting's default in round 29; amended by [0061](0061-tactical-agent-plays-seven-eight-nine-mixes.md): `TacticalAgent` now plays the new stacks)
 - **Date:** 2026-12-23
 
 ## Context
@@ -24,11 +24,11 @@ The rules themselves are in `RULES.md` "Stacking power cards", "Skips are final"
 - **Sneak cards and Lock.** No new code paths: `SplitSneakCards` uses the same `Chains`, and the sneak snapshot already holds the direction, so inspecting replays the same order and an early catch restores it. Ending 9s count toward a Lock like any cards on the pile (an engine choice to confirm).
 - **A one-time tip.** `Tip.NinesTurnBack`, added at the end of the enum because tip names are saved in player settings (ADR 0046). It shows the first time a player plays a stack ending in an odd number of 9s while 3 or more players are active, as the author asked.
 - **An assisted-mode hint.** When the selected stack is valid, ends in an odd number of 9s, 3 or more players are active and the last player hit isn't the player, assisted mode names the player who gets the turn and says play goes the other way. The existing "comes back around to you" warning already follows the new turn order, because `Round.PreviewEffects` matches the engine.
-- **Computer players** don't build the new mixes: `SimpleAgent` and `TacticalAgent` are unchanged.
+- **Computer players** don't build the new mixes: `SimpleAgent` and `TacticalAgent` are unchanged. *(Since [ADR 0061](0061-tactical-agent-plays-seven-eight-nine-mixes.md), `TacticalAgent`, the table's opponent, plays them when the switch is on; `SimpleAgent` still doesn't.)*
 
 ## Consequences
 
 - The author confirmed the four engine choices on 2026-12-23 (RULES.md Appendix AD): the setting is on by default, going out on a stack ending in 9s and Lock with 9s follow the existing rules, and with an odd number of ending 9s the last player hit plays next even when that is the player who played the stack.
-- Computer players never use the new stacks, so they are easier opponents against them, and the smoke runs don't play them through the UI. Unit tests cover each case with 4 and 2 players (`AttackStackMixTests`).
+- Computer players never use the new stacks, so they are easier opponents against them, and the smoke runs don't play them through the UI. *(No longer true since [ADR 0061](0061-tactical-agent-plays-seven-eight-nine-mixes.md): computer players use them, and smoke runs print each one played.)* Unit tests cover each case with 4 and 2 players (`AttackStackMixTests`).
 - The old test of the 7/8 ban now runs with the new switch off.
 - The checkbox, the tip and the hint haven't been seen on screen yet: agents run the game headless only.

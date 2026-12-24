@@ -156,7 +156,7 @@ There's a **10-second** break while points are tallied. A missed Slam can still 
 "Last card" and "Lock" are announced from the menu, at any time.
 
 - There's a short pause after every play: **3 seconds**, or up to 10 in the settings.
-- You can review the **last 4 plays**, never further back.
+- You can look back at the **last 4 plays** at any time (tap the pile), never further back. Everyone sees that you're looking.
 - You may rearrange your hand at any time.
 
 ## Limits

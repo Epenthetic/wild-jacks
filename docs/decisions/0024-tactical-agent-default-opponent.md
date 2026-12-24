@@ -1,6 +1,6 @@
 # 0024. A tactical agent is the default opponent
 
-- **Status:** Accepted, amended by [0025](0025-tactical-agent-tuned-by-measurement.md)
+- **Status:** Accepted, amended by [0025](0025-tactical-agent-tuned-by-measurement.md) and [0061](0061-tactical-agent-plays-seven-eight-nine-mixes.md)
 - **Date:** 2026-12-09
 
 ## Context

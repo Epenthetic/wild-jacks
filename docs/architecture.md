@@ -68,7 +68,7 @@ wild-jacks/
 │   └── AI/
 │       ├── IAgent.cs            # ChooseAction + React
 │       ├── SimpleAgent.cs       # baseline opponent (tests, simulations)
-│       ├── TacticalAgent.cs     # default table opponent (ADR 0024)
+│       ├── TacticalAgent.cs     # default table opponent (ADR 0024, 0061)
 │       └── RoundRunner.cs       # drives a round with agents
 │   └── Play/
 │       ├── LocalTable.cs        # one human vs agents, real time; stages: deal size, playing, round over, game over

@@ -79,6 +79,29 @@ public sealed partial class Round
         return nines == cards.Count ? 0 : nines;
     }
 
+    /// <summary>
+    /// True if a stack uses the 7/8/9 mixes (RULES.md "Stacking power cards"): a 7 next to an 8, or 9s ending an attack
+    /// stack. Those stacks are only legal with <see cref="GameOptions.AllowSevenEightNineStacks"/>. Only meaningful for a
+    /// stack that passed <see cref="CheckStack"/>; for agents and smoke-test reports.
+    /// </summary>
+    public static bool IsSevenEightNineMix(IReadOnlyList<Card> cards)
+    {
+        if (EndingNines(cards) > 0)
+        {
+            return true;
+        }
+
+        for (var i = 1; i < cards.Count; i++)
+        {
+            if ((cards[i - 1].Rank, cards[i].Rank) is (Rank.Seven, Rank.Eight) or (Rank.Eight, Rank.Seven))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private void Begin(Card starting)
     {
         // The starting card's action hits the first player, who must accept it.

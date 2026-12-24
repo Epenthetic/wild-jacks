@@ -8,6 +8,7 @@ namespace WildJacks.Core.AI;
 /// <list type="bullet">
 /// <item>takes a Lock when it can, and avoids leaving a run on top that the next player is likely to lock, judging from the cards it has seen;</item>
 /// <item>saves attack cards for opponents who are close to going out, instead of hitting whoever sits next;</item>
+/// <item>with the 7/8/9 mixes on, also weighs mixed attack stacks and ending 9s (an 8 then a 7 to reach the player after next; a 9 to seal an attack, only handing the turn back to the player it hit when that player isn't close to going out);</item>
 /// <item>sheds as many cards as it can, high ones first, keeps wild cards, and leaves a suit it can follow;</item>
 /// <item>draws instead of playing when every play would hand someone a Lock.</item>
 /// </list>
@@ -96,6 +97,66 @@ public sealed class TacticalAgent(Random rng, double attentiveness = 0.3, Tactic
                 }
             }
         }
+
+        foreach (var cards in SevenEightNineMixes(round, hand))
+        {
+            if (seen.Add(string.Join(",", cards)))
+            {
+                yield return cards;
+            }
+        }
+    }
+
+    /// <summary>Longest run of attack cards tried in one mix: longer ones only come back around to the agent.</summary>
+    private const int MaxAttackCardsInMix = 4;
+
+    /// <summary>
+    /// Attack stacks that mix 7s and 8s, or end in 9s (RULES.md "Stacking power cards"; ADR 0060). Only stacks that use
+    /// one of those mixes are offered, and only those <see cref="Round.CheckStack"/> accepts, so with
+    /// <see cref="GameOptions.AllowSevenEightNineStacks"/> off none get through and the agent plays as it did before.
+    /// </summary>
+    private static IEnumerable<IReadOnlyList<Card>> SevenEightNineMixes(Round round, IReadOnlyList<Card> hand)
+    {
+        var attackCards = hand.Where(c => c.Rank is Rank.Seven or Rank.Eight or Rank.Joker).ToList();
+        if (attackCards.Count == 0)
+        {
+            yield break;
+        }
+
+        var nines = hand.Where(c => c.Rank == Rank.Nine).ToList();
+        foreach (var first in attackCards.Where(round.IsLegalSingle))
+        {
+            foreach (var attack in AttackSequences(new List<Card> { first }, attackCards.Where(c => c != first).ToList()))
+            {
+                for (var n = 0; n <= nines.Count; n++)
+                {
+                    var cards = attack.Concat(nines.Take(n)).ToList();
+                    if (Round.IsSevenEightNineMix(cards) && round.CheckStack(cards) is null)
+                    {
+                        yield return cards;
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>Every order of attack cards starting with <paramref name="stack"/>, one card per kind at each step (which 7 doesn't matter mid-stack).</summary>
+    private static IEnumerable<List<Card>> AttackSequences(List<Card> stack, List<Card> rest)
+    {
+        yield return stack;
+        if (stack.Count >= MaxAttackCardsInMix)
+        {
+            yield break;
+        }
+
+        foreach (var next in rest.GroupBy(c => c.Rank).Select(g => g.First()))
+        {
+            var longer = new List<Card>(stack) { next };
+            foreach (var sequence in AttackSequences(longer, rest.Where(c => c != next).ToList()))
+            {
+                yield return sequence;
+            }
+        }
     }
 
     // ------------------------------------------------------------------ scoring
@@ -124,6 +185,7 @@ public sealed class TacticalAgent(Random rng, double attentiveness = 0.3, Tactic
         }
 
         score += AttackValue(round, player, cards, _t);
+        score += EndingNinesValue(round, player, cards, _t);
 
         // Wilds are flexible: keep them unless nothing else works.
         score -= cards.Count(c => c.Rank == Rank.Jack) * _t.JackPenalty;
@@ -147,13 +209,20 @@ public sealed class TacticalAgent(Random rng, double attentiveness = 0.3, Tactic
         var fewest = opponents.Min(p => round.HandOf(p).Count);
         var target = player;
         var value = 0.0;
-        foreach (var card in cards.Where(c => c.Rank is Rank.Seven or Rank.Eight or Rank.Joker))
+        var attackCards = cards.Where(c => c.Rank is Rank.Seven or Rank.Eight or Rank.Joker).ToList();
+        for (var i = 0; i < attackCards.Count; i++)
         {
+            var card = attackCards[i];
             target = NextActive(round, target);
             if (target == player)
             {
                 value -= card.Rank == Rank.Eight ? t.SkipThreatWeight : t.DrawThreatWeight * 2; // the stack comes back around to us
                 continue;
+            }
+
+            if (i == attackCards.Count - 1 && card.Rank == Rank.Eight && HandsTurnToLastHit(round, cards))
+            {
+                continue; // the skipped player gets the turn straight back
             }
 
             var count = round.HandOf(target).Count;
@@ -170,6 +239,41 @@ public sealed class TacticalAgent(Random rng, double attentiveness = 0.3, Tactic
 
         return value;
     }
+
+    /// <summary>
+    /// 9s ending an attack stack (RULES.md "Stacking power cards"): nobody can answer the attack, so its last Draw lands.
+    /// An odd number with 3 or more players hands the turn to the last player hit, with play now heading back toward us:
+    /// worth it only when that player isn't close to going out. With 2 players an odd number gives us the turn again.
+    /// </summary>
+    private static double EndingNinesValue(Round round, int player, IReadOnlyList<Card> cards, TacticalTuning t)
+    {
+        var nines = Round.EndingNines(cards);
+        var effects = round.PreviewEffects(player, cards);
+        if (nines == 0 || effects.Count == 0)
+        {
+            return 0;
+        }
+
+        var last = effects[^1];
+        var value = last.Kind == AttackKind.Draw && last.Target != player ? t.SealedDrawBonus : 0;
+        if (nines % 2 == 0 || last.Target == player)
+        {
+            return value;
+        }
+
+        if (!HandsTurnToLastHit(round, cards))
+        {
+            return value + t.ExtraTurnBonus; // 2 players: the turn comes back to us
+        }
+
+        var handAfter = round.HandOf(last.Target).Count + effects.Where(e => e.Target == last.Target).Sum(e => e.DrawCount);
+        var threat = handAfter <= 2 ? 1.0 : handAfter <= 4 ? 0.4 : 0.0;
+        return value - t.TurnBackBase - (threat * t.TurnBackThreatWeight);
+    }
+
+    /// <summary>True when the stack ends in an odd number of 9s with 3 or more players in: the last player hit plays next.</summary>
+    private static bool HandsTurnToLastHit(Round round, IReadOnlyList<Card> cards) =>
+        Round.EndingNines(cards) % 2 == 1 && round.Players.Count(p => round.StatusOf(p) == PlayerStatus.Active) >= 3;
 
     /// <summary>
     /// The chance that the next player holds the cards to finish a Lock on this run.
@@ -382,4 +486,14 @@ public sealed record TacticalTuning
     public double DrawBase { get; init; } = -12;
     public double SkipThreatWeight { get; init; } = 25;
     public double SkipBase { get; init; } = -6;
+
+    /// <summary>Bonus when 9s ending an attack stack stop its last Draw being answered (7/8/9 mixes, ADR 0060).</summary>
+    public double SealedDrawBonus { get; init; } = 8;
+
+    /// <summary>Bonus for an odd number of ending 9s with 2 players: the turn comes back to the agent.</summary>
+    public double ExtraTurnBonus { get; init; } = 12;
+
+    /// <summary>Cost of handing the turn to the last player hit (odd ending 9s, 3 or more players), plus more if they're close to going out.</summary>
+    public double TurnBackBase { get; init; } = 4;
+    public double TurnBackThreatWeight { get; init; } = 30;
 }

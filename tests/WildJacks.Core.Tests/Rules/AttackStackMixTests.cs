@@ -389,5 +389,31 @@ public class AttackStackMixTests
         Assert.Null(Tips.Next(two, Instant, 0, others));
     }
 
+    [Fact]
+    public void The_turn_back_tip_says_9s_when_more_than_one_9_ended_the_play()
+    {
+        var one = Four("7H 9C 2D");
+        one.Play(0, "7H 9C");
+        Assert.StartsWith("Your 9 hands the turn back", Tips.Text(Tip.NinesTurnBack, Instant, one, 0));
+
+        var three = Four("8H 9C 9D 9S 2D");
+        three.Play(0, "8H 9C 9D 9S");
+        Assert.StartsWith("Your 9s hand the turn back", Tips.Text(Tip.NinesTurnBack, Instant, three, 0));
+
+        Assert.StartsWith("Your 9 hands the turn back", Tips.Text(Tip.NinesTurnBack, Instant)); // no round: singular
+    }
+
+    [Fact]
+    public void Seven_eight_nine_mixes_are_recognised()
+    {
+        Assert.True(Round.IsSevenEightNineMix(Cs("8H 7C")));
+        Assert.False(Round.IsSevenEightNineMix(Cs("7H JokerA 8C"))); // the Joker mix is the other setting
+        Assert.True(Round.IsSevenEightNineMix(Cs("JokerA 9C")));
+        Assert.True(Round.IsSevenEightNineMix(Cs("7H 7C 9C 9D")));
+        Assert.False(Round.IsSevenEightNineMix(Cs("9H 9C")));
+        Assert.False(Round.IsSevenEightNineMix(Cs("7H 7C JokerA")));
+        Assert.False(Round.IsSevenEightNineMix(Cs("5H")));
+    }
+
     private static PlayerSkipped PlayerSkipped(int player) => new(player, SkipReason.SkipCard);
 }
