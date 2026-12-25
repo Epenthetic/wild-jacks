@@ -4,6 +4,8 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 
 ## [Unreleased]
 
+## [v0.1.0-rc14] - 2026-12-25
+
 ### Added
 
 - `docs/graphics-overhaul.md`: the direction for the graphics overhaul (roadmap item 12, needed for v1): the Southern style stays, with better drawing, shading, lighting and motion, and the accessibility settings always win. A design document only: nothing in the game changes yet ([ADR 0054](docs/decisions/0054-game-name-and-the-v1-bar.md)).
