@@ -4,6 +4,10 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 
 ## [Unreleased]
 
+## [v0.1.0-rc14] - 2026-12-25
+
+For Android testers: rc14 installs over rc13 and keeps your settings, because the app ID hasn't changed since rc13. Things to try: the new 7/8/9 stacking rules (7s and 8s together, 9s ending an attack), and computer players using them; the in-match menu (☰ Menu); tapping the pile, then Check, to look back at the last plays; and the notes for computer plays and the starting-card banner. The graphics overhaul is only planned so far: the game looks the same.
+
 ### Added
 
 - `docs/graphics-overhaul.md`: the direction for the graphics overhaul (roadmap item 12, needed for v1): the Southern style stays, with better drawing, shading, lighting and motion, and the accessibility settings always win. A design document only: nothing in the game changes yet ([ADR 0054](docs/decisions/0054-game-name-and-the-v1-bar.md)).
