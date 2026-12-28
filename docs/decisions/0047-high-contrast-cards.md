@@ -1,6 +1,6 @@
 # 0047. High-contrast cards
 
-- **Status:** Accepted
+- **Status:** Accepted; see [0063](0063-card-color-modes-for-color-vision.md): every card color mode has a high-contrast variant, also at least 7:1 on white
 - **Date:** 2026-12-13
 
 ## Context

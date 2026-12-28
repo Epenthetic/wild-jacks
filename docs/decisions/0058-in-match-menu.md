@@ -1,6 +1,6 @@
 # 0058. An in-match menu that pauses the table
 
-- **Status:** Accepted (amends [0043](0043-controller-navigation.md): Start opens the menu instead of the phone drawer; amends [0036](0036-phone-landscape-layout.md): Leave game moved from the drawer into the menu; extends [0030](0030-menus-player-settings-and-rules-screen.md): settings also open mid-game)
+- **Status:** Accepted (amends [0043](0043-controller-navigation.md): Start opens the menu instead of the phone drawer; amends [0036](0036-phone-landscape-layout.md): Leave game moved from the drawer into the menu; extends [0030](0030-menus-player-settings-and-rules-screen.md): settings also open mid-game). Since [0063](0063-card-color-modes-for-color-vision.md) the mid-game settings show Card colors in place of the four-color deck; it also applies at once.
 - **Date:** 2026-12-23
 
 ## Context

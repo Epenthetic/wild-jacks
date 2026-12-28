@@ -38,7 +38,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0030 | [Menus, player settings and an in-game rules screen](0030-menus-player-settings-and-rules-screen.md) | Accepted, amended by 0045, extended by 0058 and 0062 |
 | 0031 | [Table animation as a cosmetic layer](0031-table-animation-as-a-cosmetic-layer.md) | Accepted |
 | 0032 | [Cowboy Jacks, the mascot everywhere, and a working title](0032-cowboy-jacks-mascot-and-working-title.md) | Accepted, amended by 0034 and 0054 |
-| 0033 | [Accessibility plan](0033-accessibility-plan.md) | Accepted (in progress) |
+| 0033 | [Accessibility plan](0033-accessibility-plan.md) | Accepted (in progress), see 0063 |
 | 0034 | [Working title "Lock & Slam"](0034-working-title-lock-and-slam.md) | Accepted, amended by 0054 |
 | 0035 | [Target platforms: mobile first](0035-target-platforms-mobile-first.md) | Accepted, amended by 0055 |
 | 0036 | [Phone landscape layout](0036-phone-landscape-layout.md) | Accepted, amended by 0058 and 0062 |
@@ -47,12 +47,12 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0039 | [Private player rules in CI builds](0039-private-rules-in-ci-builds.md) | Superseded by 0045 |
 | 0040 | [In-game update links](0040-update-links.md) | Accepted, affected by 0052 and 0053 |
 | 0041 | [Phone portrait layout for small tables](0041-phone-portrait-layout.md) | Accepted, amended by 0062 |
-| 0042 | [First accessibility settings](0042-accessibility-settings.md) | Accepted, amended by 0062 |
+| 0042 | [First accessibility settings](0042-accessibility-settings.md) | Accepted, amended by 0062 and 0063 |
 | 0043 | [Controller and keyboard navigation](0043-controller-navigation.md) | Accepted, amended by 0058 |
 | 0044 | [Security audit fixes: CI supply chain, dev flags, inspect index](0044-security-audit-fixes.md) | Accepted, extended by 0049 |
 | 0045 | [Track the rules in the private repo](0045-rules-tracked-in-the-repo.md) | Accepted, amended by 0056 |
 | 0046 | [A guided practice round and first-time tips](0046-practice-round-and-tips.md) | Accepted, extended by 0060 |
-| 0047 | [High-contrast cards](0047-high-contrast-cards.md) | Accepted |
+| 0047 | [High-contrast cards](0047-high-contrast-cards.md) | Accepted, see 0063 |
 | 0048 | [Screen reader support](0048-screen-reader-support.md) | Accepted |
 | 0049 | [Security baseline follow-up: token scope, release signing, hidden-information tests](0049-security-baseline-follow-up.md) | Accepted, amended by 0052 and 0053 |
 | 0050 | [Agent team branch and review model](0050-agent-team-branch-and-review-model.md) | Accepted, amended by 0051 |
@@ -63,7 +63,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0055 | [The app ID matches the game name; an unsigned iOS build check](0055-app-id-and-unsigned-ios-build.md) | Accepted |
 | 0056 | [Public repository under a proprietary license](0056-public-repository-under-a-proprietary-license.md) | Accepted |
 | 0057 | [Release environments take `v*` tags only; main protection and a `v*` tag ruleset](0057-release-environments-tag-rules-and-main-protection.md) | Accepted |
-| 0058 | [An in-match menu that pauses the table](0058-in-match-menu.md) | Accepted |
+| 0058 | [An in-match menu that pauses the table](0058-in-match-menu.md) | Accepted, see 0063 |
 | 0059 | [Looking back at the pile, in public, and cues for computer plays](0059-looking-back-at-the-pile.md) | Accepted |
 | 0060 | [7s and 8s stack in any order; 9s can end an attack stack](0060-seven-eight-nine-attack-stacks.md) | Accepted, amended by 0061 |
 | 0061 | [The tactical agent plays the 7/8/9 mixes](0061-tactical-agent-plays-seven-eight-nine-mixes.md) | Accepted |
