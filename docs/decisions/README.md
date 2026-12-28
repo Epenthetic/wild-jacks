@@ -67,6 +67,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0059 | [Looking back at the pile, in public, and cues for computer plays](0059-looking-back-at-the-pile.md) | Accepted |
 | 0060 | [7s and 8s stack in any order; 9s can end an attack stack](0060-seven-eight-nine-attack-stacks.md) | Accepted, amended by 0061 |
 | 0061 | [The tactical agent plays the 7/8/9 mixes](0061-tactical-agent-plays-seven-eight-nine-mixes.md) | Accepted |
+| 0062 | [Phone menus follow Text size and the orientation setting; first-launch screen](0062-phone-menus-text-size-orientation-first-launch.md) | Accepted |
 
 ## Template
 
