@@ -4,6 +4,17 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 
 ## [Unreleased]
 
+### Added
+
+- A first-launch screen, "Before you play", on a fresh install: pick the text size (the screen shows it at once) and, on phones, the screen orientation, then Start. Players updating from an earlier version with saved settings don't see it ([ADR 0062](docs/decisions/0062-phone-menus-text-size-orientation-first-launch.md)).
+- Phones: a short notice, "This table plays in landscape", before a 5-6 player table turns the screen, and a hint on the setup screen when such a table is picked ([ADR 0062](docs/decisions/0062-phone-menus-text-size-orientation-first-launch.md)).
+- For developers: `--headless --path game -- --phone --layout-check` measures the phone menus in both orientations at every text size and checks the first-launch rule ([ADR 0062](docs/decisions/0062-phone-menus-text-size-orientation-first-launch.md)).
+
+### Changed
+
+- Phone menus honour Text size: they draw at one fixed size, use the screen's width and scroll when they're long, instead of shrinking to fit the screen (which cancelled a bigger text size). The mascot steps aside when there's no room ([ADR 0062](docs/decisions/0062-phone-menus-text-size-orientation-first-launch.md)).
+- Phone menus follow the orientation setting, now called "Screen orientation" (Auto, Portrait, Landscape), and a change applies at once; tables of 5-6 players still play in landscape ([ADR 0062](docs/decisions/0062-phone-menus-text-size-orientation-first-launch.md)).
+
 ## [v0.1.0-rc14] - 2026-12-25
 
 For Android testers: rc14 installs over rc13 and keeps your settings, because the app ID hasn't changed since rc13. Things to try: the new 7/8/9 stacking rules (7s and 8s together, 9s ending an attack), and computer players using them; the in-match menu (☰ Menu); tapping the pile, then Check, to look back at the last plays; and the notes for computer plays and the starting-card banner. The graphics overhaul is only planned so far: the game looks the same.
