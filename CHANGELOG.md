@@ -4,6 +4,8 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 
 ## [Unreleased]
 
+## [v0.1.0-rc15] - 2026-12-28
+
 ### Added
 
 - A first-launch screen, "Before you play", on a fresh install: pick the text size (the screen shows it at once) and, on phones, the screen orientation, then Start. Players updating from an earlier version with saved settings don't see it ([ADR 0062](docs/decisions/0062-phone-menus-text-size-orientation-first-launch.md)).
