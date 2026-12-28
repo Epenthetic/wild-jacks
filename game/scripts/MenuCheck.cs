@@ -109,7 +109,8 @@ public partial class MenuCheck(Func<TableScreen?> screen, Func<LocalTable?> tabl
             var texts = Find<Button>(Menu.Settings!).Select(b => b.Text).ToList();
             Expect(!texts.Any(t => t.StartsWith("Assisted mode")), "mid-game settings show assisted mode");
             Expect(!texts.Contains("All versions"), "mid-game settings show the Updates section");
-            Expect(texts.Contains("First-time tips") && texts.Contains("Four-color deck") && texts.Contains("High-contrast cards"), "a mid-game setting is missing");
+            Expect(texts.Contains("First-time tips") && texts.Contains("High-contrast cards")
+                && Find<OptionButton>(Menu.Settings!).Any(o => o.ItemCount == CardPalettes.Modes.Count && o.GetItemText(0) == CardPalettes.DisplayName(CardColors.Standard)), "a mid-game setting is missing");
             _before = screen();
             rebuild(_before!); // what a text size change does, without saving a new size
         });

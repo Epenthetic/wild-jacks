@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using WildJacks.Core.Cards;
+using WildJacks.Core.Play;
 
 namespace WildJacks.Game;
 
@@ -24,7 +25,7 @@ public static class Art
     public static readonly Color LeatherDark = new("5a3520");
     public static readonly Color Brass = new("e2b04a");
     public static readonly Color Cream = new("f6eedc");
-    public static readonly Color Paper = new("fbf6ea");
+    public static readonly Color Paper = new(CardPalettes.Face); // the card face; the suit palettes are measured against it
     public static readonly Color Ink = new("2a2420");
     public static readonly Color BarnRed = new("b5322b");
     public static readonly Color Denim = new("2f4a6d");
@@ -34,30 +35,28 @@ public static class Art
     public static readonly Color Whiskers = new("4a2e1c");
     public static readonly Color Sky = new("ead9b8");
 
-    /// <summary>Four-color deck (ADR 0042): diamonds blue and clubs green, so no two suits share a color.</summary>
-    public static readonly Color DiamondBlue = new("1f5fa8");
-    public static readonly Color ClubGreen = new("2b7a3d");
-
     public static bool IsRed(Suit? suit) => suit is Suit.Hearts or Suit.Diamonds;
 
-    /// <summary>Set from <see cref="PlayerSettings.FourColorDeck"/> at startup and when the setting changes.</summary>
-    public static bool FourColorDeck { get; set; }
+    /// <summary>Card color mode (ADR 0042, 0047): set from <see cref="PlayerSettings.CardColors"/> at startup and when the setting changes.</summary>
+    public static CardColors CardColors { get; set; }
 
     /// <summary>High-contrast cards (ADR 0047): white faces, large indices and darker suits (at least 7:1 on white).</summary>
     public static bool HighContrastCards { get; set; }
 
     public static readonly Color ContrastRed = new("a80000");
     public static readonly Color ContrastBlue = new("0b3fa0");
-    public static readonly Color ContrastGreen = new("0a5c1f");
 
-    public static Color SuitColor(Suit? suit) => HighContrastCards ? ContrastSuitColor(suit)
-        : FourColorDeck && suit is Suit.Diamonds ? DiamondBlue
-        : FourColorDeck && suit is Suit.Clubs ? ClubGreen
-        : IsRed(suit) ? BarnRed : Ink;
+    /// <summary>The suit colors in use: one palette per card color mode and contrast, kept as data in <see cref="CardPalettes"/>.</summary>
+    private static SuitPalette Palette => CardPalettes.For(CardColors, HighContrastCards);
 
-    private static Color ContrastSuitColor(Suit? suit) => FourColorDeck && suit is Suit.Diamonds ? ContrastBlue
-        : FourColorDeck && suit is Suit.Clubs ? ContrastGreen
-        : IsRed(suit) ? ContrastRed : Colors.Black;
+    /// <summary>A suit's color; the Jokers (no suit) take the black suits' ink.</summary>
+    public static Color SuitColor(Suit? suit) => new(Palette.For(suit ?? Suit.Spades));
+
+    /// <summary>Whether this suit's pips are drawn hollow (Monochrome cards tell same-shade suits apart this way).</summary>
+    public static bool HollowPips(Suit suit) => Palette.Hollow.Contains(suit);
+
+    /// <summary>The card face behind the pips.</summary>
+    public static Color CardFace => HighContrastCards ? Colors.White : Paper;
 
     // ------------------------------------------------------------------ fonts
 
@@ -109,10 +108,21 @@ public static class Art
         return points.ToArray();
     }
 
-    /// <summary>Draws a suit as flat vector shapes, centered on <paramref name="c"/>, about <paramref name="size"/> tall.</summary>
+    /// <summary>
+    /// Draws a suit as flat vector shapes, centered on <paramref name="c"/>, about <paramref name="size"/> tall. In the
+    /// suit's own color, a suit with <see cref="HollowPips"/> gets a hollow center in the card face color.
+    /// </summary>
     public static void DrawSuit(CanvasItem ci, Suit suit, Vector2 c, float size, Color? color = null)
     {
-        var ink = color ?? SuitColor(suit);
+        DrawSuitShape(ci, suit, c, size, color ?? SuitColor(suit));
+        if (color is null && HollowPips(suit))
+        {
+            DrawSuitShape(ci, suit, c, size * 0.5f, CardFace);
+        }
+    }
+
+    private static void DrawSuitShape(CanvasItem ci, Suit suit, Vector2 c, float size, Color ink)
+    {
         var s = size / 2;
         switch (suit)
         {

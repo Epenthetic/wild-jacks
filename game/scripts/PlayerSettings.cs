@@ -47,7 +47,7 @@ public static class PlayerSettings
     private static bool _assisted;
     private static TableOrientation _tableOrientation = TableOrientation.Auto;
     private static int _textScale = 100;
-    private static bool _fourColorDeck;
+    private static CardColors _cardColors = CardColors.Standard;
     private static bool _highContrastCards;
     private static Vibration _vibration = Vibration.Light;
     private static bool _tips = true;
@@ -96,11 +96,11 @@ public static class PlayerSettings
         set { _textScale = Array.IndexOf(TextScales, value) >= 0 ? value : 100; Save(); }
     }
 
-    /// <summary>Diamonds blue and clubs green, so suits never share a color.</summary>
-    public static bool FourColorDeck
+    /// <summary>Which colors the suits are drawn in ("Card colors"), one of <see cref="CardPalettes.Modes"/>.</summary>
+    public static CardColors CardColors
     {
-        get { Load(); return _fourColorDeck; }
-        set { _fourColorDeck = value; Save(); }
+        get { Load(); return _cardColors; }
+        set { _cardColors = value; Save(); }
     }
 
     /// <summary>White cards with large indices and darker suit colors.</summary>
@@ -198,7 +198,10 @@ public static class PlayerSettings
         _assisted = (bool)config.GetValue(Section, "assisted", _assisted);
         var scale = (int)config.GetValue(Section, "text_scale", _textScale);
         _textScale = Array.IndexOf(TextScales, scale) >= 0 ? scale : 100;
-        _fourColorDeck = (bool)config.GetValue(Section, "four_color_deck", _fourColorDeck);
+        // Saved as a key name; files from before the card color modes have only the four-color switch (ADR 0042).
+        _cardColors = CardPalettes.FromSaved(
+            config.HasSectionKey(Section, "card_colors") ? config.GetValue(Section, "card_colors").AsString() : null,
+            config.HasSectionKey(Section, "four_color_deck") ? config.GetValue(Section, "four_color_deck").AsBool() : null);
         _highContrastCards = (bool)config.GetValue(Section, "high_contrast_cards", _highContrastCards);
         _vibration = Enum.TryParse<Vibration>((string)config.GetValue(Section, "vibration", _vibration.ToString()), out var vibration) ? vibration : Vibration.Light;
         _tips = (bool)config.GetValue(Section, "tips", _tips);
@@ -222,7 +225,8 @@ public static class PlayerSettings
         config.SetValue(Section, "assisted", _assisted);
         config.SetValue(Section, "table_orientation", _tableOrientation.ToString());
         config.SetValue(Section, "text_scale", _textScale);
-        config.SetValue(Section, "four_color_deck", _fourColorDeck);
+        config.SetValue(Section, "card_colors", CardPalettes.Key(_cardColors));
+        config.SetValue(Section, "four_color_deck", _cardColors == CardColors.FourColor); // what an older version reads
         config.SetValue(Section, "high_contrast_cards", _highContrastCards);
         config.SetValue(Section, "vibration", _vibration.ToString());
         config.SetValue(Section, "tips", _tips);

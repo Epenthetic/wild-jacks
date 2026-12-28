@@ -185,7 +185,7 @@ public partial class TableScreen : Control
         _signature = int.MinValue; // catch up on anything a setting changed
     }
 
-    /// <summary>The four-color or high-contrast setting changed: repaint every card on the table now, behind the menu.</summary>
+    /// <summary>The card colors or high-contrast setting changed: repaint every card on the table now, behind the menu.</summary>
     private void RedrawCards()
     {
         void Walk(Node node)
