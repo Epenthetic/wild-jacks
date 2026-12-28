@@ -1,6 +1,6 @@
 # 0036. Phone landscape layout
 
-- **Status:** Accepted, amended by [0058](0058-in-match-menu.md) (Leave game is no longer in the drawer: it is in the in-match menu, opened from the drawer header, and asks first)
+- **Status:** Accepted, amended by [0058](0058-in-match-menu.md) (Leave game is no longer in the drawer: it is in the in-match menu, opened from the drawer header, and asks first), amended by [0062](0062-phone-menus-text-size-orientation-first-launch.md) ("the menu screens already fit the phone canvas" no longer holds: phone menus draw at a fixed menu scale, use the width and scroll)
 - **Date:** 2026-12-10
 
 ## Context
