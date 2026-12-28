@@ -77,6 +77,7 @@ wild-jacks/
 │       ├── Lesson.cs            # the guided practice round: fixed deal, scripted opponents, steps (ADR 0046)
 │       ├── Tips.cs              # first-time tips: when each applies, and its text (ADR 0046)
 │       ├── FirstLaunch.cs       # UI support, not a game rule: whether the first-launch screen is done (saved flag, or whether a settings file exists) (ADR 0062)
+│       ├── LaunchOrder.cs       # UI support, not a game rule: the screens at launch in order (welcome, first launch while not done, home) (ADR 0064)
 │       ├── CardColors.cs        # UI support, not a game rule: the card color modes and their suit palettes as data (normal and high contrast), names, hints, keys and saved-setting migration; measured by the tests (ADR 0063)
 │       └── CardText.cs          # short card labels ("7♥") and spoken names for screen readers ("Seven of Hearts")
 ├── tests/WildJacks.Core.Tests/
@@ -96,7 +97,7 @@ wild-jacks/
         ├── FitContainer.cs      # holds a menu page (SetContent): centered on desktops; on phones a scroll area and PhoneScaler draw it at Device.PhoneMenuScale across the width, hide the mascot when there's no room, and scroll instead of shrinking (ADR 0062)
         ├── FirstRunScreen.cs    # "Before you play", once on a fresh install: text size with a live preview, screen orientation on phones (ADR 0062)
         ├── LandscapeNotice.cs   # phones: "This table plays in landscape" before a 5-6 player table turns the screen (ADR 0062)
-        ├── LayoutCheck.cs       # --phone --layout-check: headless measurements of the phone menus in both orientations at every text size, and the first-launch rule (ADR 0062)
+        ├── LayoutCheck.cs       # --phone --layout-check: headless measurements of the phone menus in both orientations at every text size, the first-launch rule, and the welcome screen (mascot share, parts on screen, every way on; ADR 0062, 0064)
         ├── CardColorsCheck.cs   # --card-colors-check: headless check that draws the deck in every card color mode and both contrasts and matches Art.SuitColor to the palette (ADR 0063)
         ├── GameInfo.cs          # player-facing names (game name, mascot) in one place (ADR 0032, 0054)
         ├── Haptics.cs           # vibration patterns for table events, phones and controllers (ADR 0042)
@@ -117,12 +118,13 @@ wild-jacks/
         ├── TableFx.cs           # card flights, banners, shakes and short notes over the table (ADR 0031)
         ├── TableScreen.cs       # the table: seats, pile (tap to look back), hand, actions, last plays, log; maps log events to effects and cues; compact phone layout with a drawer (ADR 0036)
         ├── TableMenu.cs         # in-match menu over the table (Resume, Rules, Settings, Leave with confirmation); pauses the scene tree while open (ADR 0058)
+        ├── WelcomeScreen.cs     # shown at every launch: logo, the mascot drawn large (also upright on phones), greeting, Start or tap anywhere, installed version; laid out by hand, not in FitContainer (ADR 0064)
         └── Ui.cs                # theme, panels, felt, card buttons, spoken text for screen readers (ADR 0048)
 ```
 
 ## Key flows
 
-- **Starting the app:** `Main` shows `FirstRunScreen` when `PlayerSettings.FirstRunDone` is false (a fresh install), then the setup screen; otherwise the setup screen at once. Menus call `Device.AllowPortrait(true)`, so on phones they follow the orientation setting; when the phone turns, `Main` rebuilds the menu on show and `TableMenu.Relayout` rebuilds its Rules and Settings pages. Starting a 5-6 player table on a phone whose setting isn't Landscape shows `LandscapeNotice` first ([ADR 0062](decisions/0062-phone-menus-text-size-orientation-first-launch.md)).
+- **Starting the app:** `Main` shows `WelcomeScreen` at every launch; its Start leads on as `LaunchOrder.Next` says: to `FirstRunScreen` when `PlayerSettings.FirstRunDone` is false (a fresh install), then the setup screen (home); otherwise to the setup screen at once. Leaving a game, Rules, Settings and Back return to the setup screen, never the welcome screen. The check and capture flags (`--smoke`, `--layout-check`, `--card-colors-check`, `--pad-check`, `--drag-check`, `--setup-shot`, `--screenshot`, `--fx-sheet`, `--card-sheet`) return before the welcome screen ([ADR 0064](decisions/0064-welcome-screen-at-launch.md)). The welcome screen and the menus call `Device.AllowPortrait(true)`, so on phones they follow the orientation setting; when the phone turns, `Main` rebuilds the screen on show and `TableMenu.Relayout` rebuilds its Rules and Settings pages. Starting a 5-6 player table on a phone whose setting isn't Landscape shows `LandscapeNotice` first ([ADR 0062](decisions/0062-phone-menus-text-size-orientation-first-launch.md)).
 - **Local play:** `new LocalTable(options, players, humanSeat, rng)`; the UI calls `Update(elapsed)` every frame, sends the human's actions with `Apply`, and draws `View()` and `ReadNewLines()`.
 - **Practice round:** `LocalTable.ForLesson(options, rng)`; the UI shows `Lesson.Current`, and calls `ContinueLesson()` when the player has read a note ([ADR 0046](decisions/0046-practice-round-and-tips.md)).
 - **Starting a game (engine level):** `new Game(options, players, rng)`; `game.UpcomingDealer` chooses the deal size; `game.StartRound(dealSize)` returns a `Round`.
