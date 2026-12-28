@@ -763,6 +763,7 @@ public partial class TableScreen : Control
         Arrange();
         ArrangeCoach();
         ArrangeDrawer();
+        _menu.Relayout();
         _signature = int.MinValue; // refresh, so the hand refits its new width
     }
 

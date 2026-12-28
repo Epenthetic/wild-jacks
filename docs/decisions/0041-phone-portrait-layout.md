@@ -1,6 +1,6 @@
 # 0041. Phone portrait layout for small tables
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [0062](0062-phone-menus-text-size-orientation-first-launch.md) (the menus now follow the setting too, only tables of 5 or more players stay landscape, and the setting is labelled "Screen orientation": Auto, Portrait, Landscape)
 - **Date:** 2026-12-12
 
 ## Context

@@ -25,6 +25,7 @@ public partial class SetupScreen : FitContainer
     private readonly CheckBox _assisted = new() { Text = "Assisted mode (reminders and warnings)" };
     private readonly VBoxContainer _custom = new() { Visible = false };
     private readonly HBoxContainer _lengthRow = new();
+    private readonly Label _landscapeNote = Ui.Hint($"Tables of more than {Device.MaxPortraitPlayers} players play in landscape.");
 
     /// <summary>Raised with the chosen options, player count, and whether assisted mode is on.</summary>
     public event Action<GameOptions, int, bool>? StartRequested;
@@ -38,17 +39,29 @@ public partial class SetupScreen : FitContainer
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var column = new VBoxContainer { CustomMinimumSize = new Vector2(460, 0) };
+        var upright = Device.Phone && Device.Portrait;
+        var column = new VBoxContainer { CustomMinimumSize = new Vector2(upright ? 0 : 460, 0) };
         column.AddThemeConstantOverride("separation", 12);
 
-        column.AddChild(Ui.Logo(56));
+        // Upright, the logo keeps one size whatever the text size, so it fits the width: it's the name, not text to read.
+        column.AddChild(Ui.Logo(upright ? 40 * 100 / Ui.TextScale : 56));
         column.AddChild(Ui.Label("You against computer opponents", 18));
+        if (upright)
+        {
+            foreach (var box in new[] { _mixed, _sevenEightNine, _reminders, _sneak, _assisted })
+            {
+                box.AutowrapMode = TextServer.AutowrapMode.WordSmart; // long labels wrap instead of widening the page
+            }
+        }
 
         _type.AddItem("Standard game", 0);
         _type.AddItem("Custom game", 1);
         _type.ItemSelected += _ => OnTypeChanged();
         column.AddChild(Ui.Row("Game", _type));
         column.AddChild(Ui.Row("Players", _players));
+        _players.ItemSelected += _ => UpdateLandscapeNote();
+        _landscapeNote.Visible = false;
+        column.AddChild(_landscapeNote);
 
         _length.AddItem("Quick (250)", 0);
         _length.AddItem("Standard (500)", 1);
@@ -89,8 +102,16 @@ public partial class SetupScreen : FitContainer
 
         FillPlayers(StandardMaxPlayers, selected: 4);
 
-        AddChild(MascotArt.Beside(Ui.PanelOf(column, Ui.Panel), says: GameInfo.Greeting));
+        SetContent(MascotArt.Beside(Ui.PanelOf(column, Ui.Panel), says: GameInfo.Greeting));
     }
+
+    /// <summary>
+    /// Phones: tables bigger than <see cref="Device.MaxPortraitPlayers"/> always play in landscape, so say so when one is
+    /// picked and the screen otherwise follows the phone or stands upright (ADR 0062).
+    /// </summary>
+    private void UpdateLandscapeNote() =>
+        _landscapeNote.Visible = Device.Phone && _players.GetSelectedId() > Device.MaxPortraitPlayers
+            && PlayerSettings.TableOrientation != TableOrientation.Landscape;
 
     private bool IsCustom => _type.GetSelectedId() == 1;
 
@@ -118,6 +139,7 @@ public partial class SetupScreen : FitContainer
         }
 
         _players.Selected = _players.GetItemIndex(selected);
+        UpdateLandscapeNote();
     }
 
     private void Start()

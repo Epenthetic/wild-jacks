@@ -1,6 +1,6 @@
 # 0038. First phone playtest: hand visibility, inspecting, menus
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [0062](0062-phone-menus-text-size-orientation-first-launch.md) ("Menus fill the phone screen" is replaced: phone menus draw at a fixed menu scale, use the width and scroll instead of scaling to fit, so Text size applies)
 - **Date:** 2026-12-10
 
 ## Context

@@ -26,6 +26,7 @@ namespace WildJacks.Game;
 /// Run with <c>-- --pad-check</c> to check controller navigation with simulated controller input (see <see cref="PadCheck"/>).
 /// Add <c>--menu-check</c> to <c>--smoke</c> to check the in-match menu pauses and resumes the game (see <see cref="MenuCheck"/>).
 /// Add <c>--pile-check</c> to <c>--smoke</c> to check looking back at the pile, the eye and the play cues (see <see cref="PileCheck"/>).
+/// Run (headless) with <c>-- --phone --layout-check</c> to measure the phone menus in both orientations at every text size (see <see cref="LayoutCheck"/>).
 /// </summary>
 public partial class Main : Control
 {
@@ -173,6 +174,12 @@ public partial class Main : Control
             return;
         }
 
+        if (args.Contains("--layout-check"))
+        {
+            AddChild(new LayoutCheck()); // headless: measures the menus off screen, then quits
+            return;
+        }
+
         if (args.Contains("--pad-check"))
         {
             StartGame(GameOptions.Quick, 3, timeScale: 0.01, seed: 7); // nearly frozen, so the hand doesn't change mid-check
@@ -187,7 +194,29 @@ public partial class Main : Control
             return;
         }
 
-        ShowSetup();
+        Device.OrientationChanged += OnOrientationChanged;
+        if (PlayerSettings.FirstRunDone)
+        {
+            ShowSetup();
+        }
+        else
+        {
+            ShowFirstRun(); // once, on a fresh install (ADR 0062)
+        }
+    }
+
+    public override void _ExitTree() => Device.OrientationChanged -= OnOrientationChanged;
+
+    /// <summary>Builds the menu screen on show again, for the other orientation; null while a table (or a notice) shows.</summary>
+    private Action? _rebuildMenu;
+
+    /// <summary>Phones: menus are built for one orientation, so a turn builds the one on show again (ADR 0062).</summary>
+    private void OnOrientationChanged()
+    {
+        if (_rebuildMenu is { } rebuild)
+        {
+            Callable.From(rebuild).CallDeferred(); // not in the middle of the window's resize
+        }
     }
 
     public override void _Process(double delta)
@@ -294,18 +323,42 @@ public partial class Main : Control
 
     private void ShowSetup()
     {
-        Device.AllowPortrait(false); // menus are laid out for landscape
+        Device.AllowPortrait(true); // menus follow the orientation setting (ADR 0062)
         var setup = new SetupScreen();
         setup.StartRequested += (options, players, assisted) => StartGame(options, players, timeScale: 1, seed: null, assisted);
-        setup.RulesRequested += () =>
-        {
-            var rules = new RulesScreen();
-            rules.BackRequested += ShowSetup;
-            Swap(rules);
-        };
+        setup.RulesRequested += ShowRules;
         setup.SettingsRequested += ShowSettings;
         setup.PracticeRequested += () => StartPractice(timeScale: 1);
         Swap(setup);
+        _rebuildMenu = ShowSetup;
+    }
+
+    private void ShowRules()
+    {
+        var rules = new RulesScreen();
+        rules.BackRequested += ShowSetup;
+        Swap(rules);
+        _rebuildMenu = ShowRules;
+    }
+
+    /// <summary>The first-launch screen (ADR 0062): text size, with a live preview, and the orientation on phones.</summary>
+    private void ShowFirstRun()
+    {
+        Device.AllowPortrait(true);
+        var first = new FirstRunScreen();
+        first.TextScaleChanged += () =>
+        {
+            Ui.TextScale = PlayerSettings.TextScale;
+            Theme = Ui.CreateTheme();
+            ShowFirstRun(); // rebuild, so the screen shows the new size at once
+        };
+        first.Finished += () =>
+        {
+            PlayerSettings.FirstRunDone = true;
+            ShowSetup();
+        };
+        Swap(first);
+        _rebuildMenu = ShowFirstRun;
     }
 
     private void ShowSettings()
@@ -319,6 +372,7 @@ public partial class Main : Control
             ShowSettings(); // rebuild, so the screen shows the new size at once
         };
         Swap(settings);
+        _rebuildMenu = ShowSettings;
     }
 
     private LocalTable? _smokeTable;
@@ -340,6 +394,18 @@ public partial class Main : Control
     }
 
     private void StartGame(GameOptions options, int players, double timeScale, int? seed, bool assisted = false)
+    {
+        if (!_smoke && Device.Phone && players > Device.MaxPortraitPlayers && PlayerSettings.TableOrientation != TableOrientation.Landscape)
+        {
+            // The table turns the screen to landscape: say so first, in the menus' orientation (ADR 0062).
+            Swap(new LandscapeNotice(() => OpenTable(options, players, timeScale, seed, assisted)));
+            return;
+        }
+
+        OpenTable(options, players, timeScale, seed, assisted);
+    }
+
+    private void OpenTable(GameOptions options, int players, double timeScale, int? seed, bool assisted)
     {
         var rng = seed is { } s ? new System.Random(s) : new System.Random();
         var table = new LocalTable(options, players, humanSeat: 0, rng);
@@ -429,6 +495,7 @@ public partial class Main : Control
         }
 
         _screen = next;
+        _rebuildMenu = null; // the Show* method that built a menu sets it again
         AddChild(next);
         if (Controller.Active)
         {
@@ -453,6 +520,10 @@ public partial class Main : Control
         if (_screen is TableScreen table)
         {
             table.FocusDefault();
+        }
+        else if (_screen is FirstRunScreen first)
+        {
+            first.FocusDefault();
         }
         else if (_screen is not null)
         {

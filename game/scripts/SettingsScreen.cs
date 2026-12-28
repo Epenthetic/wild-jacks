@@ -34,7 +34,7 @@ public partial class SettingsScreen : FitContainer
     public event Action? TipsChanged;
 
     /// <summary>
-    /// Opened from the in-match menu: hides the settings that only apply when a game is set up (assisted mode, table
+    /// Opened from the in-match menu: hides the settings that only apply when a game is set up (assisted mode, screen
     /// orientation) and the Updates section.
     /// </summary>
     public bool InGame { get; init; }
@@ -50,8 +50,8 @@ public partial class SettingsScreen : FitContainer
         var page = new VBoxContainer();
         page.AddThemeConstantOverride("separation", 14);
         page.AddChild(Ui.Title("Settings", 40));
-        // A phone held upright mid-game has no room for two columns side by side.
-        var columns = new BoxContainer { Vertical = InGame && Device.Phone && Device.Portrait };
+        // A phone held upright has no room for two columns side by side.
+        var columns = new BoxContainer { Vertical = Device.Phone && Device.Portrait };
         columns.AddThemeConstantOverride("separation", 32);
         page.AddChild(columns);
         var column = Column(columns, "Play");
@@ -82,13 +82,17 @@ public partial class SettingsScreen : FitContainer
         if (Device.Phone && !InGame)
         {
             var orientation = new OptionButton();
-            orientation.AddItem("Turn with the phone", (int)TableOrientation.Auto);
-            orientation.AddItem("Always landscape", (int)TableOrientation.Landscape);
-            orientation.AddItem("Always portrait", (int)TableOrientation.Portrait);
+            orientation.AddItem("Auto", (int)TableOrientation.Auto);
+            orientation.AddItem("Portrait", (int)TableOrientation.Portrait);
+            orientation.AddItem("Landscape", (int)TableOrientation.Landscape);
             orientation.Selected = orientation.GetItemIndex((int)PlayerSettings.TableOrientation);
-            orientation.ItemSelected += i => PlayerSettings.TableOrientation = (TableOrientation)orientation.GetItemId((int)i);
-            column.AddChild(Ui.Row("Table orientation", orientation));
-            column.AddChild(Ui.Hint($"For games of up to {Device.MaxPortraitPlayers} players. Bigger tables and the menus stay landscape."));
+            orientation.ItemSelected += i =>
+            {
+                PlayerSettings.TableOrientation = (TableOrientation)orientation.GetItemId((int)i);
+                Device.AllowPortrait(true); // the menus follow it at once (ADR 0062)
+            };
+            column.AddChild(Ui.Row("Screen orientation", orientation));
+            column.AddChild(Ui.Hint(OrientationHint));
         }
 
         if (!InGame)
@@ -174,8 +178,12 @@ public partial class SettingsScreen : FitContainer
         }
 
         page.AddChild(Ui.Button("Back", () => BackRequested?.Invoke(), 20));
-        AddChild(MascotArt.Beside(Ui.PanelOf(page, Ui.Panel), 150));
+        SetContent(MascotArt.Beside(Ui.PanelOf(page, Ui.Panel), 150));
     }
+
+    /// <summary>What the orientation setting covers, for Settings and the first-launch screen.</summary>
+    public static string OrientationHint =>
+        $"Auto turns with the phone. This covers the menus and games of up to {Device.MaxPortraitPlayers} players; bigger tables play in landscape.";
 
     private void RaiseTextScaleChanged() => TextScaleChanged?.Invoke();
 
@@ -202,7 +210,8 @@ public partial class SettingsScreen : FitContainer
 
     private static VBoxContainer Column(BoxContainer columns, string heading)
     {
-        var column = new VBoxContainer { CustomMinimumSize = new Vector2(440, 0) };
+        // Phones: the columns share the screen's width (or the whole width, one under the other, when upright).
+        var column = new VBoxContainer { CustomMinimumSize = new Vector2(Device.Phone ? 0 : 440, 0), SizeFlagsHorizontal = SizeFlags.ExpandFill };
         column.AddThemeConstantOverride("separation", 12);
         column.AddChild(Ui.Title(heading, 26));
         columns.AddChild(column);

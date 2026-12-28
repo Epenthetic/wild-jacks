@@ -1,6 +1,6 @@
 # 0042. First accessibility settings
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [0062](0062-phone-menus-text-size-orientation-first-launch.md) (Text size now really applies to phone menus, which no longer shrink to fit; on an upright phone the setup logo keeps one size; a first-launch screen offers the text size)
 - **Date:** 2026-12-12
 
 ## Context

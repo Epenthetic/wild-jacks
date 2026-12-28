@@ -124,12 +124,16 @@ public static class Ui
         return ring;
     }
 
-    /// <summary>A label and a control side by side, the control filling the rest of the row.</summary>
-    public static HBoxContainer Row(string label, Control control)
+    /// <summary>
+    /// A label and a control side by side, the control filling the rest of the row. On a phone held upright the label
+    /// goes above the control instead, so neither has to squeeze (ADR 0062).
+    /// </summary>
+    public static BoxContainer Row(string label, Control control)
     {
-        var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var stacked = Device.Phone && Device.Portrait;
+        var row = new BoxContainer { Vertical = stacked, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         var text = Label(label, 18);
-        text.CustomMinimumSize = new Vector2(190, 0);
+        text.CustomMinimumSize = new Vector2(stacked ? 0 : 190, 0);
         row.AddChild(text);
         control.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         row.AddChild(control);

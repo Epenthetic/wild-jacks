@@ -35,19 +35,19 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0027 | [Releases go to GitHub Releases; Terraform manages repo settings](0027-releases-and-repo-settings-as-code.md) | Accepted, amended by 0057 |
 | 0028 | [Clean, modern, Southern art, drawn in code](0028-southern-modern-art-drawn-in-code.md) | Accepted |
 | 0029 | [Engine updates for the author's round-23 answers](0029-engine-updates-for-round-23-answers.md) | Accepted |
-| 0030 | [Menus, player settings and an in-game rules screen](0030-menus-player-settings-and-rules-screen.md) | Accepted, amended by 0045, extended by 0058 |
+| 0030 | [Menus, player settings and an in-game rules screen](0030-menus-player-settings-and-rules-screen.md) | Accepted, amended by 0045, extended by 0058 and 0062 |
 | 0031 | [Table animation as a cosmetic layer](0031-table-animation-as-a-cosmetic-layer.md) | Accepted |
 | 0032 | [Cowboy Jacks, the mascot everywhere, and a working title](0032-cowboy-jacks-mascot-and-working-title.md) | Accepted, amended by 0034 and 0054 |
 | 0033 | [Accessibility plan](0033-accessibility-plan.md) | Accepted (in progress) |
 | 0034 | [Working title "Lock & Slam"](0034-working-title-lock-and-slam.md) | Accepted, amended by 0054 |
 | 0035 | [Target platforms: mobile first](0035-target-platforms-mobile-first.md) | Accepted, amended by 0055 |
-| 0036 | [Phone landscape layout](0036-phone-landscape-layout.md) | Accepted, amended by 0058 |
+| 0036 | [Phone landscape layout](0036-phone-landscape-layout.md) | Accepted, amended by 0058 and 0062 |
 | 0037 | [Android test builds in CI](0037-android-test-builds.md) | Accepted, amended by 0049, 0052, 0053 and 0055 |
-| 0038 | [First phone playtest: hand visibility, inspecting, menus](0038-playtest-1-table-information.md) | Accepted |
+| 0038 | [First phone playtest: hand visibility, inspecting, menus](0038-playtest-1-table-information.md) | Accepted, amended by 0062 |
 | 0039 | [Private player rules in CI builds](0039-private-rules-in-ci-builds.md) | Superseded by 0045 |
 | 0040 | [In-game update links](0040-update-links.md) | Accepted, affected by 0052 and 0053 |
-| 0041 | [Phone portrait layout for small tables](0041-phone-portrait-layout.md) | Accepted |
-| 0042 | [First accessibility settings](0042-accessibility-settings.md) | Accepted |
+| 0041 | [Phone portrait layout for small tables](0041-phone-portrait-layout.md) | Accepted, amended by 0062 |
+| 0042 | [First accessibility settings](0042-accessibility-settings.md) | Accepted, amended by 0062 |
 | 0043 | [Controller and keyboard navigation](0043-controller-navigation.md) | Accepted, amended by 0058 |
 | 0044 | [Security audit fixes: CI supply chain, dev flags, inspect index](0044-security-audit-fixes.md) | Accepted, extended by 0049 |
 | 0045 | [Track the rules in the private repo](0045-rules-tracked-in-the-repo.md) | Accepted, amended by 0056 |
@@ -67,6 +67,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0059 | [Looking back at the pile, in public, and cues for computer plays](0059-looking-back-at-the-pile.md) | Accepted |
 | 0060 | [7s and 8s stack in any order; 9s can end an attack stack](0060-seven-eight-nine-attack-stacks.md) | Accepted, amended by 0061 |
 | 0061 | [The tactical agent plays the 7/8/9 mixes](0061-tactical-agent-plays-seven-eight-nine-mixes.md) | Accepted |
+| 0062 | [Phone menus follow Text size and the orientation setting; first-launch screen](0062-phone-menus-text-size-orientation-first-launch.md) | Accepted |
 
 ## Template
 
