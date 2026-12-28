@@ -7,7 +7,7 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 ### Added
 
 - A welcome screen at every launch: the logo, Wild Jack shown large (also on an upright phone, where the menus still hide him), his greeting, a Start button (or tap anywhere, Enter, or A or Start on a controller) and the installed version in the corner. On a fresh install "Before you play" follows it; leaving a game, Rules and Settings go back to the home screen, not the welcome screen ([ADR 0064](docs/decisions/0064-welcome-screen-at-launch.md)).
-- For developers: `--layout-check` also checks the welcome screen (the mascot's share of the height, every part on screen, every way on) sideways, upright and on a desktop at every text size; `--setup-shot=<path> --show=welcome` captures it; the dev and check flags skip it ([ADR 0064](docs/decisions/0064-welcome-screen-at-launch.md)).
+- For developers: `--layout-check` also checks the welcome screen (the mascot's share of the height, every part on screen, every way on) sideways, upright and on a desktop at every text size; `--setup-shot=<path> --show=welcome` captures it; the check and capture flags skip it ([ADR 0064](docs/decisions/0064-welcome-screen-at-launch.md)).
 
 ## [v0.1.0-rc15] - 2026-12-28
 
