@@ -68,6 +68,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0060 | [7s and 8s stack in any order; 9s can end an attack stack](0060-seven-eight-nine-attack-stacks.md) | Accepted, amended by 0061 |
 | 0061 | [The tactical agent plays the 7/8/9 mixes](0061-tactical-agent-plays-seven-eight-nine-mixes.md) | Accepted |
 | 0062 | [Phone menus follow Text size and the orientation setting; first-launch screen](0062-phone-menus-text-size-orientation-first-launch.md) | Accepted |
+| 0063 | [Card color modes for color vision deficiencies](0063-card-color-modes-for-color-vision.md) | Accepted |
 
 ## Template
 
