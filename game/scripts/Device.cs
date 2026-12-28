@@ -20,6 +20,12 @@ public static class Device
     /// <summary>Tables with at most this many players may turn upright on phones; bigger tables need the width.</summary>
     public const int MaxPortraitPlayers = 4;
 
+    /// <summary>
+    /// Phones: menu pages are drawn this much larger than their design size, on top of the phone canvas, so menu text
+    /// at 100% matches what the setup screen showed before (ADR 0062). The text size setting multiplies on top.
+    /// </summary>
+    public const float PhoneMenuScale = 1.25f;
+
     /// <summary>Screens whose short side is under this many inches count as phones.</summary>
     private const float PhoneShortSideInches = 4.2f;
 
@@ -64,8 +70,8 @@ public static class Device
     }
 
     /// <summary>
-    /// Phones: which way screens may turn. Menus and tables of more than <see cref="MaxPortraitPlayers"/> stay landscape;
-    /// smaller tables follow the player's setting (ADR 0041).
+    /// Phones: which way screens may turn. Menus and tables of up to <see cref="MaxPortraitPlayers"/> follow the
+    /// player's orientation setting; bigger tables pass false and stay landscape (ADR 0041, 0062).
     /// </summary>
     public static void AllowPortrait(bool allowed)
     {
@@ -80,6 +86,19 @@ public static class Device
             TableOrientation.Portrait => DisplayServer.ScreenOrientation.SensorPortrait,
             _ => DisplayServer.ScreenOrientation.Sensor,
         });
+    }
+
+    /// <summary>
+    /// For headless checks (<see cref="LayoutCheck"/>): layouts built from now on are laid out as if the phone were
+    /// turned this way. A headless run has no window to turn.
+    /// </summary>
+    public static void PreviewPortrait(bool portrait)
+    {
+        if (portrait != Portrait)
+        {
+            Portrait = portrait;
+            OrientationChanged?.Invoke();
+        }
     }
 
     /// <summary>Turns the logical canvas with the window, so the phone layout keeps the same scale either way up.</summary>

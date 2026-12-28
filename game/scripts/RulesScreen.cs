@@ -30,7 +30,9 @@ public partial class RulesScreen : MarginContainer
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         foreach (var side in new[] { "left", "right", "top", "bottom" })
         {
-            AddThemeConstantOverride($"margin_{side}", side is "left" or "right" ? (Device.Phone ? 40 : 60) : (Device.Phone ? 20 : 36));
+            // Phones: less side margin when upright, so the text gets the width (ADR 0062).
+            var phoneSide = Device.Portrait ? 16 : 40;
+            AddThemeConstantOverride($"margin_{side}", side is "left" or "right" ? (Device.Phone ? phoneSide : 60) : (Device.Phone ? 20 : 36));
         }
 
         var column = new VBoxContainer();
@@ -53,6 +55,12 @@ public partial class RulesScreen : MarginContainer
         column.AddChild(Ui.Button("Back", () => BackRequested?.Invoke(), 20));
         var panel = Ui.PanelOf(column, Ui.Panel);
         panel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        if (Device.Phone && Device.Portrait)
+        {
+            AddChild(panel); // upright, the text gets the whole width; no room for the mascot beside it (ADR 0062)
+            return;
+        }
+
         var row = MascotArt.Beside(panel, 150);
         row.GetChild<MascotArt>(0).SizeFlagsVertical = SizeFlags.ShrinkBegin;
         AddChild(row);

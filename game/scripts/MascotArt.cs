@@ -56,6 +56,7 @@ public partial class MascotArt : Control
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", (int)(width * 0.15f));
         var mascot = new MascotArt { CustomMinimumSize = new Vector2(width, width * 4 / 3), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        content.SizeFlagsHorizontal = SizeFlags.ExpandFill; // on phones the row spans the screen, and the page takes the rest
         if (says is null)
         {
             row.AddChild(mascot);

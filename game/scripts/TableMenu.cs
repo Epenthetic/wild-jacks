@@ -243,6 +243,15 @@ public partial class TableMenu : Control
     /// <summary>Gives focus to the current page's starting control.</summary>
     public void FocusDefault() => FocusPage(null);
 
+    /// <summary>The phone turned: the Rules and Settings pages are built for one orientation, so build them again.</summary>
+    public void Relayout()
+    {
+        if (IsOpen && Current is Page.Rules or Page.Settings)
+        {
+            ShowPage(Current);
+        }
+    }
+
     private void FocusPage(Control? preferred)
     {
         if (!IsOpen)

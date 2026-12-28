@@ -23,7 +23,10 @@ public enum Vibration
     Strong,
 }
 
-/// <summary>Which way a phone shows tables small enough to stand upright (ADR 0041).</summary>
+/// <summary>
+/// Which way a phone shows the menus and tables small enough to stand upright (ADR 0041, 0062). Saved as
+/// <c>table_orientation</c>, its name before the menus followed it too: keep the key.
+/// </summary>
 public enum TableOrientation
 {
     /// <summary>Follow the phone as it turns.</summary>
@@ -49,6 +52,7 @@ public static class PlayerSettings
     private static Vibration _vibration = Vibration.Light;
     private static bool _tips = true;
     private static bool _practiceDone;
+    private static bool _firstRunDone;
     private static readonly HashSet<Tip> _seenTips = new();
 
     /// <summary>Text and control sizes the player can pick, in percent.</summary>
@@ -78,7 +82,7 @@ public static class PlayerSettings
         set { _assisted = value; Save(); }
     }
 
-    /// <summary>Phones: the orientation of tables with few enough players for portrait.</summary>
+    /// <summary>Phones: the orientation of the menus and of tables with few enough players for portrait ("Screen orientation").</summary>
     public static TableOrientation TableOrientation
     {
         get { Load(); return _tableOrientation; }
@@ -150,6 +154,21 @@ public static class PlayerSettings
         set { Load(); _practiceDone = value; Save(); }
     }
 
+    /// <summary>
+    /// The first-launch screen (text size and orientation) has been finished with Start, or isn't needed because the
+    /// settings file is older than that screen (<see cref="FirstLaunch"/>, ADR 0062).
+    /// </summary>
+    public static bool FirstRunDone
+    {
+        get { Load(); return _firstRunDone; }
+        set { Load(); _firstRunDone = value; Save(); }
+    }
+
+    /// <summary>The first-launch rule applied to a loaded settings file, or to none (null). Used by the layout check too.</summary>
+    public static bool FirstRunDoneIn(ConfigFile? loaded) => FirstLaunch.IsDone(
+        settingsFileExists: loaded is not null,
+        savedFlag: loaded is not null && loaded.HasSectionKey(Section, "first_run_done") ? (bool)loaded.GetValue(Section, "first_run_done") : null);
+
     /// <summary>Seconds a card takes to fly across the table; 0 when animation is off.</summary>
     public static float FlightSeconds => Animation switch
     {
@@ -169,9 +188,11 @@ public static class PlayerSettings
         var config = new ConfigFile();
         if (config.Load(Path) != Error.Ok)
         {
+            _firstRunDone = FirstRunDoneIn(null); // a fresh install (or an unreadable file): show the first-launch screen
             return;
         }
 
+        _firstRunDone = FirstRunDoneIn(config);
         _pauseSeconds = Math.Clamp((int)config.GetValue(Section, "pause_seconds", _pauseSeconds), (int)GameOptions.MinTurnReactionDelay.TotalSeconds, (int)GameOptions.MaxTurnReactionDelay.TotalSeconds);
         _animation = Enum.TryParse<AnimationSpeed>((string)config.GetValue(Section, "animation", _animation.ToString()), out var speed) ? speed : AnimationSpeed.Normal;
         _assisted = (bool)config.GetValue(Section, "assisted", _assisted);
@@ -206,6 +227,7 @@ public static class PlayerSettings
         config.SetValue(Section, "vibration", _vibration.ToString());
         config.SetValue(Section, "tips", _tips);
         config.SetValue(Section, "practice_done", _practiceDone);
+        config.SetValue(Section, "first_run_done", _firstRunDone);
         config.SetValue(Section, "seen_tips", string.Join(',', _seenTips.Select(t => t.ToString())));
         config.Save(Path);
     }
