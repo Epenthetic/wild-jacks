@@ -37,7 +37,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0029 | [Engine updates for the author's round-23 answers](0029-engine-updates-for-round-23-answers.md) | Accepted |
 | 0030 | [Menus, player settings and an in-game rules screen](0030-menus-player-settings-and-rules-screen.md) | Accepted, amended by 0045, extended by 0058 and 0062 |
 | 0031 | [Table animation as a cosmetic layer](0031-table-animation-as-a-cosmetic-layer.md) | Accepted |
-| 0032 | [Cowboy Jacks, the mascot everywhere, and a working title](0032-cowboy-jacks-mascot-and-working-title.md) | Accepted, amended by 0034 and 0054 |
+| 0032 | [Cowboy Jacks, the mascot everywhere, and a working title](0032-cowboy-jacks-mascot-and-working-title.md) | Accepted, amended by 0034 and 0054, see 0064 |
 | 0033 | [Accessibility plan](0033-accessibility-plan.md) | Accepted (in progress), see 0063 |
 | 0034 | [Working title "Lock & Slam"](0034-working-title-lock-and-slam.md) | Accepted, amended by 0054 |
 | 0035 | [Target platforms: mobile first](0035-target-platforms-mobile-first.md) | Accepted, amended by 0055 |
@@ -67,7 +67,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0059 | [Looking back at the pile, in public, and cues for computer plays](0059-looking-back-at-the-pile.md) | Accepted |
 | 0060 | [7s and 8s stack in any order; 9s can end an attack stack](0060-seven-eight-nine-attack-stacks.md) | Accepted, amended by 0061 |
 | 0061 | [The tactical agent plays the 7/8/9 mixes](0061-tactical-agent-plays-seven-eight-nine-mixes.md) | Accepted |
-| 0062 | [Phone menus follow Text size and the orientation setting; first-launch screen](0062-phone-menus-text-size-orientation-first-launch.md) | Accepted |
+| 0062 | [Phone menus follow Text size and the orientation setting; first-launch screen](0062-phone-menus-text-size-orientation-first-launch.md) | Accepted, amended by 0064 |
 | 0063 | [Card color modes for color vision deficiencies](0063-card-color-modes-for-color-vision.md) | Accepted |
 | 0064 | [Welcome screen at launch](0064-welcome-screen-at-launch.md) | Accepted |
 

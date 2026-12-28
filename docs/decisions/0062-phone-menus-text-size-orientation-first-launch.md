@@ -1,6 +1,6 @@
 # 0062. Phone menus follow Text size and the orientation setting; first-launch screen
 
-- **Status:** Accepted (amends [0038](0038-playtest-1-table-information.md): menus no longer scale to fit the phone screen; amends [0036](0036-phone-landscape-layout.md), [0041](0041-phone-portrait-layout.md) and [0042](0042-accessibility-settings.md); extends [0030](0030-menus-player-settings-and-rules-screen.md) with the `first_run_done` setting)
+- **Status:** Accepted (amends [0038](0038-playtest-1-table-information.md): menus no longer scale to fit the phone screen; amends [0036](0036-phone-landscape-layout.md), [0041](0041-phone-portrait-layout.md) and [0042](0042-accessibility-settings.md); extends [0030](0030-menus-player-settings-and-rules-screen.md) with the `first_run_done` setting); amended by [0064](0064-welcome-screen-at-launch.md) (a welcome screen now shows at every launch before the first-launch screen, whose rule is unchanged; the welcome screen keeps the mascot large on upright phones, while the menus still hide him)
 - **Date:** 2026-12-28
 
 ## Context
