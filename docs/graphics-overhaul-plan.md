@@ -60,7 +60,7 @@ Everything on screen is vector shapes drawn in code every time it redraws. Nothi
 ## 3. Approach
 
 - **Keep drawing in code;** it stays sharp at every size. Add a shader only where shapes can't reach (soft light, fine texture), only after the spike in step 0c, and only with a decision record.
-- **Don't cache cards as images** unless the measurements in step 0a show the card drawing is the cost. A cache would have to cover every size, both faces, the four-color deck and every selection state, and would blur under the phone menu scaling of up to 2.2×.
+- **Don't cache cards as images** unless the measurements in step 0a show the card drawing is the cost. A cache would have to cover every size, both faces, every card color mode and every selection state, and would blur under the phone menu scaling of up to 2.2×.
 - **Light:** one direction, from the top-left, defined in `Art`. The wood, felt, button bevels and card shadows all read it, so the table looks lit by one source.
 - **Accessibility:** the high-contrast face stays flat and white, with no shading or texture on it. Every new effect is off when animation is Off. Nothing new becomes the only cue for anything; the "▶" turn marker and the existing text stay.
 
@@ -79,7 +79,7 @@ Each step gets its own branch, review and PR, and a pass ships as its own releas
 | 2b | **Seats around the table:** build the chosen layout in all three table layouts. Seat order and turn order stay as they are; only placement changes. | Every seat, the hand and the pile visible at 130% text size; the hand keeps a tappable strip per card and touch targets stay at least 58 px on phones (ADR 0036); controller focus order follows the new placement (ADR 0043); no card counts on seats (ADR 0038). rc tested. |
 | 3 | **Characters and portraits (R2):** a roster of original Southern characters (code-drawn or sprites, D11) in round brass-ringed portraits on every seat. The current player's ring glows and fills, and the "▶" marker stays. A "Your character" choice in Settings (saved), with computer opponents taking others from the roster. How the characters are made is decision D11. | Every character readable at seat size on the phone; each has a spoken name for screen readers; the choice is saved and survives restarts; no two seats share a character. rc tested. |
 | 4 | **Buttons, calls and prompt (R5, R6):** pill-shaped buttons with a darker bottom edge and cream text with a soft shadow; big pressable call buttons for the game's calls (Last card, Lock and calling someone out; a Slam is announced as Lock, see RULES.md); round icon buttons for Menu and Settings; a prompt pill above the hand saying what the player may do now. | Touch targets stay at least 58 px on phones; focus rings and disabled states still clear; the text-size settings (100–130%) still fit; the prompt pill is also announced to screen readers. rc tested. |
-| 5 | **Cards (R7):** bigger, bolder indices; warm offset shadows that grow with lift; a thin inner rim; crisper suits; two-tone shading on the court cards and Jokers; the denim, rope and horseshoe back redrawn more cleanly and boldly. | Both faces approved on the card sheet, including the four-color deck and high contrast. Frame rate within margin. rc tested. |
+| 5 | **Cards (R7):** bigger, bolder indices; warm offset shadows that grow with lift; a thin inner rim; crisper suits; two-tone shading on the court cards and Jokers; the denim, rope and horseshoe back redrawn more cleanly and boldly. | Both faces approved on the card sheet, including every card color mode and high contrast. Frame rate within margin. rc tested. |
 | 6 | **Motion:** the hover, focus and drag lift becomes a short tween (about 1.08×) with the shadow growing; flights get a slight back-out snap; pile tosses get a small random tilt (about ±4°); the portrait ring glow on the current seat (D7). | Off disables all of it; Fast and Normal scale it. No action waits for an effect (ADR 0031). Works without hover on touch. rc tested. |
 | 7 | **Fonts and edges, if the earlier steps show the need:** bundle an openly licensed slab font so phones match desktop (D3), and decide on 2D anti-aliasing (D8). | The phone shows the same face as desktop; edges are clean; frame rate within margin. |
 
@@ -101,7 +101,7 @@ Code steps go to the features or fixes role ([development-process.md](developmen
 ## 6. Accessibility checklist for every pass
 
 - The high-contrast face is unchanged and white, and is checked with `--card-sheet --high-contrast`.
-- The four-color deck still colors only the suits, through `Art.SuitColor`.
+- The card color modes still color only the suits, through `Art.SuitColor`, and Monochrome keeps its hollow pips ([ADR 0063](decisions/0063-card-color-modes-for-color-vision.md)).
 - Font sizes still go through `Ui.FontSize`, and the 130% text size still fits.
 - Focus visuals show only in controller mode. Everything stays focusable, and symbol-only controls stay named.
 - Animation Off means no new motion at all.

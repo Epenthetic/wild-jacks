@@ -24,8 +24,8 @@ The repository is public. In every tracked file, commit message, code comment an
 - **Drawn in code:** cards and table art stay vector shapes drawn in code (`Art`, `CardArt`, `MascotArt`, `WoodBackdrop`, `Ui.CreateTheme()`). They're sharp at every size. Shaders for lighting and texture are a new tool for this overhaul, and adopting them needs a decision record when the work starts. Image files stay out unless a later decision allows them.
 - **UI built in code ([ADR 0023](decisions/0023-play-layer-and-code-built-ui.md)):** restyle through the shared `Theme` (`Ui.CreateTheme()`) and the `Ui` helpers. ADR 0023 left room to move screens into `.tscn` scenes later; doing that needs its own decision record.
 - **Animation is a cosmetic layer ([ADR 0031](decisions/0031-table-animation-as-a-cosmetic-layer.md)).** New motion, including the hover lift and glow, lives in `TableFx` and Godot tweens (`CreateTween`), never delays an action, and follows the player's animation setting (Off, Normal, Fast).
-- **Accessibility always wins ([ADR 0033](decisions/0033-accessibility-plan.md), [0042](decisions/0042-accessibility-settings.md), [0047](decisions/0047-high-contrast-cards.md), [0048](decisions/0048-screen-reader-support.md)).** The guide styles the standard look only:
-  - the four-color deck and high-contrast cards (pure white, 7:1 suit contrast) override it;
+- **Accessibility always wins ([ADR 0033](decisions/0033-accessibility-plan.md), [0042](decisions/0042-accessibility-settings.md), [0047](decisions/0047-high-contrast-cards.md), [0048](decisions/0048-screen-reader-support.md), [0063](decisions/0063-card-color-modes-for-color-vision.md)).** The guide styles the standard look only:
+  - the card color modes and high-contrast cards (pure white, 7:1 suit contrast) override it;
   - text sizes still go through `Ui.FontSize`;
   - controls stay focusable and named;
   - the turn marker stays at least as clear as it is now.
