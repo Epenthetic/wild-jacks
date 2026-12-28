@@ -63,8 +63,10 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 # seed (7, 3 players) plays several.
 
 # Phone menu layout check (headless-safe): builds each menu on the phone canvas in landscape and portrait at every text
-# size, measures the drawn text size, the share of the width used and scrolling, checks the first-launch rule, and prints
-# "Layout check passed." (ADR 0062). --headless matters here: --phone without it opens a window.
+# size, measures the drawn text size, the share of the width used and scrolling, checks the first-launch rule, then
+# builds the welcome screen sideways, upright and at 1440x900 at every text size and checks the mascot's share of the
+# height (at least 35% upright, 50% sideways), that every part is on screen and that every way on works, and prints
+# "Layout check passed." (ADR 0062, 0064). --headless matters here: --phone without it opens a window.
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path game -- --phone --layout-check
 
 # Card colors check (headless-safe): draws the whole deck and a card back at a hand and a pile size in every card color
@@ -73,6 +75,7 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 # look still needs a person; the palettes themselves are measured by the unit tests (CardColorsTests).
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path game -- --card-colors-check
 # These flags work only in the editor or other debug builds; release exports ignore the command line (ADR 0044).
+# A normal launch shows the welcome screen first; the check and capture flags here skip it (ADR 0064).
 
 # Screenshot of the table after a few seconds (opens a window briefly)
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --screenshot=C:/temp/table.png
@@ -82,7 +85,7 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 # Art review (windowed): every card design, or the setup screen
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --card-sheet=C:/temp/cards.png
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --setup-shot=C:/temp/setup.png
-# Add --show=custom, --show=rules or --show=settings to capture those screens instead
+# Add --show=custom, --show=rules, --show=settings or --show=welcome to capture those screens instead
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --fx-sheet=C:/temp/fx.png
 
 # Add --phone to any windowed run for the phone layout in a phone-shaped window (--portrait stands it upright); with --screenshot, --show=more opens its drawer, --select=3,2 selects hand cards by position (from 0) in that order and --turn turns the window after each shot; --text-scale=130, --card-colors=<mode> (standard, four-color, red-green, blue-yellow or monochrome; --four-color is an alias for four-color; an unknown mode exits 1) and --high-contrast preview those settings (the last two also with --card-sheet)
@@ -96,7 +99,7 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 
 Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Android and iOS, then Windows; macOS and Linux desktop builds come along; consoles later.
 
-- Phones: landscape first; portrait also for 2-4 players. The menus and 2-4 player tables follow Settings > Screen orientation (Auto, Portrait, Landscape); 5-6 player tables are landscape only (ADR 0041, 0062). The app still launches in sensor landscape (`project.godot`), and turns at the first menu.
+- Phones: landscape first; portrait also for 2-4 players. The menus and 2-4 player tables follow Settings > Screen orientation (Auto, Portrait, Landscape); 5-6 player tables are landscape only (ADR 0041, 0062). The app still launches in sensor landscape (`project.godot`), and turns at the welcome screen (ADR 0064).
 - Android and iOS: supported for C# but labeled experimental. Android exports target .NET 9 (the game project switches when exporting for Android) and are built in CI ([ADR 0037](decisions/0037-android-test-builds.md)). iOS exports need macOS and Xcode (NativeAOT); CI's macOS runner compiles an unsigned build as a check, and an installable build also needs Apple signing ([ADR 0055](decisions/0055-app-id-and-unsigned-ios-build.md)). iOS is landscape only for now: portrait tables need an iOS orientation override in `project.godot` (ADR 0055).
 - App ID: `com.lockandslam.game` on Android and iOS (ADR 0055).
 - Windows: a normal desktop export (also accepted by the Microsoft Store). Godot 4 has no UWP export.

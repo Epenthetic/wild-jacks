@@ -11,8 +11,9 @@ namespace WildJacks.Game;
 /// a viewport the size of the phone canvas, in landscape and portrait and at every text size, and measures what a
 /// player would see: the text size as drawn (font size times any scaling, in logical pixels of the phone canvas), the
 /// share of the screen width the content uses, and whether the page is cut off with no way to scroll to the rest.
-/// Then checks the first-launch rule. Prints one line per measurement and "Layout check passed" or "Layout check
-/// failed: ...". Doesn't read or change any saved setting.
+/// Then checks the first-launch rule, and the welcome screen (<see cref="WelcomeScreen"/>): the mascot's share of the
+/// height each way up and at every text size, nothing off screen, and every way to go on. Prints one line per
+/// measurement and "Layout check passed" or "Layout check failed: ...". Doesn't read or change any saved setting.
 /// </summary>
 public partial class LayoutCheck : Node
 {
@@ -107,7 +108,161 @@ public partial class LayoutCheck : Node
         }
 
         CheckFirstRunRule();
+        await CheckWelcome();
     }
+
+    /// <summary>A welcome screen built off screen for the check, and whether it has finished (asked to go on).</summary>
+    private sealed class WelcomeRun
+    {
+        public required SubViewport Viewport { get; init; }
+
+        public required WelcomeScreen Screen { get; init; }
+
+        public bool Finished { get; set; }
+    }
+
+    private async Task<WelcomeRun> BuildWelcome(Vector2I canvas, int percent)
+    {
+        Ui.TextScale = percent;
+        var viewport = new SubViewport { Size = canvas, Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled };
+        var host = new Control { Theme = Ui.CreateTheme() };
+        AddChild(viewport);
+        viewport.AddChild(host);
+        host.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        var run = new WelcomeRun { Viewport = viewport, Screen = new WelcomeScreen() };
+        run.Screen.Finished += () => run.Finished = true;
+        host.AddChild(run.Screen);
+        await Frames(8); // the greeting wraps a frame after its width is set
+        return run;
+    }
+
+    private async Task Frames(int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+    }
+
+    private async Task Close(WelcomeRun run)
+    {
+        run.Viewport.QueueFree();
+        await Frames(1);
+    }
+
+    /// <summary>
+    /// The welcome screen, each way up, on a desktop-sized canvas too, and at every text size: the mascot is visible and
+    /// large, nothing runs off screen or overlaps him, and Start takes focus. Then every way to go on is tried on a
+    /// fresh screen: clicking Start, tapping elsewhere, Enter or A with Start focused, Enter or A with nothing focused,
+    /// and the controller's Start button.
+    /// </summary>
+    private async Task CheckWelcome()
+    {
+        var layouts = new (string Name, bool Portrait, Vector2I Canvas, float MinShare)[]
+        {
+            ("landscape", false, Device.PhoneCanvas, WelcomeScreen.MinLandscapeMascotShare),
+            ("portrait", true, Device.PhonePortraitCanvas, WelcomeScreen.MinPortraitMascotShare),
+            ("desktop 1440x900", false, new Vector2I(1440, 900), WelcomeScreen.MinLandscapeMascotShare),
+        };
+        foreach (var (layout, portrait, canvas, minShare) in layouts)
+        {
+            Device.PreviewPortrait(portrait);
+            foreach (var percent in PlayerSettings.TextScales)
+            {
+                var where = $"welcome, {layout}, text {percent}%";
+                var run = await BuildWelcome(canvas, percent);
+                var screen = run.Screen;
+                var mascot = screen.Mascot.GetGlobalRect();
+                var share = mascot.Size.Y / canvas.Y;
+                var start = screen.StartButton;
+                start.GrabFocus();
+                var focusable = start.FocusMode == Control.FocusModeEnum.All && start.IsVisibleInTree() && !start.Disabled && start.HasFocus();
+                GD.Print($"Layout: {where}: mascot {mascot.Size.X:0}x{mascot.Size.Y:0} px, {share:P1} of the height {canvas.Y} px, "
+                    + $"greeting {(screen.Greeting.IsVisibleInTree() ? "shown" : "hidden")}, logo scale {screen.Logo.Scale.Y:0.00}, "
+                    + $"Start {start.Size.X:0}x{start.Size.Y:0} px {(focusable ? "focusable" : "NOT focusable")}, version \"{screen.Version.Text}\"");
+                if (!screen.Mascot.IsVisibleInTree() || share < minShare)
+                {
+                    _failures.Add($"{where}: the mascot is {share:P1} of the screen height (at least {minShare:P0} wanted)");
+                }
+
+                if (!focusable)
+                {
+                    _failures.Add($"{where}: Start can't take focus");
+                }
+
+                var parts = new (string Name, Control Control)[]
+                {
+                    ("logo", screen.Logo), ("greeting", screen.Greeting), ("mascot", screen.Mascot), ("Start", start), ("version", screen.Version),
+                };
+                var screenRect = new Rect2(Vector2.Zero, canvas).Grow(1);
+                foreach (var (name, control) in parts.Where(p => p.Control.IsVisibleInTree()))
+                {
+                    var rect = control.GetGlobalRect();
+                    if (!screenRect.Encloses(rect))
+                    {
+                        _failures.Add($"{where}: the {name} is off screen ({rect.Position.X:0},{rect.Position.Y:0} {rect.Size.X:0}x{rect.Size.Y:0})");
+                    }
+
+                    if (control != screen.Mascot && rect.Grow(-1).Intersects(mascot))
+                    {
+                        _failures.Add($"{where}: the {name} overlaps the mascot");
+                    }
+                }
+
+                await Close(run);
+                await CheckWaysOn(where, canvas, percent);
+            }
+        }
+
+        Device.PreviewPortrait(false);
+    }
+
+    /// <summary>Every way to leave the welcome screen works, each tried on a fresh screen.</summary>
+    private async Task CheckWaysOn(string where, Vector2I canvas, int percent)
+    {
+        var ways = new (string Name, Func<WelcomeScreen, InputEvent[]> Events, bool FocusStart)[]
+        {
+            ("click Start", s => Click(s.StartButton.GetGlobalRect().GetCenter()), false),
+            ("tap elsewhere", _ => Click(new Vector2(4, 4)), false),
+            ("Enter or A on Start", _ => new InputEvent[] { new InputEventAction { Action = "ui_accept", Pressed = true }, new InputEventAction { Action = "ui_accept", Pressed = false } }, true),
+            ("Enter or A, nothing focused", _ => new InputEvent[] { new InputEventAction { Action = "ui_accept", Pressed = true }, new InputEventAction { Action = "ui_accept", Pressed = false } }, false),
+            ("controller Start", _ => new InputEvent[] { new InputEventJoypadButton { ButtonIndex = JoyButton.Start, Pressed = true } }, false),
+        };
+        var failed = new List<string>();
+        foreach (var (name, events, focusStart) in ways)
+        {
+            var run = await BuildWelcome(canvas, percent);
+            if (focusStart)
+            {
+                run.Screen.StartButton.GrabFocus();
+            }
+
+            foreach (var e in events(run.Screen))
+            {
+                run.Viewport.PushInput(e, true);
+            }
+
+            await Frames(2); // Finished is raised deferred
+            if (!run.Finished)
+            {
+                failed.Add(name);
+            }
+
+            await Close(run);
+        }
+
+        GD.Print($"Layout: {where}: ways on {(failed.Count == 0 ? "all work" : "failing: " + string.Join(", ", failed))} (click Start, tap elsewhere, Enter/A on Start, Enter/A unfocused, controller Start)");
+        if (failed.Count > 0)
+        {
+            _failures.Add($"{where}: these don't leave the welcome screen: {string.Join(", ", failed)}");
+        }
+    }
+
+    private static InputEvent[] Click(Vector2 at) => new InputEvent[]
+    {
+        new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = at, GlobalPosition = at },
+        new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = at, GlobalPosition = at },
+    };
 
     private readonly record struct Measurement(float Text, float Smallest, float WidthShare, float Right, float Height, bool Scrolls, float Scale, bool Mascot, bool Paged);
 

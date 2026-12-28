@@ -9,13 +9,14 @@ using WildJacks.Core.Rules;
 namespace WildJacks.Game;
 
 /// <summary>
-/// Entry scene: switches between the setup screen and the table.
+/// Entry scene: switches between the welcome screen, the menus and the table. A normal launch shows the welcome screen
+/// first (<see cref="LaunchOrder"/>); the dev and check flags below skip it.
 /// Run with <c>-- --smoke</c> for a headless smoke test: a bot plays the human seat through the real UI, then the game quits.
 /// Add <c>--lesson</c> to play the practice round instead (also for screenshots), or <c>--tips</c> to preview first-time tips.
 /// Run (windowed) with <c>-- --screenshot=path.png</c> to save a picture of the table after a few seconds;
 /// add <c>--shot-at=0.4,1.2,6</c> for frames at those seconds (path-1.png, path-2.png, ...), <c>--smoke-players=N</c> (2-6) to change the table size, or <c>--shot-when-out --smoke-seed=N</c> to capture the screen just after the human seat is eliminated, or <c>--phone --show=more</c> for the phone drawer.
 /// Run (windowed) with <c>-- --setup-shot=path.png</c> to save a picture of the setup screen; add <c>--show=rules</c>,
-/// <c>--show=settings</c> or <c>--show=custom</c> to capture those instead.
+/// <c>--show=settings</c>, <c>--show=custom</c> or <c>--show=welcome</c> to capture those instead.
 /// Run (windowed) with <c>-- --fx-sheet=path.png</c> to catch the table effects mid-way.
 /// Run (windowed) with <c>-- --card-sheet=path.png</c> to save every card design at hand and pile size, for art review.
 /// Add <c>--phone</c> to any of these to use the phone layout in a phone-shaped window (see <see cref="Device"/>), plus
@@ -132,6 +133,9 @@ public partial class Main : Control
                 case "settings":
                     Swap(new SettingsScreen());
                     break;
+                case "welcome":
+                    ShowWelcome();
+                    break;
                 default:
                     ShowSetup();
                     if (show == "custom")
@@ -214,14 +218,7 @@ public partial class Main : Control
         }
 
         Device.OrientationChanged += OnOrientationChanged;
-        if (PlayerSettings.FirstRunDone)
-        {
-            ShowSetup();
-        }
-        else
-        {
-            ShowFirstRun(); // once, on a fresh install (ADR 0062)
-        }
+        ShowWelcome(); // at every launch (LaunchOrder)
     }
 
     public override void _ExitTree() => Device.OrientationChanged -= OnOrientationChanged;
@@ -350,6 +347,26 @@ public partial class Main : Control
         setup.PracticeRequested += () => StartPractice(timeScale: 1);
         Swap(setup);
         _rebuildMenu = ShowSetup;
+    }
+
+    /// <summary>The welcome screen, shown at every launch; Start leads on as <see cref="LaunchOrder"/> says.</summary>
+    private void ShowWelcome()
+    {
+        Device.AllowPortrait(true); // like the menus (ADR 0062)
+        var welcome = new WelcomeScreen { Animate = PlayerSettings.Animation != AnimationSpeed.Off };
+        welcome.Finished += () =>
+        {
+            if (LaunchOrder.Next(LaunchScreen.Welcome, PlayerSettings.FirstRunDone) == LaunchScreen.FirstLaunch)
+            {
+                ShowFirstRun(); // once, on a fresh install (ADR 0062)
+            }
+            else
+            {
+                ShowSetup();
+            }
+        };
+        Swap(welcome);
+        _rebuildMenu = ShowWelcome;
     }
 
     private void ShowRules()

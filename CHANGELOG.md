@@ -4,6 +4,11 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 
 ## [Unreleased]
 
+### Added
+
+- A welcome screen at every launch: the logo, Wild Jack shown large (also on an upright phone, where the menus still hide him), his greeting, a Start button (or tap anywhere, Enter, or A or Start on a controller) and the installed version in the corner. On a fresh install "Before you play" follows it; leaving a game, Rules and Settings go back to the home screen, not the welcome screen ([ADR 0064](docs/decisions/0064-welcome-screen-at-launch.md)).
+- For developers: `--layout-check` also checks the welcome screen (the mascot's share of the height, every part on screen, every way on) sideways, upright and on a desktop at every text size; `--setup-shot=<path> --show=welcome` captures it; the check and capture flags skip it ([ADR 0064](docs/decisions/0064-welcome-screen-at-launch.md)).
+
 ## [v0.1.0-rc15] - 2026-12-28
 
 For Android testers: rc15 installs over rc14 and keeps your settings. Things to try: the phone menus now fill the screen's width and grow with Text size; the menus follow the Screen orientation setting, with a short landscape notice before a 5-6 player table; and the new Card colors dropdown in Settings (a saved four-color deck becomes the Four-color mode). The first-launch screen, "Before you play", shows only on a fresh install: updating over rc14 skips it, so uninstall first (your settings start fresh) to see it.
