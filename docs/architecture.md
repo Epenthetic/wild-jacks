@@ -1,6 +1,6 @@
 # Architecture
 
-_Last updated: 2026-12-23. Update this file in the same commit as any structural change (see [ADR 0013](decisions/0013-docs-and-decision-records.md))._
+_Last updated: 2026-12-28. Update this file in the same commit as any structural change (see [ADR 0013](decisions/0013-docs-and-decision-records.md))._
 
 Wild Jacks is split into a pure C# rules engine and a Godot presentation layer. The game rules are in [RULES.md](../RULES.md).
 
@@ -76,6 +76,7 @@ wild-jacks/
 │       ├── EventText.cs         # log lines for one viewer
 │       ├── Lesson.cs            # the guided practice round: fixed deal, scripted opponents, steps (ADR 0046)
 │       ├── Tips.cs              # first-time tips: when each applies, and its text (ADR 0046)
+│       ├── FirstLaunch.cs       # UI support, not a game rule: whether the first-launch screen is done (saved flag, or whether a settings file exists) (ADR 0062)
 │       └── CardText.cs          # short card labels ("7♥") and spoken names for screen readers ("Seven of Hearts")
 ├── tests/WildJacks.Core.Tests/
 │   ├── Cards/                   # deck and card tests
@@ -86,12 +87,15 @@ wild-jacks/
     ├── project.godot
     ├── scenes/Main.tscn         # entry scene (script only; UI is built in code)
     └── scripts/
-        ├── Main.cs              # switches screens; theme and backdrop; --smoke (--lesson, --menu-check, --pile-check), --tips, --screenshot, --shot-at, --setup-shot (--show=), --card-sheet, --fx-sheet, --drag-check, --pad-check, --pad, --phone (--portrait, --turn); debug builds only
+        ├── Main.cs              # switches screens; theme and backdrop; --smoke (--lesson, --menu-check, --pile-check), --tips, --screenshot, --shot-at, --setup-shot (--show=), --card-sheet, --fx-sheet, --drag-check, --pad-check, --pad, --phone (--portrait, --turn), --layout-check; debug builds only
         ├── Art.cs               # palette, fonts, vector suits, the cowboy on Jacks, cow Queens, pig Kings, Joker horses, archived donkey (ADR 0028, 0032)
         ├── CardArt.cs           # draws one card (face or back) at any size
         ├── Controller.cs        # controller/keyboard mode, focus helpers, A/B mapping (ADR 0043)
-        ├── Device.cs            # phone detection, the phone canvas (turns with the phone), orientation, safe-area insets (ADR 0036, 0038, 0041)
-        ├── FitContainer.cs      # centers a menu; on phones scales it to fill the screen (ADR 0038)
+        ├── Device.cs            # phone detection, the phone canvas (turns with the phone), orientation (menus and small tables follow the setting), PhoneMenuScale, safe-area insets (ADR 0036, 0038, 0041, 0062)
+        ├── FitContainer.cs      # holds a menu page (SetContent): centered on desktops; on phones a scroll area and PhoneScaler draw it at Device.PhoneMenuScale across the width, hide the mascot when there's no room, and scroll instead of shrinking (ADR 0062)
+        ├── FirstRunScreen.cs    # "Before you play", once on a fresh install: text size with a live preview, screen orientation on phones (ADR 0062)
+        ├── LandscapeNotice.cs   # phones: "This table plays in landscape" before a 5-6 player table turns the screen (ADR 0062)
+        ├── LayoutCheck.cs       # --phone --layout-check: headless measurements of the phone menus in both orientations at every text size, and the first-launch rule (ADR 0062)
         ├── GameInfo.cs          # player-facing names (game name, mascot) in one place (ADR 0032, 0054)
         ├── Haptics.cs           # vibration patterns for table events, phones and controllers (ADR 0042)
         ├── MascotArt.cs         # the cowboy mascot; Beside() puts it next to any menu screen, with an optional speech bubble
@@ -103,9 +107,9 @@ wild-jacks/
         ├── PileReview.cs        # the view of the last plays opened from the pile; doesn't pause the game (ADR 0014, 0059)
         ├── ViewerEye.cs         # the translucent eye above a seat while that player looks back at the pile, drawn in code (ADR 0059)
         ├── HandCard.cs          # a hand card: click to select, drag onto another card to reorder
-        ├── PlayerSettings.cs    # player preferences (pause, animation, assisted, tips) saved to user://settings.cfg (ADR 0030)
+        ├── PlayerSettings.cs    # player preferences (pause, animation, assisted, tips, screen orientation, first launch done) saved to user://settings.cfg (ADR 0030, 0062)
         ├── RulesScreen.cs       # shows the player rules from game/rules/ (ADR 0045)
-        ├── SettingsScreen.cs    # edits PlayerSettings; Updates section; a mid-game subset (InGame) inside the in-match menu (ADR 0058)
+        ├── SettingsScreen.cs    # edits PlayerSettings (on phones also Screen orientation, ADR 0041, 0062); Updates section; a mid-game subset (InGame) inside the in-match menu (ADR 0058)
         ├── Updates.cs           # installed version and download links (ADR 0040)
         ├── SetupScreen.cs       # standard or custom game, assisted mode, links to the practice round, rules and settings
         ├── TableFx.cs           # card flights, banners, shakes and short notes over the table (ADR 0031)
@@ -116,6 +120,7 @@ wild-jacks/
 
 ## Key flows
 
+- **Starting the app:** `Main` shows `FirstRunScreen` when `PlayerSettings.FirstRunDone` is false (a fresh install), then the setup screen; otherwise the setup screen at once. Menus call `Device.AllowPortrait(true)`, so on phones they follow the orientation setting; when the phone turns, `Main` rebuilds the menu on show and `TableMenu.Relayout` rebuilds its Rules and Settings pages. Starting a 5-6 player table on a phone whose setting isn't Landscape shows `LandscapeNotice` first ([ADR 0062](decisions/0062-phone-menus-text-size-orientation-first-launch.md)).
 - **Local play:** `new LocalTable(options, players, humanSeat, rng)`; the UI calls `Update(elapsed)` every frame, sends the human's actions with `Apply`, and draws `View()` and `ReadNewLines()`.
 - **Practice round:** `LocalTable.ForLesson(options, rng)`; the UI shows `Lesson.Current`, and calls `ContinueLesson()` when the player has read a note ([ADR 0046](decisions/0046-practice-round-and-tips.md)).
 - **Starting a game (engine level):** `new Game(options, players, rng)`; `game.UpcomingDealer` chooses the deal size; `game.StartRound(dealSize)` returns a `Round`.
