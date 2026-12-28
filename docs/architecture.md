@@ -77,6 +77,7 @@ wild-jacks/
 │       ├── Lesson.cs            # the guided practice round: fixed deal, scripted opponents, steps (ADR 0046)
 │       ├── Tips.cs              # first-time tips: when each applies, and its text (ADR 0046)
 │       ├── FirstLaunch.cs       # UI support, not a game rule: whether the first-launch screen is done (saved flag, or whether a settings file exists) (ADR 0062)
+│       ├── CardColors.cs        # UI support, not a game rule: the card color modes and their suit palettes as data (normal and high contrast), names, hints, keys and saved-setting migration; measured by the tests (ADR 0063)
 │       └── CardText.cs          # short card labels ("7♥") and spoken names for screen readers ("Seven of Hearts")
 ├── tests/WildJacks.Core.Tests/
 │   ├── Cards/                   # deck and card tests
@@ -87,8 +88,8 @@ wild-jacks/
     ├── project.godot
     ├── scenes/Main.tscn         # entry scene (script only; UI is built in code)
     └── scripts/
-        ├── Main.cs              # switches screens; theme and backdrop; --smoke (--lesson, --menu-check, --pile-check), --tips, --screenshot, --shot-at, --setup-shot (--show=), --card-sheet, --fx-sheet, --drag-check, --pad-check, --pad, --phone (--portrait, --turn), --layout-check; debug builds only
-        ├── Art.cs               # palette, fonts, vector suits, the cowboy on Jacks, cow Queens, pig Kings, Joker horses, archived donkey (ADR 0028, 0032)
+        ├── Main.cs              # switches screens; theme and backdrop; --smoke (--lesson, --menu-check, --pile-check), --tips, --screenshot, --shot-at, --setup-shot (--show=), --card-sheet, --fx-sheet, --drag-check, --pad-check, --pad, --phone (--portrait, --turn), --layout-check, --card-colors=<mode> (--four-color), --card-colors-check; debug builds only
+        ├── Art.cs               # palette, fonts, vector suits (SuitColor, HollowPips and CardFace read CardPalettes, ADR 0063), the cowboy on Jacks, cow Queens, pig Kings, Joker horses, archived donkey (ADR 0028, 0032)
         ├── CardArt.cs           # draws one card (face or back) at any size
         ├── Controller.cs        # controller/keyboard mode, focus helpers, A/B mapping (ADR 0043)
         ├── Device.cs            # phone detection, the phone canvas (turns with the phone), orientation (menus and small tables follow the setting), PhoneMenuScale, safe-area insets (ADR 0036, 0038, 0041, 0062)
@@ -96,6 +97,7 @@ wild-jacks/
         ├── FirstRunScreen.cs    # "Before you play", once on a fresh install: text size with a live preview, screen orientation on phones (ADR 0062)
         ├── LandscapeNotice.cs   # phones: "This table plays in landscape" before a 5-6 player table turns the screen (ADR 0062)
         ├── LayoutCheck.cs       # --phone --layout-check: headless measurements of the phone menus in both orientations at every text size, and the first-launch rule (ADR 0062)
+        ├── CardColorsCheck.cs   # --card-colors-check: headless check that draws the deck in every card color mode and both contrasts and matches Art.SuitColor to the palette (ADR 0063)
         ├── GameInfo.cs          # player-facing names (game name, mascot) in one place (ADR 0032, 0054)
         ├── Haptics.cs           # vibration patterns for table events, phones and controllers (ADR 0042)
         ├── MascotArt.cs         # the cowboy mascot; Beside() puts it next to any menu screen, with an optional speech bubble
@@ -107,7 +109,7 @@ wild-jacks/
         ├── PileReview.cs        # the view of the last plays opened from the pile; doesn't pause the game (ADR 0014, 0059)
         ├── ViewerEye.cs         # the translucent eye above a seat while that player looks back at the pile, drawn in code (ADR 0059)
         ├── HandCard.cs          # a hand card: click to select, drag onto another card to reorder
-        ├── PlayerSettings.cs    # player preferences (pause, animation, assisted, tips, screen orientation, first launch done) saved to user://settings.cfg (ADR 0030, 0062)
+        ├── PlayerSettings.cs    # player preferences (pause, animation, assisted, tips, screen orientation, first launch done, card colors) saved to user://settings.cfg (ADR 0030, 0062, 0063)
         ├── RulesScreen.cs       # shows the player rules from game/rules/ (ADR 0045)
         ├── SettingsScreen.cs    # edits PlayerSettings (on phones also Screen orientation, ADR 0041, 0062); Updates section; a mid-game subset (InGame) inside the in-match menu (ADR 0058)
         ├── Updates.cs           # installed version and download links (ADR 0040)

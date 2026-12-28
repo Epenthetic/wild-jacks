@@ -9,9 +9,11 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 - A first-launch screen, "Before you play", on a fresh install: pick the text size (the screen shows it at once) and, on phones, the screen orientation, then Start. Players updating from an earlier version with saved settings don't see it ([ADR 0062](docs/decisions/0062-phone-menus-text-size-orientation-first-launch.md)).
 - Phones: a short notice, "This table plays in landscape", before a 5-6 player table turns the screen, and a hint on the setup screen when such a table is picked ([ADR 0062](docs/decisions/0062-phone-menus-text-size-orientation-first-launch.md)).
 - For developers: `--headless --path game -- --phone --layout-check` measures the phone menus in both orientations at every text size and checks the first-launch rule ([ADR 0062](docs/decisions/0062-phone-menus-text-size-orientation-first-launch.md)).
+- For developers: `--card-colors=<mode>` (`standard`, `four-color`, `red-green`, `blue-yellow`, `monochrome`) previews a card color mode without saving it, with `--four-color` kept as an alias; `--headless --path game -- --card-colors-check` draws the deck in every mode and both contrasts and prints "Card colors check passed" ([ADR 0063](docs/decisions/0063-card-color-modes-for-color-vision.md)).
 
 ### Changed
 
+- Card colors setting: Standard, Four-color, Red-green friendly, Blue-yellow friendly and Monochrome, measured under simulated color vision deficiencies. It replaces the Four-color deck switch, and a saved four-color deck becomes the Four-color mode ([ADR 0063](docs/decisions/0063-card-color-modes-for-color-vision.md)).
 - Phone menus honour Text size: they draw at one fixed size, use the screen's width and scroll when they're long, instead of shrinking to fit the screen (which cancelled a bigger text size). The mascot steps aside when there's no room ([ADR 0062](docs/decisions/0062-phone-menus-text-size-orientation-first-launch.md)).
 - Phone menus follow the orientation setting, now called "Screen orientation" (Auto, Portrait, Landscape), and a change applies at once; tables of 5-6 players still play in landscape ([ADR 0062](docs/decisions/0062-phone-menus-text-size-orientation-first-launch.md)).
 

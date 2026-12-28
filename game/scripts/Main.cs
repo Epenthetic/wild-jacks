@@ -20,13 +20,15 @@ namespace WildJacks.Game;
 /// Run (windowed) with <c>-- --card-sheet=path.png</c> to save every card design at hand and pile size, for art review.
 /// Add <c>--phone</c> to any of these to use the phone layout in a phone-shaped window (see <see cref="Device"/>), plus
 /// <c>--portrait</c> to stand it upright; with <c>--screenshot</c>, <c>--turn</c> turns the window after each shot.
-/// Add <c>--text-scale=130</c> or <c>--four-color</c> or <c>--high-contrast</c> to preview those settings without saving them, and <c>--pad</c> to
+/// Add <c>--text-scale=130</c>, <c>--card-colors=red-green</c> (any <see cref="CardPalettes.Key"/>; <c>--four-color</c> is the older name for
+/// <c>--card-colors=four-color</c>) or <c>--high-contrast</c> to preview those settings without saving them, and <c>--pad</c> to
 /// show controller focus without a controller.
 /// Run with <c>-- --drag-check</c> to check drag-to-reorder with simulated mouse input (see <see cref="DragCheck"/>).
 /// Run with <c>-- --pad-check</c> to check controller navigation with simulated controller input (see <see cref="PadCheck"/>).
 /// Add <c>--menu-check</c> to <c>--smoke</c> to check the in-match menu pauses and resumes the game (see <see cref="MenuCheck"/>).
 /// Add <c>--pile-check</c> to <c>--smoke</c> to check looking back at the pile, the eye and the play cues (see <see cref="PileCheck"/>).
 /// Run (headless) with <c>-- --phone --layout-check</c> to measure the phone menus in both orientations at every text size (see <see cref="LayoutCheck"/>).
+/// Run (headless) with <c>-- --card-colors-check</c> to draw the deck in every card color mode and contrast (see <see cref="CardColorsCheck"/>).
 /// </summary>
 public partial class Main : Control
 {
@@ -58,7 +60,18 @@ public partial class Main : Control
         Ui.TextScale = args.FirstOrDefault(a => a.StartsWith("--text-scale=")) is { } scaleArg
             ? int.Parse(scaleArg["--text-scale=".Length..]) // preview only, not saved
             : PlayerSettings.TextScale;
-        Art.FourColorDeck = args.Contains("--four-color") || PlayerSettings.FourColorDeck; // the flag previews without saving
+        // The flags preview without saving; --four-color is the older name for --card-colors=four-color.
+        var colorsArg = args.FirstOrDefault(a => a.StartsWith("--card-colors="))?["--card-colors=".Length..];
+        if (colorsArg is not null && !CardPalettes.TryParse(colorsArg, out _))
+        {
+            GD.PrintErr($"Unknown --card-colors={colorsArg}; use one of: {CardPalettes.Keys}.");
+            GetTree().Quit(1);
+            return;
+        }
+
+        Art.CardColors = colorsArg is not null && CardPalettes.TryParse(colorsArg, out var colors) ? colors
+            : args.Contains("--four-color") ? CardColors.FourColor
+            : PlayerSettings.CardColors;
         Art.HighContrastCards = args.Contains("--high-contrast") || PlayerSettings.HighContrastCards;
         Theme = Ui.CreateTheme();
         Controller.MapButtons();
@@ -171,6 +184,12 @@ public partial class Main : Control
                 GD.Print("Screenshot saved.");
                 GetTree().Quit();
             };
+            return;
+        }
+
+        if (args.Contains("--card-colors-check"))
+        {
+            AddChild(new CardColorsCheck()); // headless: draws the deck in every card color mode, then quits
             return;
         }
 

@@ -66,6 +66,12 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 # size, measures the drawn text size, the share of the width used and scrolling, checks the first-launch rule, and prints
 # "Layout check passed." (ADR 0062). --headless matters here: --phone without it opens a window.
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path game -- --phone --layout-check
+
+# Card colors check (headless-safe): draws the whole deck and a card back at a hand and a pile size in every card color
+# mode, with normal and high-contrast cards, checks that Art.SuitColor matches the palette in CardPalettes and fails on
+# any exception. Prints "Card colors check passed: 5 modes x 2 contrasts, 1100 cards drawn." (ADR 0063). How the colors
+# look still needs a person; the palettes themselves are measured by the unit tests (CardColorsTests).
+& "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path game -- --card-colors-check
 # These flags work only in the editor or other debug builds; release exports ignore the command line (ADR 0044).
 
 # Screenshot of the table after a few seconds (opens a window briefly)
@@ -79,7 +85,7 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 # Add --show=custom, --show=rules or --show=settings to capture those screens instead
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --fx-sheet=C:/temp/fx.png
 
-# Add --phone to any windowed run for the phone layout in a phone-shaped window (--portrait stands it upright); with --screenshot, --show=more opens its drawer, --select=3,2 selects hand cards by position (from 0) in that order and --turn turns the window after each shot; --text-scale=130, --four-color and --high-contrast preview those settings (the last two also with --card-sheet)
+# Add --phone to any windowed run for the phone layout in a phone-shaped window (--portrait stands it upright); with --screenshot, --show=more opens its drawer, --select=3,2 selects hand cards by position (from 0) in that order and --turn turns the window after each shot; --text-scale=130, --card-colors=<mode> (standard, four-color, red-green, blue-yellow or monochrome; --four-color is an alias for four-color; an unknown mode exits 1) and --high-contrast preview those settings (the last two also with --card-sheet)
 
 # Drag-to-reorder check: simulated mouse drag in a real window (headless Godot doesn't route mouse input to the UI)
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --drag-check

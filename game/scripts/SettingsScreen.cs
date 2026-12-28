@@ -1,6 +1,7 @@
 using System;
 using Godot;
 using WildJacks.Core.Cards;
+using WildJacks.Core.Play;
 using WildJacks.Core.Rules;
 
 namespace WildJacks.Game;
@@ -27,7 +28,7 @@ public partial class SettingsScreen : FitContainer
     /// <summary>Raised after the text size changes; the owner rebuilds the theme and this screen.</summary>
     public event Action? TextScaleChanged;
 
-    /// <summary>Raised after the four-color deck or high-contrast setting changes, so cards on screen can repaint.</summary>
+    /// <summary>Raised after the card colors or high-contrast setting changes, so cards on screen can repaint.</summary>
     public event Action? CardLookChanged;
 
     /// <summary>Raised after first-time tips are turned on or off.</summary>
@@ -128,16 +129,26 @@ public partial class SettingsScreen : FitContainer
         };
         column.AddChild(Ui.Row("Text size", textScale));
 
-        var fourColor = new CheckBox { Text = "Four-color deck", ButtonPressed = PlayerSettings.FourColorDeck };
         var sample = SampleCards();
-        fourColor.Toggled += on =>
+        var cardColors = new OptionButton();
+        foreach (var mode in CardPalettes.Modes)
         {
-            Art.FourColorDeck = PlayerSettings.FourColorDeck = on;
+            cardColors.AddItem(CardPalettes.DisplayName(mode), (int)mode);
+        }
+
+        cardColors.Selected = cardColors.GetItemIndex((int)PlayerSettings.CardColors);
+        var cardColorsHint = Ui.Hint(CardPalettes.Hint(PlayerSettings.CardColors));
+        cardColors.ItemSelected += i =>
+        {
+            Art.CardColors = PlayerSettings.CardColors = (CardColors)cardColors.GetItemId((int)i);
+            cardColorsHint.Text = CardPalettes.Hint(Art.CardColors);
             Redraw(sample);
             CardLookChanged?.Invoke();
         };
-        column.AddChild(fourColor);
-        column.AddChild(Ui.Hint("Diamonds blue and clubs green, so no two suits share a color."));
+        var cardColorsRow = Ui.Row("Card colors", cardColors);
+        cardColorsRow.Vertical |= Device.Phone; // the longest name doesn't fit beside the label in a phone column
+        column.AddChild(cardColorsRow);
+        column.AddChild(cardColorsHint);
 
         var contrast = new CheckBox { Text = "High-contrast cards", ButtonPressed = PlayerSettings.HighContrastCards };
         contrast.Toggled += on =>

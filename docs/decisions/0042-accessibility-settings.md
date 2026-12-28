@@ -1,6 +1,6 @@
 # 0042. First accessibility settings
 
-- **Status:** Accepted, amended by [0062](0062-phone-menus-text-size-orientation-first-launch.md) (Text size now really applies to phone menus, which no longer shrink to fit; on an upright phone the setup logo keeps one size; a first-launch screen offers the text size)
+- **Status:** Accepted, amended by [0062](0062-phone-menus-text-size-orientation-first-launch.md) (Text size now really applies to phone menus, which no longer shrink to fit; on an upright phone the setup logo keeps one size; a first-launch screen offers the text size), amended by [0063](0063-card-color-modes-for-color-vision.md) (a Card colors setting with five modes replaces the four-color deck switch, which stays as its Four-color mode; `--four-color` is now an alias for `--card-colors=four-color`)
 - **Date:** 2026-12-12
 
 ## Context

@@ -43,7 +43,7 @@ public partial class TableMenu : Control
     /// <summary>Raised (deferred) after the text size changes; the owner rebuilds the theme and the table.</summary>
     public event Action? TextScaleChanged;
 
-    /// <summary>Raised when the four-color deck or high-contrast setting changes, so drawn cards repaint.</summary>
+    /// <summary>Raised when the card colors or high-contrast setting changes, so drawn cards repaint.</summary>
     public event Action? CardLookChanged;
 
     /// <summary>Raised when first-time tips are turned on or off.</summary>
