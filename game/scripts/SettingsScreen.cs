@@ -145,7 +145,9 @@ public partial class SettingsScreen : FitContainer
             Redraw(sample);
             CardLookChanged?.Invoke();
         };
-        column.AddChild(Ui.Row("Card colors", cardColors));
+        var cardColorsRow = Ui.Row("Card colors", cardColors);
+        cardColorsRow.Vertical |= Device.Phone; // the longest name doesn't fit beside the label in a phone column
+        column.AddChild(cardColorsRow);
         column.AddChild(cardColorsHint);
 
         var contrast = new CheckBox { Text = "High-contrast cards", ButtonPressed = PlayerSettings.HighContrastCards };
