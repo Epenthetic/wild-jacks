@@ -1,6 +1,6 @@
 # Tech stack
 
-_Last updated: 2026-12-23. Update when a tool, version or platform decision changes, and add a decision record for the reason._
+_Last updated: 2026-12-28. Update when a tool, version or platform decision changes, and add a decision record for the reason._
 
 | Area          | Choice                                         | Notes |
 | ------------- | ---------------------------------------------- | ----- |
@@ -61,6 +61,11 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 # "Pile check passed (<layout> layout): ...". --smoke-seed=15 starts on a Jack with a computer player first; 11 on a 9.
 # Smoke runs print "Smoke: <name> played a 7/8/9 mix: ..." for each 7/8 mix or stack ending in 9s (ADR 0060); the default
 # seed (7, 3 players) plays several.
+
+# Phone menu layout check (headless-safe): builds each menu on the phone canvas in landscape and portrait at every text
+# size, measures the drawn text size, the share of the width used and scrolling, checks the first-launch rule, and prints
+# "Layout check passed." (ADR 0062). --headless matters here: --phone without it opens a window.
+& "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path game -- --phone --layout-check
 # These flags work only in the editor or other debug builds; release exports ignore the command line (ADR 0044).
 
 # Screenshot of the table after a few seconds (opens a window briefly)
@@ -85,7 +90,7 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 
 Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Android and iOS, then Windows; macOS and Linux desktop builds come along; consoles later.
 
-- Phones: landscape first; portrait also for 2-4 players (Settings > Table orientation); 5-6 players and the menus landscape only (ADR 0041).
+- Phones: landscape first; portrait also for 2-4 players. The menus and 2-4 player tables follow Settings > Screen orientation (Auto, Portrait, Landscape); 5-6 player tables are landscape only (ADR 0041, 0062). The app still launches in sensor landscape (`project.godot`), and turns at the first menu.
 - Android and iOS: supported for C# but labeled experimental. Android exports target .NET 9 (the game project switches when exporting for Android) and are built in CI ([ADR 0037](decisions/0037-android-test-builds.md)). iOS exports need macOS and Xcode (NativeAOT); CI's macOS runner compiles an unsigned build as a check, and an installable build also needs Apple signing ([ADR 0055](decisions/0055-app-id-and-unsigned-ios-build.md)). iOS is landscape only for now: portrait tables need an iOS orientation override in `project.godot` (ADR 0055).
 - App ID: `com.lockandslam.game` on Android and iOS (ADR 0055).
 - Windows: a normal desktop export (also accepted by the Microsoft Store). Godot 4 has no UWP export.
