@@ -1,6 +1,6 @@
 # Tech stack
 
-_Last updated: 2026-12-28. Update when a tool, version or platform decision changes, and add a decision record for the reason._
+_Last updated: 2026-12-29. Update when a tool, version or platform decision changes, and add a decision record for the reason._
 
 | Area          | Choice                                         | Notes |
 | ------------- | ---------------------------------------------- | ----- |
@@ -14,6 +14,7 @@ _Last updated: 2026-12-28. Update when a tool, version or platform decision chan
 | Infrastructure| Terraform, GitHub provider (`infra/terraform/github/`) | Repo environments (`v*` tags only, publish reviewer), branch protection and a `v*` tag ruleset; in effect since 2026-12-22 ([ADR 0027](decisions/0027-releases-and-repo-settings-as-code.md), [0057](decisions/0057-release-environments-tag-rules-and-main-protection.md)). |
 | Source control| Git, public GitHub repo `Epenthetic/wild-jacks` (proprietary license, ADR 0056), branch `main` | Line endings normalized to LF via `.gitattributes`. Hooks in `.githooks/`. |
 | Dev tooling   | Python 3 scripts in `tools/`; local Ollama models via the Continue extension | [ADR 0022](decisions/0022-local-model-for-routine-dev-work.md). |
+| Network       | One use: the Settings update check, a GET to GitHub's releases API with Godot's `HttpRequest`, read with the BCL's `System.Text.Json` (no new package) | The Android preset has `permissions/internet=true` for it. Checks, smoke runs and CI never make the request ([ADR 0065](decisions/0065-update-check-in-settings.md)). |
 
 ## Local setup (author's machine)
 
@@ -65,8 +66,10 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 # Phone menu layout check (headless-safe): builds each menu on the phone canvas in landscape and portrait at every text
 # size, measures the drawn text size, the share of the width used and scrolling, checks the first-launch rule, then
 # builds the welcome screen sideways, upright and at 1440x900 at every text size and checks the mascot's share of the
-# height (at least 35% upright, 50% sideways), that every part is on screen and that every way on works, and prints
-# "Layout check passed." (ADR 0062, 0064). --headless matters here: --phone without it opens a window.
+# height (at least 35% upright, 50% sideways), that every part is on screen and that every way on works, then checks
+# the Settings Updates section with fake answers (checking, up to date, newer, couldn't check; one request for two
+# openings; a late answer ignored by a closed screen), and prints "Layout check passed." (ADR 0062, 0064, 0065). It
+# never reaches the network. --headless matters here: --phone without it opens a window.
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path game -- --phone --layout-check
 
 # Card colors check (headless-safe): draws the whole deck and a card back at a hand and a pile size in every card color
@@ -76,6 +79,7 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path game -- --card-colors-check
 # These flags work only in the editor or other debug builds; release exports ignore the command line (ADR 0044).
 # A normal launch shows the welcome screen first; the check and capture flags here skip it (ADR 0064).
+# Only a normal launch turns on the Settings update check; no flag here makes a network request (ADR 0065).
 
 # Screenshot of the table after a few seconds (opens a window briefly)
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --screenshot=C:/temp/table.png
@@ -132,7 +136,7 @@ Mobile first ([ADR 0035](decisions/0035-target-platforms-mobile-first.md)): Andr
 
 Release-candidate (stage) tags go on the current `main` commit and are pushed by the architect through a reviewed guard script, after both review gates approve that commit for that tag; publish tags stay with the author ([ADR 0051](decisions/0051-release-candidate-tags-pushed-by-the-architect.md), [development-process.md](development-process.md)).
 
-`release.yml` runs the full CI pipeline, then attaches zipped Windows and Linux builds and the Android APK to the release. It also replaces the files in the fixed `playtest` release, which the game's Settings > Updates links to (ADR 0040). Once CI passes it also runs the unsigned iOS build check (`ios.yml`), whose result is never attached (ADR 0055). CI stamps the tag (or `dev-<commit>`) into `application/config/version`.
+`release.yml` runs the full CI pipeline, then attaches zipped Windows and Linux builds and the Android APK to the release. It also replaces the files in the fixed `playtest` release, which the game's Settings > Updates links to as "Download newest test build" (ADR 0040, 0065). Settings also compares the installed version with the newest release from GitHub's releases API and offers that release's own file, named `LockAndSlam-<tag>-<platform>` as `release.yml` uploads it (ADR 0065). Once CI passes it also runs the unsigned iOS build check (`ios.yml`), whose result is never attached (ADR 0055). CI stamps the tag (or `dev-<commit>`) into `application/config/version`.
 
 ## Infrastructure as code ([ADR 0027](decisions/0027-releases-and-repo-settings-as-code.md))
 

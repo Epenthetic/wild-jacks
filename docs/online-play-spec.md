@@ -35,7 +35,7 @@ The engine was built with online play in mind ([ADR 0002](decisions/0002-pure-cs
 | Errors are English sentences | `Round.cs` | Error codes the client can translate and act on |
 | One shared `Random` for dealing, bots and timing jitter, and release games are unseeded; `System.Random` is also not secure enough for online dealing | `Play/LocalTable.cs`, `game/scripts/Main.cs` | A secure dealing source on the server, separate from bots (section 3), and reproducible games only from a server-held secure seed (also corrects ADR 0005's replay claim) |
 | The Godot table reads `Round` directly in about 10 places | `game/scripts/TableScreen.cs` | An online client, which has only its own view and events |
-| The Android build has no internet permission | `game/export_presets.cfg` | Any online play on phones |
+| The Android build has no internet permission (since ADR 0065 it has, for the update check, so this gap is closed) | `game/export_presets.cfg` | Any online play on phones |
 
 ## 3. Architecture: a server that owns the game
 
@@ -145,7 +145,7 @@ These extend [THREAT-MODEL.md](../THREAT-MODEL.md). The security gate reviews th
   - There are no passwords or personal data in the first version: players pick a display name per game (decision D5).
 - **Abuse limits:** per-connection message rate and size limits (small fixed maximum, bounded JSON depth and list lengths); per-action-type rate limits for the actions allowed at any time (arrange, inspect, hand display) so one message can't flood the table; a limit on room creation and failed joins per address; a cap on rooms per server and players per room (6). A room ends when no human has been connected for a set time (suggested: 5 minutes), and every room has a maximum lifetime. Every client value (deal size, seats, plays back) is validated before it reaches Core, and an exception inside a room rejects that message or closes that room, never the process. Display names are limited in length and characters, and not logged.
 - **Data:** no accounts and no stored personal data. Logs keep room codes, connection times and error counts, not names or IP addresses beyond what the host's standard logs keep. If the app ever adds accounts or analytics, store privacy rules apply, and that needs its own review.
-- **Android:** the internet permission gets turned on only in the build that ships online play.
+- **Android:** the internet permission gets turned on only in the build that ships online play. (Overtaken: since ADR 0065 every Android build has it, for the Settings update check; online play needs no new permission.)
 - **Secrets:** the server's TLS certificate and any hosting credentials live in the hosting provider and CI secrets, never in the repo. Deployment would extend the existing stage and publish environments (ADR 0026, 0027), which today only publish builds to GitHub Releases.
 
 ## 8. Build plan

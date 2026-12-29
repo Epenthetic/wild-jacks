@@ -1,6 +1,6 @@
 # Architecture
 
-_Last updated: 2026-12-28. Update this file in the same commit as any structural change (see [ADR 0013](decisions/0013-docs-and-decision-records.md))._
+_Last updated: 2026-12-29. Update this file in the same commit as any structural change (see [ADR 0013](decisions/0013-docs-and-decision-records.md))._
 
 Wild Jacks is split into a pure C# rules engine and a Godot presentation layer. The game rules are in [RULES.md](../RULES.md).
 
@@ -23,6 +23,7 @@ Wild Jacks is split into a pure C# rules engine and a Godot presentation layer. 
 │  Play/    LocalTable,        │  live table: bots, timing, round flow
 │           TableView,         │  per-viewer hidden information
 │           EventText          │  per-viewer log lines
+│  Updates/ UpdateCheck        │  reads the releases answer (untrusted)
 └──────────────────────────────┘
 tests/WildJacks.Core.Tests     xUnit, exact layouts + agent simulations
 ```
@@ -80,11 +81,15 @@ wild-jacks/
 │       ├── LaunchOrder.cs       # UI support, not a game rule: the screens at launch in order (welcome, first launch while not done, home) (ADR 0064)
 │       ├── CardColors.cs        # UI support, not a game rule: the card color modes and their suit palettes as data (normal and high contrast), names, hints, keys and saved-setting migration; measured by the tests (ADR 0063)
 │       └── CardText.cs          # short card labels ("7♥") and spoken names for screen readers ("Seven of Hearts")
+│   └── Updates/                 # UI support, not a game rule; no Godot (ADR 0065)
+│       ├── ReleaseVersion.cs    # parses and orders vX.Y.Z and vX.Y.Z-rcN (bounded ASCII pattern)
+│       └── UpdateCheck.cs       # reads the GitHub releases answer as untrusted input: newest release, up to date or newer, exact download address or release page; cache times
 ├── tests/WildJacks.Core.Tests/
 │   ├── Cards/                   # deck and card tests
 │   ├── Rules/                   # one test class per concern; TestKit builds exact layouts
 │   ├── AI/                      # agent behaviour and legality
-│   └── Play/                    # table, view and log text tests, whole bot-driven games
+│   ├── Play/                    # table, view and log text tests, whole bot-driven games
+│   └── Updates/                 # version order, hostile answers and addresses, cache times
 └── game/                        # Godot project
     ├── project.godot
     ├── scenes/Main.tscn         # entry scene (script only; UI is built in code)
@@ -97,7 +102,7 @@ wild-jacks/
         ├── FitContainer.cs      # holds a menu page (SetContent): centered on desktops; on phones a scroll area and PhoneScaler draw it at Device.PhoneMenuScale across the width, hide the mascot when there's no room, and scroll instead of shrinking (ADR 0062)
         ├── FirstRunScreen.cs    # "Before you play", once on a fresh install: text size with a live preview, screen orientation on phones (ADR 0062)
         ├── LandscapeNotice.cs   # phones: "This table plays in landscape" before a 5-6 player table turns the screen (ADR 0062)
-        ├── LayoutCheck.cs       # --phone --layout-check: headless measurements of the phone menus in both orientations at every text size, the first-launch rule, and the welcome screen (mascot share, parts on screen, every way on; ADR 0062, 0064)
+        ├── LayoutCheck.cs       # --phone --layout-check: headless measurements of the phone menus in both orientations at every text size, the first-launch rule, and the welcome screen (mascot share, parts on screen, every way on; ADR 0062, 0064); the Settings Updates lines and buttons with fake answers, never the network (ADR 0065)
         ├── CardColorsCheck.cs   # --card-colors-check: headless check that draws the deck in every card color mode and both contrasts and matches Art.SuitColor to the palette (ADR 0063)
         ├── GameInfo.cs          # player-facing names (game name, mascot) in one place (ADR 0032, 0054)
         ├── Haptics.cs           # vibration patterns for table events, phones and controllers (ADR 0042)
@@ -112,8 +117,8 @@ wild-jacks/
         ├── HandCard.cs          # a hand card: click to select, drag onto another card to reorder
         ├── PlayerSettings.cs    # player preferences (pause, animation, assisted, tips, screen orientation, first launch done, card colors) saved to user://settings.cfg (ADR 0030, 0062, 0063)
         ├── RulesScreen.cs       # shows the player rules from game/rules/ (ADR 0045)
-        ├── SettingsScreen.cs    # edits PlayerSettings (on phones also Screen orientation, ADR 0041, 0062); Updates section; a mid-game subset (InGame) inside the in-match menu (ADR 0058)
-        ├── Updates.cs           # installed version and download links (ADR 0040)
+        ├── SettingsScreen.cs    # edits PlayerSettings (on phones also Screen orientation, ADR 0041, 0062); Updates section (installed version, the update check's result and Download vX, "Download newest test build", "All versions"; ADR 0040, 0065); a mid-game subset (InGame, no Updates section) inside the in-match menu (ADR 0058)
+        ├── Updates.cs           # installed version, download links and the update check: the game's only network call, one GET to GitHub's releases API, off unless a normal launch turns it on (ADR 0040, 0065)
         ├── SetupScreen.cs       # standard or custom game, assisted mode, links to the practice round, rules and settings
         ├── TableFx.cs           # card flights, banners, shakes and short notes over the table (ADR 0031)
         ├── TableScreen.cs       # the table: seats, pile (tap to look back), hand, actions, last plays, log; maps log events to effects and cues; compact phone layout with a drawer (ADR 0036)
@@ -131,6 +136,7 @@ wild-jacks/
 - **Playing:** the UI or an agent sends `round.Apply(action)`; on success it renders the returned events. The host calls `round.Tick(elapsed)` every frame.
 - **Looking back at the pile:** the UI sends `ReviewPlays` / `StopReviewing` (`Round.Review.cs`); Core emits the public `ReviewingPlays` / `ReviewingStopped` events and exposes `Round.IsReviewing` and `SeatView.IsReviewing`, which `TableScreen` shows as the eye above the seat (`ViewerEye`). `PileReview` shows `TableView.RecentPlays` (at most `ReviewablePlays`). Agents never send these actions ([ADR 0059](decisions/0059-looking-back-at-the-pile.md)).
 - **Ending a round:** when `round.Result` is set, call `game.FinishRound()` to apply points, eliminations and choose the next dealer.
+- **Update check:** `Main`'s normal-launch path calls `Updates.UseFetcher(Updates.GitHub)`; every check and capture flag returns before it, so their fetcher stays null and they never reach the network. When the home-screen Settings opens, `Updates.Check` returns a cached result (10 minutes, 1 minute after a failure) or joins the one request in flight; `Updates.GitHub` sends the game's only network request, one `HttpRequest` GET to GitHub's releases API, and hands the body to Core's `UpdateCheck.Evaluate`, which reads it as untrusted input and returns `UpToDate`, `NewerAvailable` (with an address Core built and trusts) or `Failed`. Settings shows the line and, when newer, Download vX (`OS.ShellOpen`); a result after Settings closed is ignored ([ADR 0065](decisions/0065-update-check-in-settings.md)).
 
 Details of phases, actions and events: [game-loop-state.md](game-loop-state.md).
 
