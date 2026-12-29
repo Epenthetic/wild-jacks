@@ -159,7 +159,7 @@ Each step is its own branch and PR, and needs the author's approval to start. Th
 | D2c | **Spike: fairness.** Two local clients against a local server, with 0, 150 and 300 ms of added lag, run through the four races | Measured results, and the author's call on whether arrival order feels fair |
 | D3 | **Server:** rooms, host authority, seat binding, bots in seats, timeouts, reconnects | Bot-only rooms play full games headless; tests cover seat binding, reconnects and timeouts; tests also cover a join without a token after the start, token rotation, rate and size limits, room expiry, and a throwing action that leaves other rooms running |
 | D4 | **Client:** `ClientTable`, join and lobby screens, connection status, "too late" and reconnect messages | Two devices finish a game against each other plus bots |
-| D5 | **Hosting and release:** server deployment through Terraform and CI, the Android internet permission, monitoring | A private test with the author's testers |
+| D5 | **Hosting and release:** server deployment through Terraform and CI, the Android internet permission (already on since ADR 0065), monitoring | A private test with the author's testers |
 
 Rough size: D2a-D2c are small. D3 and D4 are each about the size of the first playable table. D5 depends on decision D2.
 
