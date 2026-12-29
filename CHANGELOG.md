@@ -8,6 +8,17 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 
 - A welcome screen at every launch: the logo, Wild Jack shown large (also on an upright phone, where the menus still hide him), his greeting, a Start button (or tap anywhere, Enter, or A or Start on a controller) and the installed version in the corner. On a fresh install "Before you play" follows it; leaving a game, Rules and Settings go back to the home screen, not the welcome screen ([ADR 0064](docs/decisions/0064-welcome-screen-at-launch.md)).
 - For developers: `--layout-check` also checks the welcome screen (the mascot's share of the height, every part on screen, every way on) sideways, upright and on a desktop at every text size; `--setup-shot=<path> --show=welcome` captures it; the check and capture flags skip it ([ADR 0064](docs/decisions/0064-welcome-screen-at-launch.md)).
+- An update check in Settings: opening Settings from the home screen asks GitHub which release is newest and shows "You're up to date", "vX is available" with a Download vX button for this platform's file, or "Couldn't check for updates". It sends only a normal web request (see Privacy in the README) and never runs during a game ([ADR 0065](docs/decisions/0065-update-check-in-settings.md)).
+- For developers: `WildJacks.Core.Updates` (version order, newest release, download addresses) with unit tests, and `--layout-check` checks the Updates lines and buttons with fake answers; headless checks, smoke runs and CI never make the request ([ADR 0065](docs/decisions/0065-update-check-in-settings.md)).
+
+### Changed
+
+- The Android app now asks for the Internet permission, for the update check; it's the game's first network access, and updating from an earlier build adds the permission ([ADR 0065](docs/decisions/0065-update-check-in-settings.md)).
+- Settings > Updates: "Download latest" is now "Download newest test build" (still the fixed test build), and the buttons wrap on narrow screens ([ADR 0065](docs/decisions/0065-update-check-in-settings.md)).
+
+### Security
+
+- The update check treats GitHub's answer as untrusted: the size is capped at 1 MB, the parse is bounded and can't throw, and a download address is used only when it is exactly this repository's file for that release and platform; anything else opens the release page built from the parsed version ([ADR 0065](docs/decisions/0065-update-check-in-settings.md)).
 
 ## [v0.1.0-rc15] - 2026-12-28
 
