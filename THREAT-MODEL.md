@@ -141,8 +141,8 @@ Online multiplayer is planned but not built.
     Enforced: `game/scripts/Updates.cs` `Repo`, `LatestDownloadUrl`, `AllReleasesUrl`;
     `src/WildJacks.Core/Updates/UpdateCheck.cs` `DownloadUrl`, `ReleasePageUrl`; tests in
     `tests/WildJacks.Core.Tests/Updates/UpdateCheckTests.cs`.
-  - I6a The game's only outbound request is the update check's GET to `UpdateCheck.ReleasesApiUrl`, with only the
-    `Accept` and `User-Agent` headers, no token and no body, default TLS certificate checks, an 8 s timeout, a 1 MB body
+  - I6a The game's only outbound request is the update check's GET to `UpdateCheck.ReleasesApiUrl`, whose only game-set headers are
+    `Accept` and `User-Agent` (Godot adds just `Host` and `Accept-Encoding`), no token, no cookies and no body, default TLS certificate checks, an 8 s timeout, a 1 MB body
     cap and at most 3 redirects; it runs only after a normal launch turns it on, so checks, smoke runs and CI never send
     it, and never during a game (the in-game Settings has no Updates section). The answer is read with a size cap, a
     bounded parse and no exception escaping. Enforced: `game/scripts/Updates.cs` `GitHub`, `UseFetcher`;

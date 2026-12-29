@@ -118,7 +118,7 @@ public static class Updates
 
     /// <summary>
     /// The real fetcher: one GET to the releases API with Godot's <see cref="HttpRequest"/>. TLS with the default
-    /// certificate checks; headers are only Accept and a User-Agent naming the game and its version; no token, no body,
+    /// certificate checks; the game sets only Accept and a User-Agent naming the game and its version (Godot adds Host and Accept-Encoding); no token, no body,
     /// nothing else sent. The answer is capped at <see cref="UpdateCheck.MaxBodyBytes"/> and read by Core as untrusted.
     /// The request node sits on the root, so it outlives Settings; Settings ignores a result that comes after it closed.
     /// </summary>
