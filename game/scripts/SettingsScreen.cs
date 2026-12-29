@@ -3,6 +3,7 @@ using Godot;
 using WildJacks.Core.Cards;
 using WildJacks.Core.Play;
 using WildJacks.Core.Rules;
+using WildJacks.Core.Updates;
 
 namespace WildJacks.Game;
 
@@ -176,16 +177,26 @@ public partial class SettingsScreen : FitContainer
         {
             column.AddChild(Ui.Title("Updates", 26));
             column.AddChild(Ui.Hint($"Installed version: {Updates.InstalledVersion}"));
-            var updates = new HBoxContainer();
-            updates.AddThemeConstantOverride("separation", 12);
+            if (Updates.CheckEnabled)
+            {
+                AddUpdateCheck(column);
+            }
+
+            var updates = new HFlowContainer(); // the buttons wrap onto a second line where the column is narrow
+            updates.AddThemeConstantOverride("h_separation", 12);
+            updates.AddThemeConstantOverride("v_separation", 12);
             if (Updates.LatestDownloadUrl is { } latest)
             {
-                updates.AddChild(Ui.Button("Download latest", () => OS.ShellOpen(latest), 18));
+                updates.AddChild(Ui.Button("Download newest test build", () => OS.ShellOpen(latest), 18));
             }
 
             updates.AddChild(Ui.Button("All versions", () => OS.ShellOpen(Updates.AllReleasesUrl), 18));
             column.AddChild(updates);
             column.AddChild(Ui.Hint("Opens GitHub in your browser. Install the download over this version."));
+            if (Updates.CheckEnabled)
+            {
+                column.AddChild(Ui.Hint("To check for updates, the game asks GitHub which version is newest. Nothing else is sent."));
+            }
         }
 
         page.AddChild(Ui.Button("Back", () => BackRequested?.Invoke(), 20));
@@ -197,6 +208,36 @@ public partial class SettingsScreen : FitContainer
         $"Auto turns with the phone. This covers the menus and games of up to {Device.MaxPortraitPlayers} players; bigger tables play in landscape.";
 
     private void RaiseTextScaleChanged() => TextScaleChanged?.Invoke();
+
+    /// <summary>
+    /// The update check's line and, when a newer version is out, its download button. Shows "Checking for updates…"
+    /// until the result comes (at once when a recent one is cached); screen readers hear the result (a live region).
+    /// A result that comes after this screen closed is ignored.
+    /// </summary>
+    private void AddUpdateCheck(VBoxContainer column)
+    {
+        var status = Ui.Label(UpdateCheck.CheckingText, 18);
+        status.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        status.AccessibilityLive = AccessibilityServer.AccessibilityLiveMode.Polite;
+        column.AddChild(status);
+        var download = new HBoxContainer();
+        column.AddChild(download);
+        Updates.Check(this, result =>
+        {
+            if (!IsInstanceValid(this) || !IsInsideTree() || !IsInstanceValid(status) || !IsInstanceValid(download))
+            {
+                return; // Settings closed (or was rebuilt) before the answer came
+            }
+
+            Ui.SetText(status, UpdateCheck.Describe(result));
+            if (result is UpdateResult.NewerAvailable newer)
+            {
+                status.AddThemeColorOverride("font_color", Ui.Highlight);
+                var url = newer.Url; // Core accepts only this repository's release files, else the release page
+                download.AddChild(Ui.Button(UpdateCheck.DownloadLabel(newer), () => OS.ShellOpen(url), 18));
+            }
+        });
+    }
 
     /// <summary>One card of each suit, to show what the card settings do.</summary>
     private static HBoxContainer SampleCards()
