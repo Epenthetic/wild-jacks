@@ -1,6 +1,6 @@
 # Tech stack
 
-_Last updated: 2026-12-29. Update when a tool, version or platform decision changes, and add a decision record for the reason._
+_Last updated: 2026-12-31. Update when a tool, version or platform decision changes, and add a decision record for the reason._
 
 | Area          | Choice                                         | Notes |
 | ------------- | ---------------------------------------------- | ----- |
@@ -68,8 +68,11 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 # builds the welcome screen sideways, upright and at 1440x900 at every text size and checks the mascot's share of the
 # height (at least 35% upright, 50% sideways), that every part is on screen and that every way on works, then checks
 # the Settings Updates section with fake answers (checking, up to date, newer, couldn't check; one request for two
-# openings; a late answer ignored by a closed screen), and prints "Layout check passed." (ADR 0062, 0064, 0065). It
-# never reaches the network. --headless matters here: --phone without it opens a window.
+# openings; a late answer ignored by a closed screen), then the frame rate readout: the saved-value rule, that no
+# readout exists during the check, "Show frame rate" in both Settings, on/off adding and freeing it, and its place on the
+# desktop, phone landscape and phone portrait tables at every text size (on screen, clear of the pile, the hand and every
+# button), and prints "Layout check passed." (ADR 0062, 0064, 0065, 0066). It never reaches the network. --headless
+# matters here: --phone without it opens a window.
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path game -- --phone --layout-check
 
 # Card colors check (headless-safe): draws the whole deck and a card back at a hand and a pile size in every card color
@@ -80,6 +83,7 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 # These flags work only in the editor or other debug builds; release exports ignore the command line (ADR 0044).
 # A normal launch shows the welcome screen first; the check and capture flags here skip it (ADR 0064).
 # Only a normal launch turns on the Settings update check; no flag here makes a network request (ADR 0065).
+# Only the saved Settings > "Show frame rate" shows the frame rate readout; no flag here turns it on (ADR 0066).
 
 # Screenshot of the table after a few seconds (opens a window briefly)
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --path game -- --screenshot=C:/temp/table.png

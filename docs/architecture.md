@@ -24,6 +24,7 @@ Wild Jacks is split into a pure C# rules engine and a Godot presentation layer. 
 │           TableView,         │  per-viewer hidden information
 │           EventText          │  per-viewer log lines
 │  Updates/ UpdateCheck        │  reads the releases answer (untrusted)
+│  Diagnostics/ FrameStats     │  frame times for the readout
 └──────────────────────────────┘
 tests/WildJacks.Core.Tests     xUnit, exact layouts + agent simulations
 ```
@@ -84,12 +85,15 @@ wild-jacks/
 │   └── Updates/                 # UI support, not a game rule; no Godot (ADR 0065)
 │       ├── ReleaseVersion.cs    # parses and orders vX.Y.Z and vX.Y.Z-rcN (bounded ASCII pattern)
 │       └── UpdateCheck.cs       # reads the GitHub releases answer as untrusted input: newest release, up to date or newer, exact download address or release page; cache times
+│   └── Diagnostics/             # developer tools, not a game rule; no Godot (ADR 0066)
+│       └── FrameStats.cs        # the frame rate readout's numbers: a rolling 5 s window of frame times in a buffer allocated once; fps per sample, slowest frame (FrameSample)
 ├── tests/WildJacks.Core.Tests/
 │   ├── Cards/                   # deck and card tests
 │   ├── Rules/                   # one test class per concern; TestKit builds exact layouts
 │   ├── AI/                      # agent behaviour and legality
 │   ├── Play/                    # table, view and log text tests, whole bot-driven games
-│   └── Updates/                 # version order, hostile answers and addresses, cache times
+│   ├── Updates/                 # version order, hostile answers and addresses, cache times
+│   └── Diagnostics/             # FrameStats: window, slowest frame, stalls, rollover, bad times, readout text
 └── game/                        # Godot project
     ├── project.godot
     ├── scenes/Main.tscn         # entry scene (script only; UI is built in code)
@@ -102,7 +106,8 @@ wild-jacks/
         ├── FitContainer.cs      # holds a menu page (SetContent): centered on desktops; on phones a scroll area and PhoneScaler draw it at Device.PhoneMenuScale across the width, hide the mascot when there's no room, and scroll instead of shrinking (ADR 0062)
         ├── FirstRunScreen.cs    # "Before you play", once on a fresh install: text size with a live preview, screen orientation on phones (ADR 0062)
         ├── LandscapeNotice.cs   # phones: "This table plays in landscape" before a 5-6 player table turns the screen (ADR 0062)
-        ├── LayoutCheck.cs       # --phone --layout-check: headless measurements of the phone menus in both orientations at every text size, the first-launch rule, and the welcome screen (mascot share, parts on screen, every way on; ADR 0062, 0064); the Settings Updates lines and buttons with fake answers, never the network (ADR 0065)
+        ├── LayoutCheck.cs       # --phone --layout-check: headless measurements of the phone menus in both orientations at every text size, the first-launch rule, and the welcome screen (mascot share, parts on screen, every way on; ADR 0062, 0064); the Settings Updates lines and buttons with fake answers, never the network (ADR 0065); the frame rate readout: the saved-value rule, absent during checks, its place on the desktop, phone landscape and phone portrait tables (ADR 0066)
+        ├── FrameRateReadout.cs  # Settings > "Show frame rate": a code-drawn pill (top left, CanvasLayer 100, above every screen) with fps and the slowest frame of the last 5 s, updated every 0.5 s; Main adds it only on a normal launch while the setting is on and frees it when off; ignores input, quiet for screen readers (ADR 0066)
         ├── CardColorsCheck.cs   # --card-colors-check: headless check that draws the deck in every card color mode and both contrasts and matches Art.SuitColor to the palette (ADR 0063)
         ├── GameInfo.cs          # player-facing names (game name, mascot) in one place (ADR 0032, 0054)
         ├── Haptics.cs           # vibration patterns for table events, phones and controllers (ADR 0042)
@@ -115,7 +120,7 @@ wild-jacks/
         ├── PileReview.cs        # the view of the last plays opened from the pile; doesn't pause the game (ADR 0014, 0059)
         ├── ViewerEye.cs         # the translucent eye above a seat while that player looks back at the pile, drawn in code (ADR 0059)
         ├── HandCard.cs          # a hand card: click to select, drag onto another card to reorder
-        ├── PlayerSettings.cs    # player preferences (pause, animation, assisted, tips, screen orientation, first launch done, card colors) saved to user://settings.cfg (ADR 0030, 0062, 0063)
+        ├── PlayerSettings.cs    # player preferences (pause, animation, assisted, tips, screen orientation, first launch done, card colors, show frame rate) saved to user://settings.cfg (ADR 0030, 0062, 0063, 0066)
         ├── RulesScreen.cs       # shows the player rules from game/rules/ (ADR 0045)
         ├── SettingsScreen.cs    # edits PlayerSettings (on phones also Screen orientation, ADR 0041, 0062); Updates section (installed version, the update check's result and Download vX, "Download newest test build", "All versions"; ADR 0040, 0065); a mid-game subset (InGame, no Updates section) inside the in-match menu (ADR 0058)
         ├── Updates.cs           # installed version, download links and the update check: the game's only network call, one GET to GitHub's releases API, off unless a normal launch turns it on (ADR 0040, 0065)
