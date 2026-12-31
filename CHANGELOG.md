@@ -4,6 +4,11 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 
 ## [Unreleased]
 
+### Added
+
+- Settings: "Show frame rate" (off by default, also in the in-game Settings) shows frames per second and the slowest frame of the last 5 seconds in the top-left corner, for measuring the look on a phone before the graphics overhaul (graphics plan step 0a, [ADR 0066](docs/decisions/0066-frame-rate-readout.md)).
+- For developers: `WildJacks.Core.Diagnostics.FrameStats` (the rolling frame-time window) with unit tests, and `--phone --layout-check` checks the setting, that no check shows the readout, and the readout's place on the desktop, phone landscape and phone portrait tables at every text size ([ADR 0066](docs/decisions/0066-frame-rate-readout.md)).
+
 ## [v0.1.0-rc16] - 2026-12-31
 
 For Android testers: rc16 installs over rc15 and keeps your settings. The app now asks for the Internet permission, used only by the update check. Things to try: the new welcome screen at every launch; and Settings from the home screen, which checks GitHub for the newest release and offers "Download vX" when one is newer (on rc16 itself it should say you're up to date). The in-game Settings never checks.
