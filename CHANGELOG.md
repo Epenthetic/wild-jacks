@@ -4,6 +4,10 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 
 ## [Unreleased]
 
+## [v0.1.0-rc16] - 2026-12-29
+
+For Android testers: rc16 installs over rc15 and keeps your settings. The app now asks for the Internet permission, used only by the update check. Things to try: the new welcome screen at every launch; and Settings from the home screen, which checks GitHub for the newest release and offers "Download vX" when one is newer (on rc16 itself it should say you're up to date). The in-game Settings never checks.
+
 ### Added
 
 - A welcome screen at every launch: the logo, Wild Jack shown large (also on an upright phone, where the menus still hide him), his greeting, a Start button (or tap anywhere, Enter, or A or Start on a controller) and the installed version in the corner. On a fresh install "Before you play" follows it; leaving a game, Rules and Settings go back to the home screen, not the welcome screen ([ADR 0064](docs/decisions/0064-welcome-screen-at-launch.md)).
@@ -15,6 +19,7 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 
 - The Android app now asks for the Internet permission, for the update check; it's the game's first network access, and updating from an earlier build adds the permission ([ADR 0065](docs/decisions/0065-update-check-in-settings.md)).
 - Settings > Updates: "Download latest" is now "Download newest test build" (still the fixed test build), and the buttons wrap on narrow screens ([ADR 0065](docs/decisions/0065-update-check-in-settings.md)).
+- The graphics overhaul plan ([docs/graphics-overhaul-plan.md](docs/graphics-overhaul-plan.md)) is approved by the author: decisions D1-D13 recorded; the character portraits and the scene may be drawn in code or be generated images, whichever looks better; anti-aliasing (D8) and the character roster (D12) are decided during the work.
 
 ### Security
 
