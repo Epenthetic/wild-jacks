@@ -70,7 +70,7 @@ Each step gets its own branch, review and PR, and a pass ships as its own releas
 
 | Step | What | Done when |
 |---|---|---|
-| 0a | **Frame-time readout:** an opt-in "Show frame rate" toggle in Settings (decision D4). It shows frames per second and the slowest frame of the last few seconds, and is off by default and never saved on by mistake. | The author reads the numbers on the current build on their phone: desktop, phone landscape and phone portrait tables, mid-game. They become the baseline. |
+| 0a | **Frame-time readout:** an opt-in "Show frame rate" toggle in Settings (decision D4). It shows frames per second and the slowest frame of the last few seconds, and is off by default and never saved on by mistake ([ADR 0066](decisions/0066-frame-rate-readout.md)). | The author reads the numbers on the current build on their phone: desktop, phone landscape and phone portrait tables, mid-game. They become the baseline. |
 | 0b | **Capture spike:** can the render tools save images without a window on the author's main screen (a second monitor, an off-screen window position, or a headless display driver)? Throwaway, tools only. | Either a capture method the author accepts (decision D5) works, or the answer is "no", and every capture then waits for the author. |
 | 0c | **Shader spike:** one canvas shader on the wood backdrop (a soft light wash), behind a debug-only flag. | Its frame cost on the phone is measured against 0a. A decision record allows or rejects shaders (D2). |
 | 0d | **"Before" renders** of every screen and both card faces, with the author's OK at that moment. | Images stored for side-by-side review; not committed. |
