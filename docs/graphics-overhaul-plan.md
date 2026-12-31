@@ -1,6 +1,6 @@
 # Graphics overhaul: plan
 
-> **Status: draft for the author's review.** No game code changes until the author approves this plan and settles the decisions in section 7. The facts come from `main` at `993994d`. The direction (what stays, what improves) is in [graphics-overhaul.md](graphics-overhaul.md); this document is the order of work. Accepted decisions become decision records.
+> **Status: approved by the author (2026-12-29).** The decisions in section 7 are settled, except anti-aliasing (D8, step 7) and the character roster, picked from sketches in step 3 (D12). The facts come from `main` at `993994d`. The direction (what stays, what improves) is in [graphics-overhaul.md](graphics-overhaul.md); this document is the order of work. Accepted decisions become decision records.
 
 ## 1. Goals and non-goals
 
@@ -10,7 +10,7 @@
 
 **Non-goals:**
 - No rules, Core or play-layer changes.
-- No image files and no `.tscn` scenes unless a decision record allows them. The author is fine with images or sprites where they give higher fidelity, as long as the art is original (D11).
+- No image files and no `.tscn` scenes unless a decision record allows them. The author is fine with images or sprites where they give higher fidelity, as long as the art is original and looks good (D11).
 - Sound and music are roadmap item 13, a separate plan.
 
 **The author's answers (2026-12-23),** after comparing the game with screenshots of other mobile card games (kept out of the repository):
@@ -96,7 +96,8 @@ Code steps go to the features or fixes role ([development-process.md](developmen
 | Every review needs the author at the screen | Step 0b, batching captures into one sitting per pass |
 | Fonts differ between desktop and phone | Step 7, decision D3 |
 | Seats around the table crowd small phone screens, especially portrait with 4 players | Sketches approved before code (2a); portrait keeps its 4-player limit |
-| Art that copies or closely resembles other games, or images with weak copyright protection | Original art only (D11); sources and licenses recorded with each asset; reference screenshots stay out of the repository |
+| Art that copies or closely resembles other games | Original art only (D11); the source and license of each asset recorded with it; reference screenshots stay out of the repository |
+| A generated image may carry little copyright protection | Accepted by the author (D11) |
 
 ## 6. Accessibility checklist for every pass
 
@@ -111,19 +112,19 @@ Code steps go to the features or fixes role ([development-process.md](developmen
 
 | ID | Decision | Recommendation |
 |---|---|---|
-| D1 | Pass order | Recommended (D1): table, light and scene first; then seats around the table; characters; buttons, calls and prompt; cards; motion. |
-| D2 | Allow shaders | Recommended (D2): yes, each one measured on the phone against the baseline, recorded in a decision record after step 0c. |
-| D3 | Bundle a slab font | Recommended (D3): yes, an openly licensed slab font (Rockwell is a commercial font, not checked, so it isn't bundled); reviewed by the security gate as a new asset. |
-| D4 | A "Show frame rate" toggle in Settings | Recommended (D4): yes, off by default, so the author can measure on the phone without a special build. |
-| D5 | How "before and after" captures are taken | Recommended (D5): whatever step 0b proves works without covering the author's main screen; until then, only with the author's OK in the moment. |
-| D6 | The frame-rate margin each pass must keep | Recommended (D6): at least 60 frames per second on the table screen on the author's phone, and no more than 10% below the step 0a baseline. |
-| D7 | Glow pulse | Recommended (D7): on the current seat only; a playable-card glow only in assisted mode. |
-| D8 | 2D anti-aliasing | Recommended (D8): decide in step 7, after seeing the phone renders. |
-| D9 | The author's phone model | Author (2026-12-23): a 2021 Pixel "Pro", most likely the Pixel 6 Pro, whose screen runs at up to 120 Hz (not checked; to confirm under About phone). |
-| D10 | Releases | Recommended (D10): one release candidate per pass. |
-| D11 | How the characters and scene are made | Author (2026-12-23): image files or sprites are fine where they give higher fidelity; the requirement is **original art**, never copied or derived from other games. Open (D11): where the art comes from. Recommended (D11): code-drawn for the table, buttons and cards (sharp at every size); original painted sprites for the character portraits and the scene behind the table, made by an artist under a written assignment to Epenthetic Inc. Images from an image generator are the cheaper alternative, but purely machine-generated images may get little or no copyright protection, so others could reuse them (not checked; a question for the author's lawyer), and the generator's terms must allow commercial use. Either way, a decision record allows image files first, and new asset files get a security review. |
-| D12 | Who is in the character roster | Recommended (D12): the author picks from sketches. A starting set: the cowboy (Wild Jack), the cow and the pig from the court cards, the two horses from the Jokers, plus new Southern characters. |
-| D13 | Character choice for computer opponents | Recommended (D13): a different character from the roster for each opponent, chosen at random. |
+| D1 | Pass order | Author (2026-12-29): as recommended. Table, light and scene first; then seats around the table; characters; buttons, calls and prompt; cards; motion. |
+| D2 | Allow shaders | Author (2026-12-29): as recommended. Yes, each one measured on the phone against the baseline, recorded in a decision record after step 0c. |
+| D3 | Bundle a slab font | Author (2026-12-29): as recommended. Yes, an openly licensed slab font (Rockwell is a commercial font, not checked, so it isn't bundled); reviewed by the security gate as a new asset. |
+| D4 | A "Show frame rate" toggle in Settings | Author (2026-12-29): as recommended. Yes, off by default, so the author can measure on the phone without a special build. |
+| D5 | How "before and after" captures are taken | Author (2026-12-29): as recommended. Whatever step 0b proves works without covering the author's main screen; until then, only with the author's OK in the moment. |
+| D6 | The frame-rate margin each pass must keep | Author (2026-12-29): as recommended. At least 60 frames per second on the table screen on the author's phone, and no more than 10% below the step 0a baseline. |
+| D7 | Glow pulse | Author (2026-12-29): as recommended. On the current seat only; a playable-card glow only in assisted mode. |
+| D8 | 2D anti-aliasing | Author (2026-12-29): as recommended. Decide in step 7, after seeing the phone renders. |
+| D9 | The author's phone model | Author (2026-12-29): a Pixel 5 Pro. Google's 2020 and 2021 models are the Pixel 5 and the Pixel 6 Pro, so the exact model is still to read under About phone (not checked). D6's 60 frames per second holds for either. The author also has an iPhone 17; iOS testing waits until the author is happy with the game and chooses to pay for an Apple developer account. |
+| D10 | Releases | Author (2026-12-29): as recommended. One release candidate per pass. |
+| D11 | How the characters and scene are made | Author (2026-12-29): the source doesn't matter, only the quality. The table, buttons and cards stay drawn in code (sharp at every size). The character portraits and the scene behind the table may be drawn in code or be images from an image generator, whichever looks better on the phone. The author accepts that generated images may get little copyright protection. Still required: the art is original, never copied from or made to look like another game; the generator's terms allow commercial use; any new tool is the author's choice and reviewed before use; a decision record allows image files first; and new asset files get a security review. |
+| D12 | Who is in the character roster | Author (2026-12-29): the author picks from sketches. A starting set: the cowboy (Wild Jack), the cow and the pig from the court cards, the two horses from the Jokers, plus new Southern characters. |
+| D13 | Character choice for computer opponents | Author (2026-12-29): as recommended. A different character from the roster for each opponent, chosen at random. |
 
 ## 8. Doc corrections found
 
