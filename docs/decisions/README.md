@@ -71,6 +71,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0063 | [Card color modes for color vision deficiencies](0063-card-color-modes-for-color-vision.md) | Accepted |
 | 0064 | [Welcome screen at launch](0064-welcome-screen-at-launch.md) | Accepted |
 | 0065 | [Update check in Settings](0065-update-check-in-settings.md) | Accepted |
+| 0066 | [Frame rate readout](0066-frame-rate-readout.md) | Accepted |
 
 ## Template
 

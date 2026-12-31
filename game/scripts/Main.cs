@@ -219,10 +219,22 @@ public partial class Main : Control
 
         Device.OrientationChanged += OnOrientationChanged;
         Updates.UseFetcher(Updates.GitHub); // a normal launch only: the smoke test and the checks above never reach the network
+        // A normal launch only, too: only the saved setting turns the readout on, never a flag, smoke run or check.
+        PlayerSettings.ShowFrameRateChanged += SyncFrameRateReadout;
+        SyncFrameRateReadout();
         ShowWelcome(); // at every launch (LaunchOrder)
     }
 
-    public override void _ExitTree() => Device.OrientationChanged -= OnOrientationChanged;
+    public override void _ExitTree()
+    {
+        Device.OrientationChanged -= OnOrientationChanged;
+        PlayerSettings.ShowFrameRateChanged -= SyncFrameRateReadout;
+    }
+
+    private FrameRateReadout? _frameRate;
+
+    /// <summary>Adds the frame rate readout while Settings > "Show frame rate" is on, and frees it when it goes off.</summary>
+    private void SyncFrameRateReadout() => _frameRate = FrameRateReadout.Sync(this, _frameRate, PlayerSettings.ShowFrameRate);
 
     /// <summary>Builds the menu screen on show again, for the other orientation; null while a table (or a notice) shows.</summary>
     private Action? _rebuildMenu;

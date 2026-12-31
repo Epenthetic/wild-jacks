@@ -114,6 +114,182 @@ public partial class LayoutCheck : Node
         CheckFirstRunRule();
         await CheckWelcome();
         await CheckUpdateLines();
+        await CheckFrameRateReadout();
+    }
+
+    /// <summary>
+    /// The frame rate readout (graphics plan step 0a): the saved setting reads as off unless a saved true; the check
+    /// itself never shows it; Settings offers it at home and in game; it comes and goes with the setting; and, when on,
+    /// it sits on screen clear of the hand, the pile and every button on the desktop table, the phone table in landscape
+    /// and in portrait, at every text size. Also prints which other corners would be clear, for later layout changes.
+    /// </summary>
+    private async Task CheckFrameRateReadout()
+    {
+        var wrongType = new ConfigFile();
+        wrongType.SetValue("player", "show_frame_rate", "true");
+        var number = new ConfigFile();
+        number.SetValue("player", "show_frame_rate", 1);
+        var off = new ConfigFile();
+        off.SetValue("player", "show_frame_rate", false);
+        var on = new ConfigFile();
+        on.SetValue("player", "show_frame_rate", true);
+        var older = new ConfigFile();
+        older.SetValue("player", "text_scale", 115);
+        foreach (var (name, config, shown) in new (string, ConfigFile?, bool)[]
+        {
+            ("no settings file", null, false), ("settings without the key", older, false), ("saved as text", wrongType, false),
+            ("saved as a number", number, false), ("saved off", off, false), ("saved on", on, true),
+        })
+        {
+            var actual = PlayerSettings.ShowFrameRateIn(config);
+            GD.Print($"Layout: frame rate setting, {name}: {(actual ? "on" : "off")}");
+            if (actual != shown)
+            {
+                _failures.Add($"frame rate setting, {name}: reads {(actual ? "on" : "off")}, expected {(shown ? "on" : "off")}");
+            }
+        }
+
+        var strays = Find<FrameRateReadout>(GetTree().Root).Count();
+        GD.Print($"Layout: frame rate readout during the check: {(strays == 0 ? "absent" : $"{strays} present")}");
+        if (strays > 0)
+        {
+            _failures.Add("a frame rate readout is showing during a check (only the saved setting may turn it on, on a normal launch)");
+        }
+
+        Device.PreviewPortrait(false);
+        foreach (var inGame in new[] { false, true })
+        {
+            var (viewport, _) = await BuildSettings(inGame);
+            var box = Find<CheckBox>(viewport).FirstOrDefault(c => c.Text == "Show frame rate");
+            GD.Print($"Layout: settings{(inGame ? " in game" : "")}: \"Show frame rate\" {(box is null ? "MISSING" : box.IsVisibleInTree() ? "shown" : "hidden")}");
+            if (box is null || !box.IsVisibleInTree())
+            {
+                _failures.Add($"settings{(inGame ? " in game" : "")}: no \"Show frame rate\" checkbox");
+            }
+
+            viewport.QueueFree();
+            await Frames(1);
+        }
+
+        // On and off again: the readout is added once, then freed, and nothing of it is left behind.
+        var holder = new Node();
+        AddChild(holder);
+        var shownReadout = FrameRateReadout.Sync(holder, null, true);
+        var again = FrameRateReadout.Sync(holder, shownReadout, true);
+        var gone = FrameRateReadout.Sync(holder, again, false);
+        await Frames(1);
+        var left = holder.GetChildCount();
+        GD.Print($"Layout: frame rate readout toggled on, on, off: {(shownReadout is not null && again == shownReadout ? "one readout" : "NOT one readout")}, {left} left after off");
+        if (shownReadout is null || again != shownReadout || gone is not null || left != 0 || IsInstanceValid(shownReadout))
+        {
+            _failures.Add("frame rate readout: turning it on twice and off doesn't leave exactly one readout and then none");
+        }
+
+        holder.QueueFree();
+
+        var layouts = new (string Name, bool Phone, bool Portrait, Vector2I Canvas, int Players)[]
+        {
+            ("desktop table 1440x900", false, false, new Vector2I(1440, 900), 6),
+            ("phone table, landscape", true, false, Device.PhoneCanvas, 6),
+            ("phone table, portrait", true, true, Device.PhonePortraitCanvas, Device.MaxPortraitPlayers),
+        };
+        foreach (var (layout, phone, portrait, canvas, players) in layouts)
+        {
+            Device.PreviewPhone(phone);
+            Device.PreviewPortrait(portrait);
+            foreach (var percent in PlayerSettings.TextScales)
+            {
+                await CheckReadoutOnTable($"{layout}, {players} players, text {percent}%", canvas, players, percent);
+            }
+        }
+
+        Device.PreviewPhone(true);
+        Device.PreviewPortrait(false);
+    }
+
+    /// <summary>One table layout: the readout, with a wide reading, against the hand, the pile and the buttons.</summary>
+    private async Task CheckReadoutOnTable(string where, Vector2I canvas, int players, int percent)
+    {
+        Ui.TextScale = percent;
+        var viewport = new SubViewport { Size = canvas, Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled };
+        var host = new Control { Theme = Ui.CreateTheme() };
+        AddChild(viewport);
+        viewport.AddChild(host);
+        host.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        var table = new WildJacks.Core.Play.LocalTable(WildJacks.Core.Rules.GameOptions.Quick, players, humanSeat: 0, new Random(7));
+        if (table.Stage == WildJacks.Core.Play.TableStage.ChoosingDealSize)
+        {
+            table.ChooseDealSize(WildJacks.Core.Rules.DealSizes.Default);
+        }
+
+        var screen = new TableScreen(table) { TimeScale = 0.01 }; // nearly frozen, so the hand doesn't change mid-check
+        host.AddChild(screen);
+        var readout = new FrameRateReadout { LayoutOverride = (Device.Phone, Device.Portrait) };
+        viewport.AddChild(readout);
+        await Frames(10);
+        readout.ShowSample(new WildJacks.Core.Diagnostics.FrameSample(120, 999)); // about the widest reading
+        await Frames(1);
+        readout.Place();
+
+        var (pile, hand, seats) = screen.LayoutParts;
+        var keepClear = new List<(string Name, Rect2 Rect)> { ("pile", pile.GetGlobalRect()), ("hand", hand.GetGlobalRect()) };
+        keepClear.AddRange(Find<BaseButton>(screen).Where(b => b.IsVisibleInTree()).Select(b => (b is Button { Text.Length: > 0 } t ? t.Text : b.AccessibilityName, b.GetGlobalRect())));
+        var handCards = Find<HandCard>(screen).Count(c => c.IsVisibleInTree());
+        var screenRect = new Rect2(Vector2.Zero, canvas);
+
+        string Covers(Rect2 pill) => string.Join(", ", keepClear.Where(k => k.Rect.Size.X > 0 && k.Rect.Intersects(pill)).Select(k => k.Name).Distinct());
+
+        var pillRect = readout.Pill.GetGlobalRect();
+        var covered = Covers(pillRect);
+        var seatsCovered = seats.GetChildren().OfType<Control>().Any(s => s.IsVisibleInTree() && s.GetGlobalRect().Intersects(pillRect));
+        var clearCorners = new List<string>();
+        foreach (var corner in Enum.GetValues<FrameRateReadout.Corner>())
+        {
+            readout.CornerOverride = corner;
+            readout.Place();
+            if (Covers(readout.Pill.GetGlobalRect()) == "")
+            {
+                clearCorners.Add(corner.ToString());
+            }
+        }
+
+        readout.CornerOverride = null;
+        readout.Place();
+        var mouse = readout.Pill.MouseFilter == Control.MouseFilterEnum.Ignore && Find<Control>(readout).All(c => c.MouseFilter == Control.MouseFilterEnum.Ignore);
+        var focus = Find<Control>(readout).Prepend(readout.Pill).All(c => c.FocusMode == Control.FocusModeEnum.None);
+        var named = Find<Label>(readout).All(l => l.AccessibilityName == FrameRateReadout.AccessibleName && l.AccessibilityLive == AccessibilityServer.AccessibilityLiveMode.Off);
+        var font = Find<Label>(readout).Select(l => l.GetThemeFontSize("font_size")).FirstOrDefault();
+        GD.Print($"Layout: frame rate readout, {where}: \"{readout.Text}\" at {pillRect.Position.X:0},{pillRect.Position.Y:0} {pillRect.Size.X:0}x{pillRect.Size.Y:0} px "
+            + $"({FrameRateReadout.CornerFor(Device.Phone, Device.Portrait)}), font {font} px, layer {readout.Layer}, {handCards} hand cards, "
+            + $"covers {(covered == "" ? "nothing" : covered)}{(seatsCovered ? " (overlaps a seat)" : "")}; clear corners: {string.Join(", ", clearCorners)}");
+        if (!screenRect.Encloses(pillRect))
+        {
+            _failures.Add($"frame rate readout, {where}: off screen");
+        }
+
+        if (covered != "")
+        {
+            _failures.Add($"frame rate readout, {where}: covers {covered}");
+        }
+
+        if (handCards == 0)
+        {
+            _failures.Add($"frame rate readout, {where}: no hand cards to measure against");
+        }
+
+        if (!mouse || !focus || !named)
+        {
+            _failures.Add($"frame rate readout, {where}: it must ignore the mouse ({mouse}), stay out of focus ({focus}) and keep one quiet screen reader name ({named})");
+        }
+
+        if (font != Ui.FontSize(16) || readout.Layer <= 0)
+        {
+            _failures.Add($"frame rate readout, {where}: font {font} px (want {Ui.FontSize(16)}), layer {readout.Layer} (want above the screens)");
+        }
+
+        viewport.QueueFree();
+        await Frames(2);
+        Ui.TextScale = 100;
     }
 
     /// <summary>The newer-version result used while measuring Settings: its download button is the widest Updates row.</summary>
@@ -196,7 +372,7 @@ public partial class LayoutCheck : Node
         Updates.UseFetcher(null);
     }
 
-    private async Task<(SubViewport Viewport, SettingsScreen Screen)> BuildSettings()
+    private async Task<(SubViewport Viewport, SettingsScreen Screen)> BuildSettings(bool inGame = false)
     {
         Ui.TextScale = 100;
         var viewport = new SubViewport { Size = Device.PhoneCanvas, Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled };
@@ -204,7 +380,7 @@ public partial class LayoutCheck : Node
         AddChild(viewport);
         viewport.AddChild(host);
         host.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        var screen = new SettingsScreen();
+        var screen = new SettingsScreen { InGame = inGame };
         host.AddChild(screen);
         await Frames(2);
         return (viewport, screen);

@@ -1,6 +1,6 @@
 # Graphics overhaul: plan
 
-> **Status: approved by the author (2026-12-31).** The decisions in section 7 are settled, except anti-aliasing (D8, step 7) and the character roster, picked from sketches in step 3 (D12). The facts come from `main` at `993994d`. The direction (what stays, what improves) is in [graphics-overhaul.md](graphics-overhaul.md); this document is the order of work. Accepted decisions become decision records.
+> **Status: approved by the author (2026-12-31).** The decisions in section 7 are settled, except anti-aliasing (D8, step 7) and the character roster, picked from sketches in step 3 (D12). The facts come from `main` at `993994d`. The direction (what stays, what improves) is in [graphics-overhaul.md](graphics-overhaul.md); this document is the order of work. Accepted decisions become decision records. **Progress:** step 0a is built (Settings > "Show frame rate", [ADR 0066](decisions/0066-frame-rate-readout.md)) and waits for the author's reading on the phone.
 
 ## 1. Goals and non-goals
 
@@ -54,7 +54,7 @@ Everything on screen is vector shapes drawn in code every time it redraws. Nothi
 | Pill buttons, bottom bevel, text shadow | `Ui.CreateTheme`, `Ui.Box` | Step 4 |
 | Warm, lift-dependent card shadow; inner rim; shaded portraits | `CardArt`, `Art` | Step 5 |
 | Animated hover/drag lift; pile toss rotation; snap; glow | `TableFx`, `CardArt` | Step 6 |
-| Frame-time measurement | new, see step 0a | every pass |
+| Frame-time measurement | `FrameRateReadout`, `FrameStats` (built in step 0a, ADR 0066) | every pass |
 | Captures without a window on the author's main screen | new, see step 0b | every pass |
 
 ## 3. Approach
@@ -70,7 +70,7 @@ Each step gets its own branch, review and PR, and a pass ships as its own releas
 
 | Step | What | Done when |
 |---|---|---|
-| 0a | **Frame-time readout:** an opt-in "Show frame rate" toggle in Settings (decision D4). It shows frames per second and the slowest frame of the last few seconds, and is off by default and never saved on by mistake. | The author reads the numbers on the current build on their phone: desktop, phone landscape and phone portrait tables, mid-game. They become the baseline. |
+| 0a | **Frame-time readout:** an opt-in "Show frame rate" toggle in Settings (decision D4). It shows frames per second and the slowest frame of the last few seconds, and is off by default and never saved on by mistake ([ADR 0066](decisions/0066-frame-rate-readout.md)). **Built** (2026-12-31): the pill in the top left reads, for example, `60 fps · slowest 21 ms`, the frames per second over the last half second and the slowest frame of the last 5 seconds; a 90 Hz screen should read about 90 fps, and dropped frames show as a slowest frame of a multiple of the frame time. Headless or desktop numbers are never the baseline. | The author reads the numbers on the current build on their phone: desktop, phone landscape and phone portrait tables, mid-game. They become the baseline. |
 | 0b | **Capture spike:** can the render tools save images without a window on the author's main screen (a second monitor, an off-screen window position, or a headless display driver)? Throwaway, tools only. | Either a capture method the author accepts (decision D5) works, or the answer is "no", and every capture then waits for the author. |
 | 0c | **Shader spike:** one canvas shader on the wood backdrop (a soft light wash), behind a debug-only flag. | Its frame cost on the phone is measured against 0a. A decision record allows or rejects shaders (D2). |
 | 0d | **"Before" renders** of every screen and both card faces, with the author's OK at that moment. | Images stored for side-by-side review; not committed. |

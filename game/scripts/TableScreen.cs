@@ -223,6 +223,9 @@ public partial class TableScreen : Control
     private bool _carriedDrawer;
     private bool _carriedSettings;
 
+    /// <summary>For the layout check (<see cref="LayoutCheck"/>): the pile card, the hand's strip and the seats row.</summary>
+    public (Control Pile, Control Hand, Control Seats) LayoutParts => (_pileCard, _handScroll, _seats);
+
     /// <summary>
     /// A new table screen for the same game, after the text size changed: sizes are fixed when controls are built, so the
     /// table is built again. It keeps the log, the selection, tips, the watching choice, the drawer and the menu on its

@@ -8,7 +8,8 @@ using WildJacks.Core.Updates;
 namespace WildJacks.Game;
 
 /// <summary>
-/// Player preferences that apply to every game, in two columns: play (pause, animation, assisted mode, orientation) and
+/// Player preferences that apply to every game, in two columns: play (pause, animation, assisted mode, orientation,
+/// tips, the frame rate readout) and
 /// accessibility (text size, card colors and contrast, vibration) with updates. Opened from the in-match menu
 /// (<see cref="InGame"/>), it shows only the settings that are safe mid-game.
 /// </summary>
@@ -113,6 +114,11 @@ public partial class SettingsScreen : FitContainer
         };
         column.AddChild(tips);
         column.AddChild(Ui.Hint("Short notes the first time something comes up in a game. Turn off and on to see them all again."));
+
+        var frameRate = new CheckBox { Text = "Show frame rate", ButtonPressed = PlayerSettings.ShowFrameRate };
+        frameRate.Toggled += on => PlayerSettings.ShowFrameRate = on;
+        column.AddChild(frameRate);
+        column.AddChild(Ui.Hint("Frames per second and the slowest frame of the last 5 seconds, in a corner of the screen."));
 
         column = Column(columns, "Accessibility");
         _textScale = new OptionButton();

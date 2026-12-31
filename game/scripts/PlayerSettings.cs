@@ -53,6 +53,7 @@ public static class PlayerSettings
     private static bool _tips = true;
     private static bool _practiceDone;
     private static bool _firstRunDone;
+    private static bool _showFrameRate;
     private static readonly HashSet<Tip> _seenTips = new();
 
     /// <summary>Text and control sizes the player can pick, in percent.</summary>
@@ -164,6 +165,35 @@ public static class PlayerSettings
         set { Load(); _firstRunDone = value; Save(); }
     }
 
+    /// <summary>
+    /// The frame rate readout (graphics plan step 0a, <see cref="FrameRateReadout"/>): off by default; only Settings turns
+    /// it on, never a command-line flag or a check. Raises <see cref="ShowFrameRateChanged"/> when it changes.
+    /// </summary>
+    public static bool ShowFrameRate
+    {
+        get { Load(); return _showFrameRate; }
+        set
+        {
+            Load();
+            if (_showFrameRate == value)
+            {
+                return;
+            }
+
+            _showFrameRate = value;
+            Save();
+            ShowFrameRateChanged?.Invoke();
+        }
+    }
+
+    /// <summary>Raised after <see cref="ShowFrameRate"/> changes, so the readout can appear or go at once.</summary>
+    public static event Action? ShowFrameRateChanged;
+
+    /// <summary>The saved frame rate setting in a loaded settings file: on only for a saved true; missing or not a bool reads as off.</summary>
+    public static bool ShowFrameRateIn(ConfigFile? loaded) =>
+        loaded is not null && loaded.HasSectionKey(Section, "show_frame_rate")
+        && loaded.GetValue(Section, "show_frame_rate") is { VariantType: Variant.Type.Bool } saved && saved.AsBool();
+
     /// <summary>The first-launch rule applied to a loaded settings file, or to none (null). Used by the layout check too.</summary>
     public static bool FirstRunDoneIn(ConfigFile? loaded) => FirstLaunch.IsDone(
         settingsFileExists: loaded is not null,
@@ -193,6 +223,7 @@ public static class PlayerSettings
         }
 
         _firstRunDone = FirstRunDoneIn(config);
+        _showFrameRate = ShowFrameRateIn(config);
         _pauseSeconds = Math.Clamp((int)config.GetValue(Section, "pause_seconds", _pauseSeconds), (int)GameOptions.MinTurnReactionDelay.TotalSeconds, (int)GameOptions.MaxTurnReactionDelay.TotalSeconds);
         _animation = Enum.TryParse<AnimationSpeed>((string)config.GetValue(Section, "animation", _animation.ToString()), out var speed) ? speed : AnimationSpeed.Normal;
         _assisted = (bool)config.GetValue(Section, "assisted", _assisted);
@@ -232,6 +263,7 @@ public static class PlayerSettings
         config.SetValue(Section, "tips", _tips);
         config.SetValue(Section, "practice_done", _practiceDone);
         config.SetValue(Section, "first_run_done", _firstRunDone);
+        config.SetValue(Section, "show_frame_rate", _showFrameRate);
         config.SetValue(Section, "seen_tips", string.Join(',', _seenTips.Select(t => t.ToString())));
         config.Save(Path);
     }
