@@ -101,6 +101,12 @@ public static class Device
         }
     }
 
+    /// <summary>
+    /// For headless checks (<see cref="LayoutCheck"/>): screens and themes built from now on use the phone layout or the
+    /// desktop one. Doesn't touch the window or its canvas; the check builds its screens in viewports of its own.
+    /// </summary>
+    public static void PreviewPhone(bool phone) => Phone = phone;
+
     /// <summary>Turns the logical canvas with the window, so the phone layout keeps the same scale either way up.</summary>
     private static void FitCanvas()
     {
