@@ -6,8 +6,10 @@ owner must confirm or correct them.
 
 ## System
 A single-player card game (C# rules engine `src/WildJacks.Core`, Godot .NET front end `game/`) for Android, Windows and
-Linux, played offline against computer opponents. The game has no network code; the Android build asks for no internet
-permission (`game/export_presets.cfg` `permissions/internet=false`). GitHub Actions builds, tests, signs and publishes
+Linux, played offline against computer opponents. Its only network access is the Settings update check (ADR 0065): when
+the home-screen Settings opens, one HTTPS GET to GitHub's public releases API, with no token and nothing sent beyond a
+normal request (IP address, User-Agent `LockAndSlam/<version>`); for it the Android build asks for the internet
+permission (`game/export_presets.cfg` `permissions/internet=true`). GitHub Actions builds, tests, signs and publishes
 releases from a public repository (`Epenthetic/wild-jacks`, public since 2026-12-21, ADR 0056) with one maintainer, and compiles an unsigned iOS build in release runs as a check
 that is never published (ADR 0055); testers install release assets from GitHub, reached through the
 in-game Updates links. Tests (`tests/`), `tools/` and `infra/` do not ship; the dev flags in `game/scripts/Main.cs`
@@ -125,17 +127,32 @@ Online multiplayer is planned but not built.
 - sinks: the Godot binary and templates that build and sign every release; package restore
 
 ### S3 Update links and release distribution
-- paths: `game/scripts/Updates.cs`, `game/scripts/SettingsScreen.cs`, `.github/workflows/release.yml`
-- reached by: P5, P6 (release-candidate tags) (and P1/P2 through S1)
-- input: release assets; the URLs the game opens
+- paths: `game/scripts/Updates.cs`, `game/scripts/SettingsScreen.cs`, `game/scripts/Main.cs` (where a normal launch
+  turns the check on), `src/WildJacks.Core/Updates/`, `.github/workflows/release.yml`
+- reached by: P5, P6 (release-candidate tags) (and P1/P2 through S1); P2 (GitHub) and the network path through the
+  releases API answer
+- input: release assets; the URLs the game opens; the releases API's JSON answer (untrusted)
 - invariants:
-  - I6 Every URL the game opens is built from the compile-time constant `Repo`; none comes from data or input.
-    Enforced: `game/scripts/Updates.cs` `Repo`, `LatestDownloadUrl`, `AllReleasesUrl`.
+  - I6 Every URL the game opens is built from compile-time constants and, for the update check, a tag that matched the
+    bounded version pattern (`ReleaseVersion`); no other text from data or input reaches it. A release file's address
+    from the API answer is used only when it equals exactly
+    `https://github.com/Epenthetic/wild-jacks/releases/download/<tag>/LockAndSlam-<tag>-<platform file>`, and the game
+    opens the address Core built; anything else gets the release page built from the parsed version (ADR 0065).
+    Enforced: `game/scripts/Updates.cs` `Repo`, `LatestDownloadUrl`, `AllReleasesUrl`;
+    `src/WildJacks.Core/Updates/UpdateCheck.cs` `DownloadUrl`, `ReleasePageUrl`; tests in
+    `tests/WildJacks.Core.Tests/Updates/UpdateCheckTests.cs`.
+  - I6a The game's only outbound request is the update check's GET to `UpdateCheck.ReleasesApiUrl`, whose only game-set headers are
+    `Accept` and `User-Agent` (Godot adds just `Host` and `Accept-Encoding`), no token, no cookies and no body, default TLS certificate checks, an 8 s timeout, a 1 MB body
+    cap and at most 3 redirects; it runs only after a normal launch turns it on, so checks, smoke runs and CI never send
+    it, and never during a game (the in-game Settings has no Updates section). The answer is read with a size cap, a
+    bounded parse and no exception escaping. Enforced: `game/scripts/Updates.cs` `GitHub`, `UseFetcher`;
+    `game/scripts/Main.cs` (`Updates.UseFetcher(Updates.GitHub)` after every flag returns);
+    `src/WildJacks.Core/Updates/UpdateCheck.cs` `Evaluate`, `MaxBodyBytes`, `MaxReleases`, `MaxAssets`.
   - I7 Release APKs are signed with the repository keystore, so Android accepts an update only from the same key; a
     `v*` tag push (release) without the keystore secret fails rather than signing with a throwaway key, and every other
     build, including a manual run on a `v*` tag, signs with a throwaway key. Enforced: `.github/workflows/ci.yml`
     android job `env.RELEASE_SIGNING`, step `Signing key`; `game/export_presets.cfg` preset `Android`.
-- sinks: `OS.ShellOpen`; the `playtest` release files that testers install
+- sinks: `OS.ShellOpen`; the `playtest` release files that testers install; the `HttpRequest` to `api.github.com`
 
 ### S4 Rules engine and table view
 - paths: `src/WildJacks.Core/**`

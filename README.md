@@ -8,6 +8,10 @@ Lock & Slam is a turn-based card game for two to six players, adapted from a hom
 
 Test builds only: release candidates `v0.1.0-rc1` to `v0.1.0-rc15`, published as GitHub prereleases with Windows and Linux zips and an Android APK ([ADR 0027](docs/decisions/0027-releases-and-repo-settings-as-code.md), [0037](docs/decisions/0037-android-test-builds.md)). Online play has a [draft spec](docs/online-play-spec.md) waiting on the author's decisions; nothing is built yet. v1 needs every core component stable and tested by the author, a graphics overhaul, and sound and music ([ADR 0054](docs/decisions/0054-game-name-and-the-v1-bar.md)). The repo is public under a proprietary license: anyone can read it, including the game rules in it and in its history, but no license is granted to copy or reuse its code, text or art; copyright covers those, not the game's mechanics ([ADR 0045](docs/decisions/0045-rules-tracked-in-the-repo.md), [0056](docs/decisions/0056-public-repository-under-a-proprietary-license.md)).
 
+## Privacy
+
+The game's only network access is the update check. When you open Settings from the home screen, the game asks GitHub (`api.github.com`) which version is newest. That is a normal web request, so GitHub sees your IP address and the User-Agent `LockAndSlam/<version>`; the game sends nothing else, no account and nothing about you or your games. Nothing is sent during a game (Settings inside a game has no update check). The Android app asks for the Internet permission for this, and an update from an earlier build adds it ([ADR 0065](docs/decisions/0065-update-check-in-settings.md)).
+
 ## Prerequisites
 
 - .NET 8 runtime and a .NET SDK that builds `net8.0` (CI installs 8.0 and 9.0; Android exports need 9.0).

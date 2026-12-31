@@ -42,10 +42,10 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0034 | [Working title "Lock & Slam"](0034-working-title-lock-and-slam.md) | Accepted, amended by 0054 |
 | 0035 | [Target platforms: mobile first](0035-target-platforms-mobile-first.md) | Accepted, amended by 0055 |
 | 0036 | [Phone landscape layout](0036-phone-landscape-layout.md) | Accepted, amended by 0058 and 0062 |
-| 0037 | [Android test builds in CI](0037-android-test-builds.md) | Accepted, amended by 0049, 0052, 0053 and 0055 |
+| 0037 | [Android test builds in CI](0037-android-test-builds.md) | Accepted, amended by 0049, 0052, 0053, 0055 and 0065 |
 | 0038 | [First phone playtest: hand visibility, inspecting, menus](0038-playtest-1-table-information.md) | Accepted, amended by 0062 |
 | 0039 | [Private player rules in CI builds](0039-private-rules-in-ci-builds.md) | Superseded by 0045 |
-| 0040 | [In-game update links](0040-update-links.md) | Accepted, affected by 0052 and 0053 |
+| 0040 | [In-game update links](0040-update-links.md) | Accepted, affected by 0052 and 0053, amended by 0065 |
 | 0041 | [Phone portrait layout for small tables](0041-phone-portrait-layout.md) | Accepted, amended by 0062 |
 | 0042 | [First accessibility settings](0042-accessibility-settings.md) | Accepted, amended by 0062 and 0063 |
 | 0043 | [Controller and keyboard navigation](0043-controller-navigation.md) | Accepted, amended by 0058 |
@@ -70,6 +70,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0062 | [Phone menus follow Text size and the orientation setting; first-launch screen](0062-phone-menus-text-size-orientation-first-launch.md) | Accepted, amended by 0064 |
 | 0063 | [Card color modes for color vision deficiencies](0063-card-color-modes-for-color-vision.md) | Accepted |
 | 0064 | [Welcome screen at launch](0064-welcome-screen-at-launch.md) | Accepted |
+| 0065 | [Update check in Settings](0065-update-check-in-settings.md) | Accepted |
 
 ## Template
 

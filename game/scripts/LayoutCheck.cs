@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
+using WildJacks.Core.Updates;
 
 namespace WildJacks.Game;
 
@@ -36,6 +37,7 @@ public partial class LayoutCheck : Node
 
         Ui.TextScale = 100;
         Device.PreviewPortrait(false);
+        Updates.UseFetcher(null);
         if (_failures.Count == 0)
         {
             GD.Print("Layout check passed.");
@@ -56,6 +58,8 @@ public partial class LayoutCheck : Node
             return;
         }
 
+        // Settings is measured with a newer version on offer (a fake answer, no network): its widest Updates section.
+        Updates.UseFetcher((_, done) => done(FakeNewer));
         var screens = new (string Name, Func<Control> Build)[]
         {
             ("first launch", () => new FirstRunScreen()),
@@ -109,6 +113,101 @@ public partial class LayoutCheck : Node
 
         CheckFirstRunRule();
         await CheckWelcome();
+        await CheckUpdateLines();
+    }
+
+    /// <summary>The newer-version result used while measuring Settings: its download button is the widest Updates row.</summary>
+    private static readonly UpdateResult.NewerAvailable FakeNewer =
+        new("v0.1.0-rc99", UpdateCheck.ReleasePageUrl(new ReleaseVersion(0, 1, 0, 99)));
+
+    /// <summary>
+    /// The Updates section of Settings with each update check result, from fake fetchers (no network): the line and
+    /// the buttons shown, that a result coming after Settings closed is ignored, and that screens opened while a check
+    /// is in flight share its one request.
+    /// </summary>
+    private async Task CheckUpdateLines()
+    {
+        var cases = new (string Name, UpdateResult? Result, string Line, string? Button)[]
+        {
+            ("checking", null, UpdateCheck.CheckingText, null),
+            ("up to date", new UpdateResult.UpToDate("v0.1.0-rc15"), "You're up to date (v0.1.0-rc15)", null),
+            ("newer", FakeNewer, "v0.1.0-rc99 is available", "Download v0.1.0-rc99"),
+            ("failed", new UpdateResult.Failed("layout check"), "Couldn't check for updates", null),
+        };
+        foreach (var (name, result, line, button) in cases)
+        {
+            Updates.UseFetcher((_, done) =>
+            {
+                if (result is { } r)
+                {
+                    done(r);
+                }
+            });
+            var (viewport, screen) = await BuildSettings();
+            var labels = Find<Label>(screen).Select(l => l.Text).ToList();
+            var buttons = Find<Button>(screen).Select(b => b.Text).ToList();
+            var downloads = buttons.Where(b => b.StartsWith("Download v", StringComparison.Ordinal)).ToList();
+            GD.Print($"Layout: settings updates, {name}: \"{labels.FirstOrDefault(l => l == line) ?? "(line missing)"}\", buttons {string.Join(", ", buttons.Where(b => b.StartsWith("Download") || b == "All versions"))}");
+            if (!labels.Contains(line))
+            {
+                _failures.Add($"settings updates, {name}: no \"{line}\" line");
+            }
+
+            if (button is null ? downloads.Count > 0 : !(downloads.Count == 1 && downloads[0] == button))
+            {
+                _failures.Add($"settings updates, {name}: download buttons {string.Join(", ", downloads)}; expected {button ?? "none"}");
+            }
+
+            if (!buttons.Contains("All versions") || (Updates.LatestDownloadUrl is not null && !buttons.Contains("Download newest test build")))
+            {
+                _failures.Add($"settings updates, {name}: the fallback buttons are missing");
+            }
+
+            viewport.QueueFree();
+            await Frames(1);
+        }
+
+        // A late answer, after Settings closed, is ignored; screens opened while one check is in flight share it.
+        var pending = new List<Action<UpdateResult>>();
+        Updates.UseFetcher((_, done) => pending.Add(done));
+        var (first, _) = await BuildSettings();
+        first.QueueFree();
+        await Frames(1);
+        var (second, secondScreen) = await BuildSettings();
+        if (pending.Count != 1)
+        {
+            _failures.Add($"settings updates: {pending.Count} requests for two openings during one check (1 wanted)");
+        }
+
+        foreach (var done in pending.ToList())
+        {
+            done(FakeNewer); // reaches the closed screen (ignored) and the open one
+        }
+
+        var shown = Find<Label>(secondScreen).Any(l => l.Text == "v0.1.0-rc99 is available");
+        GD.Print($"Layout: settings updates, late answer: {pending.Count} request(s), open screen {(shown ? "updated" : "NOT updated")}, closed screen ignored");
+        if (!shown)
+        {
+            _failures.Add("settings updates: the open screen didn't show the answer of the check in flight");
+        }
+
+        second.QueueFree();
+        await Frames(1);
+        Updates.UseFetcher(null);
+    }
+
+    private async Task<(SubViewport Viewport, SettingsScreen Screen)> BuildSettings()
+    {
+        Ui.TextScale = 100;
+        var viewport = new SubViewport { Size = Device.PhoneCanvas, Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled };
+        var host = new Control { Theme = Ui.CreateTheme() };
+        AddChild(viewport);
+        viewport.AddChild(host);
+        host.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        var screen = new SettingsScreen();
+        host.AddChild(screen);
+        await Frames(2);
+        return (viewport, screen);
     }
 
     /// <summary>A welcome screen built off screen for the check, and whether it has finished (asked to go on).</summary>

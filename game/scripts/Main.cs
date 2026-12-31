@@ -218,6 +218,7 @@ public partial class Main : Control
         }
 
         Device.OrientationChanged += OnOrientationChanged;
+        Updates.UseFetcher(Updates.GitHub); // a normal launch only: the smoke test and the checks above never reach the network
         ShowWelcome(); // at every launch (LaunchOrder)
     }
 
