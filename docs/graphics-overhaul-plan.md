@@ -1,6 +1,6 @@
 # Graphics overhaul: plan
 
-> **Status: approved by the author (2026-12-29).** The decisions in section 7 are settled, except anti-aliasing (D8, step 7) and the character roster, picked from sketches in step 3 (D12). The facts come from `main` at `993994d`. The direction (what stays, what improves) is in [graphics-overhaul.md](graphics-overhaul.md); this document is the order of work. Accepted decisions become decision records.
+> **Status: approved by the author (2026-12-31).** The decisions in section 7 are settled, except anti-aliasing (D8, step 7) and the character roster, picked from sketches in step 3 (D12). The facts come from `main` at `993994d`. The direction (what stays, what improves) is in [graphics-overhaul.md](graphics-overhaul.md); this document is the order of work. Accepted decisions become decision records.
 
 ## 1. Goals and non-goals
 
@@ -112,19 +112,19 @@ Code steps go to the features or fixes role ([development-process.md](developmen
 
 | ID | Decision | Recommendation |
 |---|---|---|
-| D1 | Pass order | Author (2026-12-29): as recommended. Table, light and scene first; then seats around the table; characters; buttons, calls and prompt; cards; motion. |
-| D2 | Allow shaders | Author (2026-12-29): as recommended. Yes, each one measured on the phone against the baseline, recorded in a decision record after step 0c. |
-| D3 | Bundle a slab font | Author (2026-12-29): as recommended. Yes, an openly licensed slab font (Rockwell is a commercial font, not checked, so it isn't bundled); reviewed by the security gate as a new asset. |
-| D4 | A "Show frame rate" toggle in Settings | Author (2026-12-29): as recommended. Yes, off by default, so the author can measure on the phone without a special build. |
-| D5 | How "before and after" captures are taken | Author (2026-12-29): as recommended. Whatever step 0b proves works without covering the author's main screen; until then, only with the author's OK in the moment. |
-| D6 | The frame-rate margin each pass must keep | Author (2026-12-29): as recommended. At least 60 frames per second on the table screen on the author's phone, and no more than 10% below the step 0a baseline. |
-| D7 | Glow pulse | Author (2026-12-29): as recommended. On the current seat only; a playable-card glow only in assisted mode. |
-| D8 | 2D anti-aliasing | Author (2026-12-29): as recommended. Decide in step 7, after seeing the phone renders. |
-| D9 | The author's phone model | Author (2026-12-29): plan for a Pixel 5 (the author's call, without checking About phone). The author also has an iPhone 17; iOS testing waits until the author is happy with the game and chooses to pay for an Apple developer account. |
-| D10 | Releases | Author (2026-12-29): as recommended. One release candidate per pass. |
-| D11 | How the characters and scene are made | Author (2026-12-29): the source doesn't matter, only the quality. The table, buttons and cards stay drawn in code (sharp at every size). The character portraits and the scene behind the table may be drawn in code or be images from an image generator, whichever looks better on the phone. The author accepts that generated images may get little copyright protection. Still required: the art is original, never copied from or made to look like another game; the generator's terms allow commercial use; any new tool is the author's choice and reviewed before use; a decision record allows image files first; and new asset files get a security review. |
-| D12 | Who is in the character roster | Author (2026-12-29): the author picks from sketches. A starting set: the cowboy (Wild Jack), the cow and the pig from the court cards, the two horses from the Jokers, plus new Southern characters. |
-| D13 | Character choice for computer opponents | Author (2026-12-29): as recommended. A different character from the roster for each opponent, chosen at random. |
+| D1 | Pass order | Author (2026-12-31): as recommended. Table, light and scene first; then seats around the table; characters; buttons, calls and prompt; cards; motion. |
+| D2 | Allow shaders | Author (2026-12-31): as recommended. Yes, each one measured on the phone against the baseline, recorded in a decision record after step 0c. |
+| D3 | Bundle a slab font | Author (2026-12-31): as recommended. Yes, an openly licensed slab font (Rockwell is a commercial font, not checked, so it isn't bundled); reviewed by the security gate as a new asset. |
+| D4 | A "Show frame rate" toggle in Settings | Author (2026-12-31): as recommended. Yes, off by default, so the author can measure on the phone without a special build. |
+| D5 | How "before and after" captures are taken | Author (2026-12-31): as recommended. Whatever step 0b proves works without covering the author's main screen; until then, only with the author's OK in the moment. |
+| D6 | The frame-rate margin each pass must keep | Author (2026-12-31): as recommended. At least 60 frames per second on the table screen on the author's phone, and no more than 10% below the step 0a baseline. |
+| D7 | Glow pulse | Author (2026-12-31): as recommended. On the current seat only; a playable-card glow only in assisted mode. |
+| D8 | 2D anti-aliasing | Author (2026-12-31): as recommended. Decide in step 7, after seeing the phone renders. |
+| D9 | The author's phone model | Author (2026-12-31): plan for a Pixel 5 (the author's call, without checking About phone). The author also has an iPhone 17; iOS testing waits until the author is happy with the game and chooses to pay for an Apple developer account. |
+| D10 | Releases | Author (2026-12-31): as recommended. One release candidate per pass. |
+| D11 | How the characters and scene are made | Author (2026-12-31): the source doesn't matter, only the quality. The table, buttons and cards stay drawn in code (sharp at every size). The character portraits and the scene behind the table may be drawn in code or be images from an image generator, whichever looks better on the phone. The author accepts that generated images may get little copyright protection. Still required: the art is original, never copied from or made to look like another game; the generator's terms allow commercial use; any new tool is the author's choice and reviewed before use; a decision record allows image files first; and new asset files get a security review. |
+| D12 | Who is in the character roster | Author (2026-12-31): the author picks from sketches. A starting set: the cowboy (Wild Jack), the cow and the pig from the court cards, the two horses from the Jokers, plus new Southern characters. |
+| D13 | Character choice for computer opponents | Author (2026-12-31): as recommended. A different character from the roster for each opponent, chosen at random. |
 
 ## 8. Doc corrections found
 

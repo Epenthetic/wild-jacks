@@ -4,7 +4,7 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 
 ## [Unreleased]
 
-## [v0.1.0-rc16] - 2026-12-29
+## [v0.1.0-rc16] - 2026-12-31
 
 For Android testers: rc16 installs over rc15 and keeps your settings. The app now asks for the Internet permission, used only by the update check. Things to try: the new welcome screen at every launch; and Settings from the home screen, which checks GitHub for the newest release and offers "Download vX" when one is newer (on rc16 itself it should say you're up to date). The in-game Settings never checks.
 
