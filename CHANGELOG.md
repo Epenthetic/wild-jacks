@@ -4,6 +4,10 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 
 ## [Unreleased]
 
+## [v0.1.0-rc19] - 2027-01-01
+
+For Android testers: rc19 installs over rc18 and keeps your settings. New: the opponents sit around the far rim of the table on wooden chairs, the pile and your hand are bigger, and the table keeps a gentle oval on a sideways phone instead of stretching. With Settings > "Show frame rate" on, read it mid-game in landscape and upright, and once right after rotating; rc17 read 60 fps, slowest 18 ms (landscape) and 22 ms (upright).
+
 ### Changed
 
 - The opponents now sit around the far rim of the walnut table, each with a wooden chair drawn in code; their cards keep the displays the rules require (Standard, Stacked, Split, Overflow), now styled as a slightly tilted, overlapping fan; the draw and discard piles are bigger and centred on the table, and the hand shows bigger cards cut off at the bottom edge (below the table on an upright phone). The rules don't change. `--phone --layout-check` checks the seats, piles, hand, touch sizes, focus order and the four displays on all three tables (graphics plan step 2, [ADR 0068](docs/decisions/0068-seats-around-the-rim.md)).
