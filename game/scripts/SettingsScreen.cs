@@ -183,17 +183,16 @@ public partial class SettingsScreen : FitContainer
         {
             column.AddChild(Ui.Title("Updates", 26));
             column.AddChild(Ui.Hint($"Installed version: {Updates.InstalledVersion}"));
-            if (Updates.CheckEnabled)
-            {
-                AddUpdateCheck(column);
-            }
-
             var updates = new HFlowContainer(); // the buttons wrap onto a second line where the column is narrow
             updates.AddThemeConstantOverride("h_separation", 12);
             updates.AddThemeConstantOverride("v_separation", 12);
-            if (Updates.LatestDownloadUrl is { } latest)
+            if (Updates.CheckEnabled)
             {
-                updates.AddChild(Ui.Button("Download newest test build", () => OS.ShellOpen(latest), 18));
+                AddUpdateCheck(column, updates);
+            }
+            else
+            {
+                AddTestBuildButton(updates);
             }
 
             updates.AddChild(Ui.Button("All versions", () => OS.ShellOpen(Updates.AllReleasesUrl), 18));
@@ -216,21 +215,20 @@ public partial class SettingsScreen : FitContainer
     private void RaiseTextScaleChanged() => TextScaleChanged?.Invoke();
 
     /// <summary>
-    /// The update check's line and, when a newer version is out, its download button. Shows "Checking for updates…"
+    /// The update check's line and single download path (a newer version, or the fallback if the check fails).
+    /// Shows "Checking for updates…"
     /// until the result comes (at once when a recent one is cached); screen readers hear the result (a live region).
     /// A result that comes after this screen closed is ignored.
     /// </summary>
-    private void AddUpdateCheck(VBoxContainer column)
+    private void AddUpdateCheck(VBoxContainer column, HFlowContainer buttons)
     {
         var status = Ui.Label(UpdateCheck.CheckingText, 18);
         status.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         status.AccessibilityLive = AccessibilityServer.AccessibilityLiveMode.Polite;
         column.AddChild(status);
-        var download = new HBoxContainer();
-        column.AddChild(download);
         Updates.Check(this, result =>
         {
-            if (!IsInstanceValid(this) || !IsInsideTree() || !IsInstanceValid(status) || !IsInstanceValid(download))
+            if (!IsInstanceValid(this) || !IsInsideTree() || !IsInstanceValid(status) || !IsInstanceValid(buttons))
             {
                 return; // Settings closed (or was rebuilt) before the answer came
             }
@@ -240,9 +238,28 @@ public partial class SettingsScreen : FitContainer
             {
                 status.AddThemeColorOverride("font_color", Ui.Highlight);
                 var url = newer.Url; // Core accepts only this repository's release files, else the release page
-                download.AddChild(Ui.Button(UpdateCheck.DownloadLabel(newer), () => OS.ShellOpen(url), 18));
+                AddDownloadButton(buttons, UpdateCheck.DownloadLabel(newer), url);
+            }
+            else if (result is UpdateResult.Failed)
+            {
+                AddTestBuildButton(buttons);
             }
         });
+    }
+
+    private static void AddTestBuildButton(HFlowContainer buttons)
+    {
+        if (Updates.LatestDownloadUrl is { } latest)
+        {
+            AddDownloadButton(buttons, "Download newest test build", latest);
+        }
+    }
+
+    private static void AddDownloadButton(HFlowContainer buttons, string title, string url)
+    {
+        var download = Ui.Button(title, () => OS.ShellOpen(url), 18);
+        buttons.AddChild(download);
+        buttons.MoveChild(download, 0); // before All versions, even when the check finishes after the page opens
     }
 
     /// <summary>One card of each suit, to show what the card settings do.</summary>
