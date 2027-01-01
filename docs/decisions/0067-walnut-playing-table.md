@@ -1,6 +1,6 @@
 # 0067. A walnut playing table replaces the felt and rope
 
-- **Status:** Accepted (amends [0028](0028-southern-modern-art-drawn-in-code.md): the playing surface is now a walnut tabletop, not denim-teal felt edged in rope; amends [0065](0065-update-check-in-settings.md): Settings > Updates shows one download path per check result)
+- **Status:** Accepted (amends [0028](0028-southern-modern-art-drawn-in-code.md): the playing surface is now a walnut tabletop, not denim-teal felt edged in rope; amends [0065](0065-update-check-in-settings.md): Settings > Updates shows one download path per check result; the tabletop's shape and its drawn-once cache, including the amendment below, are superseded by [0069](0069-fixed-tilt-table-and-baked-saloon.md): one fixed 1.25:1 tilt in every layout, baked into a texture with the scene)
 - **Date:** 2026-12-31
 
 ## Context

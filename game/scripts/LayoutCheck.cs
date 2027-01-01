@@ -122,6 +122,50 @@ public partial class LayoutCheck : Node
         await CheckUpdateLines();
         await CheckFrameRateReadout();
         await CheckRimTables();
+        await CheckRotation();
+    }
+
+    private async Task CheckRotation()
+    {
+        var (viewport, screen, table) = BuildTable(Device.PhoneCanvas, 4, 130);
+        await Frames(10);
+        var scenery = Find<TableScenery>(screen).Single();
+        var plaques = screen.LayoutParts.Seats.GetChildren().ToArray();
+        var hand = Find<HandCard>(screen).ToArray();
+        var profile = OS.GetCmdlineUserArgs().Contains("--rotation-profile");
+        for (var i = 0; i < (profile ? 12 : 2); i++)
+        {
+            var portrait = i % 2 == 0;
+            var previousBake = scenery.BakeRevision;
+            var start = System.Diagnostics.Stopwatch.GetTimestamp();
+            viewport.Size = portrait ? Device.PhonePortraitCanvas : Device.PhoneCanvas;
+            Device.PreviewPortrait(portrait);
+            var sync = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            await Frames(1);
+            var first = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            await Frames(1);
+            var second = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds - first;
+            if (profile) GD.Print($"Rotation {i} ({(portrait ? "portrait" : "landscape")}): sync {sync:F3} ms, first {first:F3} ms, second {second:F3} ms");
+            await Frames(6);
+            var where = portrait ? "portrait after rotation" : "landscape after rotation";
+            if (scenery.BakeRevision != previousBake + 1 || scenery.DrawnRevision != scenery.BakeRevision
+                || scenery.Geometry.Upright != portrait || scenery.Geometry.Size != (Vector2)viewport.Size)
+            {
+                _failures.Add($"{where}: expected one scenery bake with the new size and orientation (saw {scenery.BakeRevision - previousBake})");
+            }
+            if (!plaques.SequenceEqual(screen.LayoutParts.Seats.GetChildren()) || !hand.SequenceEqual(Find<HandCard>(screen)))
+            {
+                _failures.Add($"{where}: rotation replaced live seat plaques or hand cards");
+            }
+            CheckTabletop(where, screen, screen.LayoutParts.Pile, screen.LayoutParts.Hand);
+        }
+        var revision = scenery.BakeRevision;
+        var view = table.View()!;
+        screen.RefreshSeats(view with { Seats = view.Seats.Select(s => s with { IsInspecting = !s.IsViewer }).ToArray() });
+        await Frames(5);
+        if (scenery.BakeRevision != revision) _failures.Add("live plaque text invalidated the scenery cache");
+        viewport.QueueFree();
+        await Frames(1);
     }
 
     private async Task CheckRimTables()
@@ -444,13 +488,19 @@ public partial class LayoutCheck : Node
         var surface = Find<TableSurface>(screen).Single();
         var (center, radii) = surface.TopEllipse;
         var toSurface = surface.GetGlobalTransform().AffineInverse();
+        var ratio = radii.X / radii.Y;
+        // All layouts must match the same projection within 0.01 of each other.
+        if (!(Mathf.Abs(ratio - 1.25f) <= 0.005f))
+        {
+            _failures.Add($"tabletop, {where}: ratio {ratio:0.000}:1 differs from the fixed 1.25:1 tilt");
+        }
 
         void CheckCenter(string name, Control control)
         {
             var point = toSurface * (control.GetGlobalTransform() * (control.Size * 0.5f));
             var normalized = (point - center) / radii;
             var distance = normalized.Length();
-            GD.Print($"Layout: tabletop, {where}: ratio {radii.X / radii.Y:0.000}:1, {name} centre {distance:0.000} (rim at 1)");
+            GD.Print($"Layout: tabletop, {where}: ratio {ratio:0.000}:1, {name} centre {distance:0.000} (rim at 1)");
             if (!(distance <= 1f))
             {
                 _failures.Add($"tabletop, {where}: {name} centre is outside the ellipse");

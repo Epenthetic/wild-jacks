@@ -72,8 +72,9 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0064 | [Welcome screen at launch](0064-welcome-screen-at-launch.md) | Accepted |
 | 0065 | [Update check in Settings](0065-update-check-in-settings.md) | Accepted, amended by 0067 |
 | 0066 | [Frame rate readout](0066-frame-rate-readout.md) | Accepted |
-| 0067 | [A walnut playing table replaces the felt and rope](0067-walnut-playing-table.md) | Accepted |
-| 0068 | [Opponents sit around the rim of the table](0068-seats-around-the-rim.md) | Accepted |
+| 0067 | [A walnut playing table replaces the felt and rope](0067-walnut-playing-table.md) | Accepted, partly superseded by 0069 |
+| 0068 | [Opponents sit around the rim of the table](0068-seats-around-the-rim.md) | Accepted, partly superseded by 0069 |
+| 0069 | [A fixed-tilt table in a baked saloon scene](0069-fixed-tilt-table-and-baked-saloon.md) | Accepted |
 
 ## Template
 

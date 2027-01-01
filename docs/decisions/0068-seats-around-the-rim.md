@@ -1,6 +1,6 @@
 # 0068. Opponents sit around the rim of the table
 
-- **Status:** Accepted (builds on [0067](0067-walnut-playing-table.md); keeps the displays of [0038](0038-playtest-1-table-information.md) and the layouts of [0036](0036-phone-landscape-layout.md) and [0041](0041-phone-portrait-layout.md); keeps controller navigation as in [0043](0043-controller-navigation.md))
+- **Status:** Accepted (builds on [0067](0067-walnut-playing-table.md); keeps the displays of [0038](0038-playtest-1-table-information.md) and the layouts of [0036](0036-phone-landscape-layout.md) and [0041](0041-phone-portrait-layout.md); keeps controller navigation as in [0043](0043-controller-navigation.md); the chair-drawing note is superseded by [0069](0069-fixed-tilt-table-and-baked-saloon.md): the chairs are now baked with the scene, and `RimSeats` only places the plaques)
 - **Date:** 2026-12-31
 
 ## Context
