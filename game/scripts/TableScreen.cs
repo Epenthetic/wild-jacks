@@ -20,7 +20,8 @@ public partial class TableScreen : Control
     private int _signature = int.MinValue;
     private IReadOnlyList<Card>? _awaitingSuitFor;
 
-    private readonly HFlowContainer _seats = new();
+    private readonly RimSeats _seats = new();
+    private readonly VBoxContainer _ownSeat = new();
     private readonly CardArt _pileCard = new() { SizeFlagsVertical = SizeFlags.ShrinkCenter };
     private readonly Label _tableInfo = Ui.Label("", 16);
     private readonly Label _turnInfo = Ui.Label("", 20, Ui.Highlight);
@@ -35,7 +36,7 @@ public partial class TableScreen : Control
     private string _announcedTurn = "";
     private readonly HBoxContainer _hand = new();
     private readonly ScrollContainer _handScroll = new() { VerticalScrollMode = ScrollContainer.ScrollMode.Disabled };
-    private readonly HBoxContainer _suitRow = new() { Visible = false };
+    private readonly GridContainer _suitRow = new() { Visible = false, SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
     private readonly VBoxContainer _plays = new();
     private readonly RichTextLabel _log = new() { ScrollFollowing = true, SizeFlagsVertical = SizeFlags.ExpandFill };
     private readonly CheckBox _withLastCard = new() { Text = "Say \"Last card\" with this play" };
@@ -115,10 +116,12 @@ public partial class TableScreen : Control
     }
 
     /// <summary>Hand card size (see <see cref="Ui.StyleCard{T}"/>): larger on phones, for fingertips.</summary>
-    private int CardSize => !_compact ? 26 : Device.Portrait ? 46 : 38; // portrait has height to spare
+    private int CardSize => !_compact ? 50 : Device.Portrait ? 60 : 48;
+    private int HandWindow => !_compact ? 154 : Device.Portrait ? 184 : 132;
+    private const int HandLiftRoom = 20;
 
     /// <summary>The smallest strip of an overlapped hand card left showing: enough for its corner and a tap.</summary>
-    private int MinCardStrip => _compact ? 46 : 40;
+    private int MinCardStrip => _compact ? 58 : 54;
 
     public TableScreen()
     {
@@ -223,8 +226,9 @@ public partial class TableScreen : Control
     private bool _carriedDrawer;
     private bool _carriedSettings;
 
-    /// <summary>For the layout check (<see cref="LayoutCheck"/>): the pile card, the hand's strip and the seats row.</summary>
+    /// <summary>For the layout check (<see cref="LayoutCheck"/>): the pile card, hand window and opponent seats.</summary>
     public (Control Pile, Control Hand, Control Seats) LayoutParts => (_pileCard, _handScroll, _seats);
+    internal Control LayoutSuitRow => _suitRow;
 
     /// <summary>
     /// A new table screen for the same game, after the text size changed: sizes are fixed when controls are built, so the
@@ -518,7 +522,7 @@ public partial class TableScreen : Control
             var columns = new HBoxContainer();
             columns.AddThemeConstantOverride("separation", 16);
             margin.AddChild(columns);
-            columns.AddChild(new TableSurface(BuildMain(), margin: 18));
+            columns.AddChild(BuildSurface(BuildRimDesktop(), upright: false));
             columns.AddChild(BuildSide());
         }
 
@@ -573,7 +577,7 @@ public partial class TableScreen : Control
         }
 
         _padHints.AutowrapMode = TextServer.AutowrapMode.WordSmart; // never widens the table
-        _padHints.CustomMinimumSize = new Vector2(280, 0);
+        _padHints.CustomMinimumSize = new Vector2(_compact && !Device.Portrait ? 0 : 280, 0);
         Controller.ModeChanged += OnInputModeChanged;
         OnInputModeChanged();
         _callOut.GetPopup().IdPressed += id => Send(new CallOut(_table.HumanSeat, (int)id));
@@ -670,9 +674,8 @@ public partial class TableScreen : Control
     private void CreateControls()
     {
         var buttonFont = _compact ? 20 : 18;
-        _pileCard.CustomMinimumSize = new Vector2(124, 172);
         CreatePileChoice(buttonFont);
-        _draw = Ui.StyleCard(new Button { TooltipText = "Draw a card" }, null, size: _compact ? 36 : 40, caption: "Draw");
+        _draw = Ui.StyleCard(new Button { TooltipText = "Draw a card" }, null, caption: "Draw");
         _draw.Pressed += () => Send(new DrawCard(_table.HumanSeat));
         _draw.SizeFlagsVertical = SizeFlags.ShrinkCenter;
 
@@ -682,13 +685,19 @@ public partial class TableScreen : Control
         }
 
         _suitRow.AddChild(Touch(Ui.Button("Cancel", () => { _awaitingSuitFor = null; _selectionVersion++; })));
-        _suitRow.AddThemeConstantOverride("separation", 8);
+        _suitRow.AddThemeConstantOverride("h_separation", 8);
+        _suitRow.AddThemeConstantOverride("v_separation", 8);
 
-        _handScroll.CustomMinimumSize = new Vector2(0, CardSize * 3.9f + 4);
-        _hand.AddThemeConstantOverride("separation", 6);
+        _handScroll.CustomMinimumSize = new Vector2(0, HandWindow);
+        _handScroll.HorizontalScrollMode = _compact ? ScrollContainer.ScrollMode.ShowNever : ScrollContainer.ScrollMode.Auto;
+        _handScroll.FollowFocus = true;
+        _handScroll.ClipContents = true;
         _hand.Alignment = BoxContainer.AlignmentMode.Center;
         _hand.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _handScroll.AddChild(_hand);
+        var handLift = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        handLift.AddThemeConstantOverride("margin_top", HandLiftRoom); // keep the lifted card and its focus outline in the window
+        handLift.AddChild(_hand);
+        _handScroll.AddChild(handLift);
         _handScroll.Resized += FitHand;
 
         _play = Touch(Ui.Button("Play selected", () => PlaySelected(null), buttonFont));
@@ -706,15 +715,17 @@ public partial class TableScreen : Control
             {
                 // A pill with a clear on/off look: the bare check icon is too small to see or tap on a phone.
                 box.AddThemeFontSizeOverride("font_size", Ui.FontSize(17));
-                box.CustomMinimumSize = new Vector2(0, 48);
+                Touch(box);
                 box.AddThemeStyleboxOverride("normal", Ui.Box(new Color(Art.LeatherDark, 0.6f), new Color(Art.Rope, 0.5f), radius: 10, margin: 8, borderWidth: 2));
                 box.AddThemeStyleboxOverride("hover", Ui.Box(new Color(Art.LeatherDark, 0.6f), Art.Rope, radius: 10, margin: 8, borderWidth: 2));
                 box.AddThemeStyleboxOverride("pressed", Ui.Box(Art.Leather, Art.Brass, radius: 10, margin: 8, borderWidth: 3));
                 box.AddThemeStyleboxOverride("hover_pressed", Ui.Box(Art.Leather, Art.Brass, radius: 10, margin: 8, borderWidth: 3));
             }
 
-            _withLastCard.Text = "Say \"Last card\" with play";
-            _withLock.Text = "Call \"Lock\" with play";
+            _withLastCard.Text = "Last card + play";
+            _withLock.Text = "Lock + play";
+            _withLastCard.AccessibilityName = "Say Last card with play";
+            _withLock.AccessibilityName = "Call Lock with play";
             _more = Touch(Ui.Button("☰ More", () => SetDrawer(!_drawer.Visible), 20));
             foreach (var label in new[] { _turnInfo, _status, _assist, _lastPlay, _padHints })
             {
@@ -732,7 +743,7 @@ public partial class TableScreen : Control
     /// <summary>The controls the phone layouts arrange; they live on when the phone turns and the layout is rebuilt.</summary>
     private IEnumerable<Control> PhoneControls() => new Control[]
     {
-        _seats, _more, _coach, _sayLastCard, _sayLock, _callOut, _draw, _pileCard, _tableInfo, _turnInfo, _lastPlay, _status, _assist,
+        _seats, _ownSeat, _more, _coach, _sayLastCard, _sayLock, _callOut, _draw, _pileCard, _tableInfo, _turnInfo, _lastPlay, _status, _assist,
         _suitRow, _play, _accept, _endTurn, _withLastCard, _withLock, _handScroll, _padHints,
     };
 
@@ -751,11 +762,8 @@ public partial class TableScreen : Control
         }
 
         var upright = Device.Portrait;
-        _pileCard.CustomMinimumSize = upright ? new Vector2(156, 216) : new Vector2(124, 172);
-        var drawSize = upright ? 50 : 36;
-        _draw.CustomMinimumSize = new Vector2(drawSize * 2.8f, drawSize * 3.9f);
-        _handScroll.CustomMinimumSize = new Vector2(0, CardSize * 3.9f + 4);
-        _phoneLayout = new TableSurface(upright ? BuildPortrait() : BuildCompact(), margin: 10, upright: upright);
+        _handScroll.CustomMinimumSize = new Vector2(0, HandWindow);
+        _phoneLayout = BuildSurface(upright ? BuildRimPortrait() : BuildRimLandscape(), upright);
         _margin.AddChild(_phoneLayout);
     }
 
@@ -796,60 +804,7 @@ public partial class TableScreen : Control
         return control;
     }
 
-    private Control BuildMain()
-    {
-        var main = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        main.AddThemeConstantOverride("separation", 12);
-
-        _seats.AddThemeConstantOverride("h_separation", 12);
-        _seats.AddThemeConstantOverride("v_separation", 8);
-        _seats.Alignment = FlowContainer.AlignmentMode.Center;
-        main.AddChild(_seats);
-
-        var center = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, SizeFlagsVertical = SizeFlags.ExpandFill };
-        center.AddThemeConstantOverride("separation", 24);
-        center.AddChild(_draw);
-        center.AddChild(_pileCard);
-        var info = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        info.AddChild(_tableInfo);
-        info.AddChild(_turnInfo);
-        info.AddChild(_coach);
-        center.AddChild(info);
-        main.AddChild(center);
-
-        main.AddChild(_status);
-        main.AddChild(_assist);
-        main.AddChild(_suitRow);
-        main.AddChild(_handScroll);
-
-        // Rows wrap, so larger text sizes (ADR 0042) don't push the side panel off screen.
-        var turnActions = new HFlowContainer();
-        turnActions.AddThemeConstantOverride("h_separation", 8);
-        turnActions.AddThemeConstantOverride("v_separation", 8);
-        turnActions.AddChild(_play);
-        turnActions.AddChild(_accept);
-        turnActions.AddChild(_endTurn);
-        turnActions.AddChild(_withLastCard);
-        turnActions.AddChild(_withLock);
-        main.AddChild(turnActions);
-
-        var anyTime = new HFlowContainer();
-        anyTime.AddThemeConstantOverride("h_separation", 8);
-        anyTime.AddThemeConstantOverride("v_separation", 8);
-        anyTime.AddChild(_sayLastCard);
-        anyTime.AddChild(_sayLock);
-        anyTime.AddChild(_callOut);
-        foreach (var tool in HandTools())
-        {
-            anyTime.AddChild(tool);
-        }
-
-        main.AddChild(anyTime);
-        main.AddChild(_padHints);
-        return main;
-    }
-
-    /// <summary>Hand display, moving and sorting: in the bottom row on wide screens, in the drawer on phones.</summary>
+    /// <summary>Hand display, moving and sorting: beside the hand on desktop, in the drawer on phones.</summary>
     private IEnumerable<Control> HandTools()
     {
         yield return _display;
@@ -858,102 +813,7 @@ public partial class TableScreen : Control
         yield return Touch(Ui.Button("Sort", SortHand, _compact ? 20 : 16));
     }
 
-    /// <summary>
-    /// The phone layout: seats across the top, announcements under the left thumb, turn actions under the right thumb,
-    /// the pile and table info between them, and the hand along the bottom (ADR 0036).
-    /// </summary>
-    private Control BuildCompact()
-    {
-        var main = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        main.AddThemeConstantOverride("separation", 8);
-
-        var top = new HBoxContainer();
-        top.AddThemeConstantOverride("separation", 8);
-        _seats.AddThemeConstantOverride("h_separation", 8);
-        _seats.AddThemeConstantOverride("v_separation", 6);
-        _seats.Alignment = FlowContainer.AlignmentMode.Center;
-        _seats.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        top.AddChild(_seats);
-        _more.SizeFlagsVertical = SizeFlags.ShrinkBegin;
-        top.AddChild(_more);
-        main.AddChild(top);
-
-        var middle = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        middle.AddThemeConstantOverride("separation", 16);
-        middle.AddChild(ThumbColumn(_sayLastCard, _sayLock, _callOut));
-
-        var center = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, Alignment = BoxContainer.AlignmentMode.Center };
-        center.AddThemeConstantOverride("separation", 16);
-        center.AddChild(_draw);
-        center.AddChild(_pileCard);
-        var info = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        info.AddThemeConstantOverride("separation", 4);
-        foreach (var control in new Control[] { _tableInfo, _turnInfo, _coach, _lastPlay, _status, _assist, _suitRow, _padHints })
-        {
-            info.AddChild(control);
-        }
-
-        foreach (var label in new[] { _tableInfo, _turnInfo, _lastPlay, _status, _assist, _padHints })
-        {
-            label.HorizontalAlignment = HorizontalAlignment.Left; // the portrait layout centers them
-        }
-
-        _suitRow.Alignment = BoxContainer.AlignmentMode.Begin;
-
-        center.AddChild(info);
-        middle.AddChild(center);
-        middle.AddChild(ThumbColumn(_play, _accept, _endTurn, _withLastCard, _withLock));
-        main.AddChild(middle);
-        main.AddChild(_handScroll);
-        return main;
-    }
-
-    /// <summary>
-    /// The phone held upright, for tables of up to <see cref="Device.MaxPortraitPlayers"/> players: seats on top, the pile
-    /// and table info in the middle, then the "with play" toggles, two rows of buttons within thumb reach, and the hand
-    /// along the bottom (ADR 0041).
-    /// </summary>
-    private Control BuildPortrait()
-    {
-        var main = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        main.AddThemeConstantOverride("separation", 10);
-
-        var top = new HBoxContainer();
-        top.AddThemeConstantOverride("separation", 8);
-        _seats.AddThemeConstantOverride("h_separation", 8);
-        _seats.AddThemeConstantOverride("v_separation", 6);
-        _seats.Alignment = FlowContainer.AlignmentMode.Center;
-        _seats.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        top.AddChild(_seats);
-        _more.SizeFlagsVertical = SizeFlags.ShrinkBegin;
-        top.AddChild(_more);
-        main.AddChild(top);
-
-        var table = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill, Alignment = BoxContainer.AlignmentMode.Center };
-        table.AddThemeConstantOverride("separation", 12);
-        var pile = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        pile.AddThemeConstantOverride("separation", 32);
-        pile.AddChild(_draw);
-        pile.AddChild(_pileCard);
-        table.AddChild(pile);
-        foreach (var label in new[] { _tableInfo, _turnInfo, _lastPlay, _status, _assist, _padHints })
-        {
-            label.HorizontalAlignment = HorizontalAlignment.Center;
-            table.AddChild(label);
-        }
-
-        table.AddChild(_coach);
-
-        main.AddChild(table);
-        _suitRow.Alignment = BoxContainer.AlignmentMode.Center;
-        main.AddChild(_suitRow);
-        main.AddChild(ButtonRow(_withLastCard, _withLock));
-        main.AddChild(ButtonRow(_sayLastCard, _sayLock, _callOut));
-        main.AddChild(ButtonRow(_play, _accept, _endTurn));
-        main.AddChild(_handScroll);
-        return main;
-    }
-
+    /// <summary>Even-width thumb controls for the upright table.</summary>
     private static HBoxContainer ButtonRow(params Control[] controls)
     {
         var row = new HBoxContainer();
@@ -1551,15 +1411,15 @@ public partial class TableScreen : Control
             return null;
         }
 
-        var rect = button.GetGlobalRect(); // captured now: the button is replaced on the next refresh
+        var rect = new Rect2(button.GlobalPosition, new Vector2(button.Size.X, CardSize * 3.9f)); // before the button is replaced
         return () => rect;
     }
 
     private Rect2? HandLandingRect()
     {
         var size = new Vector2(CardSize * 2.8f, CardSize * 3.9f);
-        var area = ((Control)_hand.GetParent()).GetGlobalRect();
-        return new Rect2(area.GetCenter() - size / 2, size);
+        var area = _handScroll.GetGlobalRect();
+        return new Rect2(new Vector2(area.GetCenter().X - size.X / 2, area.Position.Y + HandLiftRoom), size);
     }
 
     // ------------------------------------------------------------------ refresh
@@ -1586,20 +1446,24 @@ public partial class TableScreen : Control
         }
     }
 
-    private void RefreshSeats(TableView view)
+    internal void RefreshSeats(TableView view)
     {
         Ui.Clear(_seats);
-        foreach (var seat in view.Seats)
+        Ui.Clear(_ownSeat);
+        // Keep the clockwise order relative to the viewer, independent of the current direction of play.
+        foreach (var seat in view.Seats.OrderBy(s => (s.Player - view.Viewer + view.Seats.Count) % view.Seats.Count))
         {
-            var box = new VBoxContainer { CustomMinimumSize = new Vector2(_compact ? 150 : 170, 0) };
-            box.AddThemeConstantOverride("separation", _compact ? 2 : 4);
+            var box = new VBoxContainer();
+            box.AddThemeConstantOverride("separation", 2);
             // The turn marker shows the current player by shape too, not only by the highlight color (ADR 0033).
             var title = (seat.IsCurrent ? "▶ " : "") + seat.Name + (seat.IsDealer ? (_compact ? " (D)" : "  (dealer)") : "");
-            box.AddChild(Ui.Title(title, _compact ? 18 : 19, seat.IsCurrent ? Ui.Highlight : Art.Cream));
+            var name = Ui.Title(title, _compact ? 18 : 19, seat.IsCurrent ? Ui.Highlight : Art.Cream);
+            name.HorizontalAlignment = HorizontalAlignment.Center;
+            box.AddChild(name);
 
             // No card counts: players see each hand only as it's displayed, and keep track themselves (hand displays).
-            var detail = new HBoxContainer();
-            detail.AddThemeConstantOverride("separation", 10);
+            var detail = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+            detail.AddThemeConstantOverride("separation", 6);
             if (seat.InGame && seat.Status is null or PlayerStatus.Active)
             {
                 detail.AddChild(HandBacks(seat));
@@ -1618,16 +1482,22 @@ public partial class TableScreen : Control
                 box.AddChild(Ui.Label("Inspecting a play", 14, Ui.Highlight)); // everyone sees who is inspecting
             }
 
-            var panel = Ui.PanelOf(box, new Color(Art.LeatherDark, 0.95f), seat.IsCurrent ? Ui.Highlight : null);
-            if (_compact)
-            {
-                ((StyleBoxFlat)panel.GetThemeStylebox("panel")).SetContentMarginAll(7);
-            }
-
+            var panel = Ui.PanelOf(box, Art.WalnutLight, seat.IsCurrent ? Ui.Highlight : Art.Rope.Darkened(0.38f));
+            ((StyleBoxFlat)panel.GetThemeStylebox("panel")).SetContentMarginAll(6);
+            panel.MouseFilter = MouseFilterEnum.Ignore;
             _seatPanels[seat.Player] = panel;
             _seatLooks[seat.Player] = (seat.Name, seat.IsReviewing); // the eye above the seat follows this (UpdateEyes)
-            _seats.AddChild(panel);
+            if (seat.IsViewer)
+            {
+                panel.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+                _ownSeat.AddChild(panel);
+            }
+            else
+            {
+                _seats.AddChild(panel);
+            }
         }
+        _seats.PlaceRequested?.Invoke();
     }
 
     /// <summary>
@@ -1638,7 +1508,7 @@ public partial class TableScreen : Control
     {
         var size = _compact ? new Vector2(16, 23) : new Vector2(18, 26);
         var row = new HBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        row.AddThemeConstantOverride("separation", 4);
+        row.AddThemeConstantOverride("separation", 6);
         if (seat.HasStack)
         {
             row.AddChild(StackOfBacks(size));
@@ -1647,11 +1517,18 @@ public partial class TableScreen : Control
         var spread = seat.Display == HandDisplay.Overflow ? _table.Options.OverflowHandSize : seat.SpreadCards;
         if (spread > 0)
         {
-            var fan = new HBoxContainer();
-            fan.AddThemeConstantOverride("separation", -(int)(size.X * 0.45f));
+            var step = size.X * 0.46f;
+            var fan = new Control { CustomMinimumSize = new Vector2(size.X + step * (spread - 1) + 8, size.Y + 7), MouseFilter = MouseFilterEnum.Ignore };
             for (var i = 0; i < spread; i++)
             {
-                fan.AddChild(new CardArt { CustomMinimumSize = size });
+                var across = spread == 1 ? 0f : 2f * i / (spread - 1) - 1f;
+                fan.AddChild(new CardArt
+                {
+                    Size = size,
+                    Position = new Vector2(4 + i * step, 1 + 3 * across * across),
+                    PivotOffset = size * 0.5f,
+                    Rotation = spread == 1 ? -0.13f : across * 0.22f,
+                });
             }
 
             row.AddChild(fan);
@@ -1695,7 +1572,7 @@ public partial class TableScreen : Control
         _draw.AccessibilityName = view.DrawPileCount == 0 ? "Draw pile, empty" : "Draw pile";
     }
 
-    private void RefreshHand(TableView view)
+    internal void RefreshHand(TableView view)
     {
         // Keep controller focus on the same card (or the same place) across the rebuild.
         var focused = GetViewport().GuiGetFocusOwner();
@@ -1711,6 +1588,14 @@ public partial class TableScreen : Control
                 order >= 0 ? $"{order + 1}" : null,
                 selected: order >= 0,
                 size: CardSize);
+            // Crop the artwork, not the exposed index, badge or interactive strip.
+            if (Ui.ArtOf(button) is { } art)
+            {
+                art.BottomCrop = CardSize * 3.9f - HandWindow + HandLiftRoom;
+                art.OffsetBottom = art.BottomCrop;
+            }
+            button.CustomMinimumSize = new Vector2(button.CustomMinimumSize.X, HandWindow - HandLiftRoom);
+            button.SizeFlagsVertical = SizeFlags.ShrinkBegin;
             var card = slot.Card;
             button.Pressed += () => ToggleSelected(card);
             if (_table.Lesson is { CardsToPlay: { Count: > 0 } wanted } && !wanted.Contains(card))
@@ -1718,7 +1603,13 @@ public partial class TableScreen : Control
                 button.Modulate = new Color(0.5f, 0.5f, 0.5f); // the practice round asks for other cards; not see-through, as cards overlap
             }
 
+            var previous = _hand.GetChildCount() > 0 ? _hand.GetChild<HandCard>(_hand.GetChildCount() - 1) : null;
             _hand.AddChild(button);
+            if (previous is not null)
+            {
+                previous.FocusNeighborRight = previous.GetPathTo(button);
+                button.FocusNeighborLeft = button.GetPathTo(previous);
+            }
             FlipIn(button, card);
             if (focusedCard == card)
             {
@@ -1740,9 +1631,8 @@ public partial class TableScreen : Control
         var count = _hand.GetChildCount();
         var width = _handScroll.Size.X > 0 ? _handScroll.Size.X : GetViewportRect().Size.X - 80;
         var card = CardSize * 2.8f;
-        var separation = count <= 1 ? 6 : (width - 4 - count * card) / (count - 1);
-        _hand.AddThemeConstantOverride("separation", (int)Math.Clamp(separation, MinCardStrip - card, 6));
-        _handScroll.ClipContents = separation < MinCardStrip - card; // only when it scrolls, so lifted cards keep their tops
+        var separation = count <= 1 ? 0 : (width - 4 - count * card) / (count - 1);
+        _hand.AddThemeConstantOverride("separation", (int)Math.Ceiling(Math.Clamp(separation, MinCardStrip - card, -card * 0.18f)));
     }
 
     private void RefreshPlays(TableView view)

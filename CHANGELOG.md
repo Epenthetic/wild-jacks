@@ -4,6 +4,10 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 
 ## [Unreleased]
 
+### Changed
+
+- The opponents now sit around the far rim of the walnut table, each with a wooden chair drawn in code; their cards keep the displays the rules require (Standard, Stacked, Split, Overflow), now styled as a slightly tilted, overlapping fan; the draw and discard piles are bigger and centred on the table, and the hand shows bigger cards cut off at the bottom edge (below the table on an upright phone). The rules don't change. `--phone --layout-check` checks the seats, piles, hand, touch sizes, focus order and the four displays on all three tables (graphics plan step 2, [ADR 0068](docs/decisions/0068-seats-around-the-rim.md)).
+
 ### Fixed
 
 - The table no longer stretches into a long oval on a sideways phone or a wide window: the walnut tabletop is at most 1.35 times wider than tall, upright stays round, and `--phone --layout-check` checks that the pile (and, except upright, the hand row) is centred on the wood ([ADR 0067](docs/decisions/0067-walnut-playing-table.md)).

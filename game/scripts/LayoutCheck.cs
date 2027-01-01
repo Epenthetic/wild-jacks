@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
+using WildJacks.Core.Cards;
+using WildJacks.Core.Play;
+using WildJacks.Core.Rules;
 using WildJacks.Core.Updates;
 
 namespace WildJacks.Game;
@@ -45,7 +48,10 @@ public partial class LayoutCheck : Node
         }
         else
         {
-            GD.PrintErr($"Layout check failed: {string.Join("; ", _failures)}");
+            foreach (var failure in _failures)
+            {
+                GD.PrintErr($"Layout check failed: {failure}");
+            }
             GetTree().Quit(1);
         }
     }
@@ -115,6 +121,140 @@ public partial class LayoutCheck : Node
         await CheckWelcome();
         await CheckUpdateLines();
         await CheckFrameRateReadout();
+        await CheckRimTables();
+    }
+
+    private async Task CheckRimTables()
+    {
+        var layouts = new (string Name, bool Phone, bool Portrait, Vector2I Canvas, int Players)[]
+        {
+            ("desktop", false, false, new Vector2I(1440, 900), GameOptions.MaxPlayers),
+            ("phone landscape", true, false, Device.PhoneCanvas, GameOptions.MaxPlayers),
+            ("phone landscape 20:9", true, false, new Vector2I(1333, 600), GameOptions.MaxPlayers),
+            ("phone portrait", true, true, Device.PhonePortraitCanvas, Device.MaxPortraitPlayers),
+        };
+        foreach (var (name, phone, portrait, canvas, maxPlayers) in layouts)
+        {
+            Device.PreviewPhone(phone);
+            Device.PreviewPortrait(portrait);
+            for (var players = 2; players <= maxPlayers; players++)
+            {
+                foreach (var percent in PlayerSettings.TextScales)
+                {
+                    var where = $"{name}, {players} players, text {percent}%";
+                    var (viewport, screen, table) = BuildTable(canvas, players, percent);
+                    await Frames(6);
+                    screen.SetProcess(false);
+                    var view = table.View()!;
+                    var large = table.Options.OverflowHandSize;
+                    // Stress the visuals with the widest Standard fan without changing the table's game state.
+                    screen.RefreshSeats(view with
+                    {
+                        Seats = view.Seats.Select(s => s with
+                        {
+                            Display = HandDisplay.Standard, HasStack = false, SpreadCards = large - 1, IsInspecting = !s.IsViewer,
+                        }).ToArray(),
+                    });
+                    screen.RefreshHand(view with { MyHand = Deck.CreateStandard().Take(24).Select(c => new HandSlot(c, true)).ToArray() });
+                    await Frames(5);
+                    CheckRimGeometry(where, canvas, screen, players, large - 1);
+
+                    if (players == maxPlayers && percent == PlayerSettings.TextScales.Max())
+                    {
+                        var hand = (ScrollContainer)screen.LayoutParts.Hand;
+                        hand.ScrollHorizontal = (int)hand.GetHScrollBar().MaxValue;
+                        await Frames(2);
+                        if (hand.ScrollHorizontal <= 0 || !hand.GetGlobalRect().Encloses(Find<HandCard>(hand).Last().GetGlobalRect()))
+                        {
+                            _failures.Add($"{where}: scrolling cannot reveal the far end of the long hand");
+                        }
+
+                        screen.LayoutSuitRow.Show();
+                        await Frames(3);
+                        CheckRimGeometry($"{where}, suit selection", canvas, screen, players, large - 1);
+                        CheckPublicDisplays(where, screen, view, large);
+                    }
+
+                    viewport.QueueFree();
+                    await Frames(1);
+                }
+            }
+        }
+        Device.PreviewPhone(true);
+        Device.PreviewPortrait(false);
+    }
+
+    private void CheckRimGeometry(string where, Vector2I canvas, TableScreen screen, int players, int backs)
+    {
+        var (pile, hand, seats) = screen.LayoutParts;
+        var draw = Find<Button>(screen).Single(b => b.AccessibilityName.StartsWith("Draw pile", StringComparison.Ordinal));
+        var pileBox = pile.GetGlobalRect().Merge(draw.GetGlobalRect());
+        var board = new Rect2(Vector2.Zero, canvas);
+        var plaques = seats.GetChildren().OfType<Control>().ToArray();
+        var rectangles = plaques.Select(s => s.GetGlobalRect()).ToArray();
+        var surface = Find<TableSurface>(screen).Single();
+        var (center, radii) = surface.TopEllipse;
+        var toSurface = surface.GetGlobalTransform().AffineInverse();
+        var cards = Find<HandCard>(screen).ToArray();
+        var handBox = hand.GetGlobalRect();
+        var strip = cards.Zip(cards.Skip(1), (a, b) => b.GlobalPosition.X - a.GlobalPosition.X).Min();
+        var controls = Find<BaseButton>(screen).Where(b => b.IsVisibleInTree() && b is not HandCard).ToArray();
+        GD.Print($"Layout: rim, {where}: plaques {string.Join(", ", rectangles.Select(r => $"{r.Size.X:0}x{r.Size.Y:0}"))}; draw/discard each {pile.Size.X:0}x{pile.Size.Y:0}; "
+            + $"hand viewport {hand.Size.X:0}x{hand.Size.Y:0}, card art {Ui.ArtOf(cards[0])!.Size.X:0}x{Ui.ArtOf(cards[0])!.Size.Y:0}, strip {strip:0} px");
+
+        if (rectangles.Length != players - 1 || !board.Encloses(pileBox) || !board.Encloses(handBox) || pileBox.Intersects(handBox))
+        {
+            _failures.Add($"{where}: wrong seat count or the piles/hand are off screen or overlap: {pileBox}, {handBox}");
+        }
+
+        for (var i = 0; i < rectangles.Length; i++)
+        {
+            var rect = rectangles[i];
+            var point = (toSurface * rect.GetCenter() - center) / radii;
+            if (!board.Encloses(rect) || rect.Intersects(pileBox) || rect.Intersects(handBox)
+                || rectangles.Take(i).Any(other => other.Intersects(rect))
+                || (i > 0 && rect.GetCenter().X <= rectangles[i - 1].GetCenter().X)
+                || point.Y >= 0 || point.Length() is < 0.90f or > 1.10f
+                || Find<CardArt>(plaques[i]).Count() != backs || Find<Control>(plaques[i]).Any(c => c.FocusMode != Control.FocusModeEnum.None))
+            {
+                _failures.Add($"{where}: opponent plaque {i + 1} {rect}, rim distance {point.Length():0.000}, clipped/overlapping/out of order, wrong fan, or focusable");
+            }
+        }
+
+        foreach (var button in controls)
+        {
+            var rect = button.GetGlobalRect();
+            if (rectangles.Any(seat => seat.Intersects(rect)) || (button != draw && pileBox.Intersects(rect)) || handBox.Intersects(rect)
+                || (Device.Phone && (rect.Size.X < 58 || rect.Size.Y < 58 || !board.Encloses(rect))))
+            {
+                _failures.Add($"{where}: '{(button is Button b && b.Text.Length > 0 ? b.Text : button.AccessibilityName)}' ({rect}) overlaps seats/piles/hand, is off screen or is smaller than 58 px");
+            }
+        }
+
+        if (!hand.ClipContents || Ui.ArtOf(cards[0])!.Size.Y <= cards[0].Size.Y
+            || (Device.Phone && (strip < 58 || cards[0].Size.Y < 58 || pile.Size.X < 58 || pile.Size.Y < 58))
+            || cards.Zip(cards.Skip(1), (a, b) => a.GetNodeOrNull(a.FocusNeighborRight) == b && b.GetNodeOrNull(b.FocusNeighborLeft) == a).Any(valid => !valid))
+        {
+            _failures.Add($"{where}: hand crop, exposed touch strips, or adjacent hand focus links failed");
+        }
+        CheckTabletop(where, screen, pile, hand);
+    }
+
+    private void CheckPublicDisplays(string where, TableScreen screen, TableView view, int overflow)
+    {
+        foreach (var (display, spread, stack, visible) in new[]
+        {
+            (HandDisplay.Stacked, 0, true, 3), // one back with two layers of fixed thickness
+            (HandDisplay.Split, 5, true, 8),
+            (HandDisplay.Overflow, overflow + 2, false, overflow),
+        })
+        {
+            screen.RefreshSeats(view with { Seats = view.Seats.Select(s => s with { Display = display, SpreadCards = spread, HasStack = stack }).ToArray() });
+            if (screen.LayoutParts.Seats.GetChildren().Any(seat => Find<CardArt>(seat).Count() != visible))
+            {
+                _failures.Add($"{where}: {display} fan does not preserve the public display");
+            }
+        }
     }
 
     /// <summary>
@@ -207,8 +347,7 @@ public partial class LayoutCheck : Node
         Device.PreviewPortrait(false);
     }
 
-    /// <summary>One table layout: tabletop containment and readout clearance against the hand, pile and buttons.</summary>
-    private async Task CheckReadoutOnTable(string where, Vector2I canvas, int players, int percent)
+    private (SubViewport Viewport, TableScreen Screen, LocalTable Table) BuildTable(Vector2I canvas, int players, int percent)
     {
         Ui.TextScale = percent;
         var viewport = new SubViewport { Size = canvas, Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled };
@@ -216,14 +355,21 @@ public partial class LayoutCheck : Node
         AddChild(viewport);
         viewport.AddChild(host);
         host.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        var table = new WildJacks.Core.Play.LocalTable(WildJacks.Core.Rules.GameOptions.Quick, players, humanSeat: 0, new Random(7));
-        if (table.Stage == WildJacks.Core.Play.TableStage.ChoosingDealSize)
+        var table = new LocalTable(GameOptions.Quick, players, humanSeat: 0, new Random(7));
+        if (table.Stage == TableStage.ChoosingDealSize)
         {
-            table.ChooseDealSize(WildJacks.Core.Rules.DealSizes.Default);
+            table.ChooseDealSize(DealSizes.Default);
         }
 
         var screen = new TableScreen(table) { TimeScale = 0.01 }; // nearly frozen, so the hand doesn't change mid-check
         host.AddChild(screen);
+        return (viewport, screen, table);
+    }
+
+    /// <summary>One table layout: tabletop containment and readout clearance against the hand, pile and buttons.</summary>
+    private async Task CheckReadoutOnTable(string where, Vector2I canvas, int players, int percent)
+    {
+        var (viewport, screen, _) = BuildTable(canvas, players, percent);
         var readout = new FrameRateReadout { LayoutOverride = (Device.Phone, Device.Portrait) };
         viewport.AddChild(readout);
         await Frames(10);

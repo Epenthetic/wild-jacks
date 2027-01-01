@@ -21,6 +21,9 @@ public partial class CardArt : Control
         MouseFilter = MouseFilterEnum.Ignore;
     }
 
+    /// <summary>The part of a full-size hand face below its visible window.</summary>
+    internal float BottomCrop { get; set; }
+
     public Card? Card
     {
         get => _card;
@@ -100,7 +103,7 @@ public partial class CardArt : Control
         if (Badge is { } badge)
         {
             var r = Mathf.Max(9, Size.X * 0.17f);
-            var c = body.Position + new Vector2(r * 1.05f, body.Size.Y - r * 1.05f);
+            var c = body.Position + new Vector2(r * 1.05f, body.Size.Y - BottomCrop - r * 1.05f);
             DrawCircle(c, r, Art.Brass);
             DrawCircle(c, r, Art.Ink, false, 2, true);
             DrawCentered(Art.Slab, badge, c, (int)(r * 1.5f), Colors.Black);
@@ -174,12 +177,13 @@ public partial class CardArt : Control
         DrawPolyline(Close(Art.RoundedRect(body.Grow(-border / 2), radius - border / 2)), Colors.Black, border, true);
 
         var indexCenter = body.Position.X + w * 0.2f;
+        var indexHeight = h - BottomCrop - (Badge is not null && BottomCrop > 0 ? w * 0.34f : 0);
         var main = new Rect2(body.Position + new Vector2(w * 0.39f, h * 0.94f - w * 0.52f), new Vector2(w * 0.56f, w * 0.52f));
         if (card.IsJoker)
         {
             for (var i = 0; i < 5; i++)
             {
-                DrawFitted("JOKER"[i].ToString(), new Vector2(indexCenter, body.Position.Y + h * (0.14f + 0.18f * i)), (int)(h * 0.2f), w * 0.26f, Art.ContrastRed);
+                DrawFitted("JOKER"[i].ToString(), new Vector2(indexCenter, body.Position.Y + indexHeight * (0.14f + 0.18f * i)), (int)(indexHeight * 0.2f), w * 0.26f, Art.ContrastRed);
             }
 
             Art.DrawJoker(this, new Rect2(body.Position + new Vector2(w * 0.39f, h * 0.2f), new Vector2(w * 0.54f, h * 0.6f)), card.Joker);
@@ -188,8 +192,10 @@ public partial class CardArt : Control
 
         var suit = card.Suit!.Value;
         var ink = Art.SuitColor(suit);
-        DrawFitted(RankText(card.Rank), new Vector2(indexCenter, body.Position.Y + h * 0.18f), (int)(h * 0.35f), w * 0.31f, ink);
-        Art.DrawSuit(this, suit, new Vector2(indexCenter, body.Position.Y + h * 0.5f), h * 0.2f);
+        var rankY = BottomCrop > 0 ? indexHeight * 0.25f : h * 0.18f;
+        var pipY = BottomCrop > 0 ? indexHeight * 0.71f : h * 0.5f;
+        DrawFitted(RankText(card.Rank), new Vector2(indexCenter, body.Position.Y + rankY), (int)Mathf.Min(h * 0.35f, indexHeight * 0.45f), w * 0.31f, ink);
+        Art.DrawSuit(this, suit, new Vector2(indexCenter, body.Position.Y + pipY), Mathf.Min(h * 0.2f, indexHeight * 0.33f));
         if (!DrawPicture(card.Rank, suit, main))
         {
             Art.DrawSuit(this, suit, main.GetCenter(), main.Size.Y);
