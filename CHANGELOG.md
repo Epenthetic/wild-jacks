@@ -4,6 +4,10 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 
 ## [Unreleased]
 
+## [v0.1.0-rc20] - 2027-01-01
+
+For Android testers: rc20 installs over rc19 and keeps your settings. New: the table keeps the same slight tilt in every orientation, and a simple saloon scene (plank floor, lantern light, soft shadows, a back wall when sideways) sits behind it. With Settings > "Show frame rate" on, read it mid-game in landscape and upright, and once right after rotating; rc17 read slowest 18 ms (landscape) and 22 ms (upright), rc19 21 ms and 24 ms, and about 185 ms right after rotating.
+
 ### Changed
 
 - The table keeps one slight, fixed tilt: the walnut tabletop is the same 1.25:1 oval on the desktop, on a sideways phone and upright, instead of round upright and wider elsewhere, and it now stands on a pedestal in a simple saloon drawn in code (plank floor, a warm lantern wash with a dark vignette, and on wider screens a panelled wall, a bar shelf and a hanging lantern), with soft contact shadows under the table, the chairs and the piles. No shader, no 3D and no image files. `--phone --layout-check` checks the common 1.25:1 ratio on every table (graphics plan steps 1 and 2, [ADR 0069](docs/decisions/0069-fixed-tilt-table-and-baked-saloon.md)).
