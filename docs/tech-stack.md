@@ -72,7 +72,8 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 # rate readout: the saved-value rule, that no
 # readout exists during the check, "Show frame rate" in both Settings, on/off adding and freeing it, and its place on the
 # desktop, phone landscape and phone portrait tables at every text size (on screen, clear of the pile, the hand and every
-# button), and prints "Layout check passed." (ADR 0062, 0064, 0065, 0066, 0067). It never reaches the network. --headless
+# button), then that the pile's centre is on the walnut tabletop on those three tables (and the hand row's, except
+# upright, where the hand sits below the table), printing each table's width:height ratio, and prints "Layout check passed." (ADR 0062, 0064, 0065, 0066, 0067). It never reaches the network. --headless
 # matters here: --phone without it opens a window.
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path game -- --phone --layout-check
 
