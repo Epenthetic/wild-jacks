@@ -1,6 +1,6 @@
 # Architecture
 
-_Last updated: 2026-12-31. Update this file in the same commit as any structural change (see [ADR 0013](decisions/0013-docs-and-decision-records.md))._
+_Last updated: 2027-01-01. Update this file in the same commit as any structural change (see [ADR 0013](decisions/0013-docs-and-decision-records.md))._
 
 Wild Jacks is split into a pure C# rules engine and a Godot presentation layer. The game rules are in [RULES.md](../RULES.md).
 
@@ -98,7 +98,7 @@ wild-jacks/
     ├── project.godot
     ├── scenes/Main.tscn         # entry scene (script only; UI is built in code)
     └── scripts/
-        ├── Main.cs              # switches screens; theme and backdrop; --smoke (--lesson, --menu-check, --pile-check), --tips, --screenshot, --shot-at, --setup-shot (--show=), --card-sheet, --fx-sheet, --drag-check, --pad-check, --pad, --phone (--portrait, --turn), --layout-check, --card-colors=<mode> (--four-color), --card-colors-check; debug builds only
+        ├── Main.cs              # switches screens; theme and backdrop (hidden on the table, ADR 0069); --smoke (--lesson, --menu-check, --pile-check), --tips, --screenshot, --shot-at, --setup-shot (--show=), --card-sheet, --fx-sheet, --drag-check, --pad-check, --pad, --phone (--portrait, --turn), --layout-check, --card-colors=<mode> (--four-color), --card-colors-check; debug builds only
         ├── Art.cs               # palette, fonts, vector suits (SuitColor, HollowPips and CardFace read CardPalettes, ADR 0063), the cowboy on Jacks, cow Queens, pig Kings, Joker horses, archived donkey (ADR 0028, 0032)
         ├── CardArt.cs           # draws one card (face or back) at any size
         ├── Controller.cs        # controller/keyboard mode, focus helpers, A/B mapping (ADR 0043)
@@ -106,13 +106,13 @@ wild-jacks/
         ├── FitContainer.cs      # holds a menu page (SetContent): centered on desktops; on phones a scroll area and PhoneScaler draw it at Device.PhoneMenuScale across the width, hide the mascot when there's no room, and scroll instead of shrinking (ADR 0062)
         ├── FirstRunScreen.cs    # "Before you play", once on a fresh install: text size with a live preview, screen orientation on phones (ADR 0062)
         ├── LandscapeNotice.cs   # phones: "This table plays in landscape" before a 5-6 player table turns the screen (ADR 0062)
-        ├── LayoutCheck.cs       # --phone --layout-check: headless measurements of the phone menus in both orientations at every text size, the first-launch rule, and the welcome screen (mascot share, parts on screen, every way on; ADR 0062, 0064); the Settings Updates lines and the exact, ordered buttons per result with fake answers, never the network (ADR 0065, 0067); the frame rate readout: the saved-value rule, absent during checks, its place on the desktop, phone landscape and phone portrait tables (ADR 0066); the pile and, except upright, the hand row centred on the walnut tabletop (ADR 0067); the rim tables: seats, piles, hand, touch sizes, hand focus links and the four card displays (ADR 0068)
+        ├── LayoutCheck.cs       # --phone --layout-check: headless measurements of the phone menus in both orientations at every text size, the first-launch rule, and the welcome screen (mascot share, parts on screen, every way on; ADR 0062, 0064); the Settings Updates lines and the exact, ordered buttons per result with fake answers, never the network (ADR 0065, 0067); the frame rate readout: the saved-value rule, absent during checks, its place on the desktop, phone landscape and phone portrait tables (ADR 0066); the pile and, except upright, the hand row centred on the walnut tabletop (ADR 0067); the rim tables: seats, piles, hand, touch sizes, hand focus links and the four card displays (ADR 0068); the common 1.25:1 tilt, one scenery bake per rotation with the live plaques and hand cards kept, no bake on plaque text, optional `--rotation-profile` timings (ADR 0069)
         ├── FrameRateReadout.cs  # Settings > "Show frame rate": a code-drawn pill (top left, CanvasLayer 100, above every screen) with fps and the slowest frame of the last 5 s, updated every 0.5 s; Main adds it only on a normal launch while the setting is on and frees it when off; ignores input, quiet for screen readers (ADR 0066)
         ├── CardColorsCheck.cs   # --card-colors-check: headless check that draws the deck in every card color mode and both contrasts and matches Art.SuitColor to the palette (ADR 0063)
         ├── GameInfo.cs          # player-facing names (game name, mascot) in one place (ADR 0032, 0054)
         ├── Haptics.cs           # vibration patterns for table events, phones and controllers (ADR 0042)
         ├── MascotArt.cs         # the cowboy mascot; Beside() puts it next to any menu screen, with an optional speech bubble
-        ├── WoodBackdrop.cs      # walnut planks behind every screen
+        ├── WoodBackdrop.cs      # walnut planks behind the menus; `Main` hides them while a table shows (ADR 0069)
         ├── DragCheck.cs         # --drag-check: simulated mouse drag to test hand reordering (needs a window)
         ├── PadCheck.cs          # --pad-check: simulated controller input to test focus, select and move (needs a window)
         ├── MenuCheck.cs         # --smoke --menu-check: headless check that the in-match menu pauses and resumes the game (ADR 0058)
@@ -126,10 +126,11 @@ wild-jacks/
         ├── Updates.cs           # installed version, download links and the update check: the game's only network call, one GET to GitHub's releases API, off unless a normal launch turns it on (ADR 0040, 0065)
         ├── SetupScreen.cs       # standard or custom game, assisted mode, links to the practice round, rules and settings
         ├── TableFx.cs           # card flights, banners, shakes and short notes over the table (ADR 0031)
-        ├── TableSurface.cs      # the walnut tabletop under the table's controls, drawn in code, redrawn only on resize (ADR 0067)
+        ├── TableScenery.cs      # the saloon scene, walnut tabletop, pedestal, chairs and contact shadows, drawn in code only into the table's baked texture (ADR 0069)
+        ├── TableSurface.cs      # the tabletop bounds shared by the live controls and the bake: one fixed 1.25:1 ellipse in every layout, the upright pile offset (ADR 0067, 0069)
         ├── TableScreen.cs       # the table: seats, pile (tap to look back), hand, actions, last plays, log; maps log events to effects and cues; compact phone layout with a drawer (ADR 0036); opponents' card displays as tilted fans (ADR 0068)
-        ├── TableScreen.Layout.cs # the tabletop layer for all three table layouts: piles centred on the tabletop, seats on the rim, the suit row, the hand window (ADR 0068)
-        ├── RimSeats.cs          # opponents' plaques on the far arc of the tabletop, not focusable, with walnut chair backs drawn in code, redrawn only when they move (ADR 0068)
+        ├── TableScreen.Layout.cs # the tabletop layer for all three table layouts: piles centred on the tabletop, seats on the rim, the suit row, the hand window (ADR 0068); bakes `TableScenery` into a 2D `SubViewport` (update mode Once, longest edge at most 1440 px) shown by one `TextureRect`, at most once per frame and only when the layout changes; rotation keeps the plaques and hand cards (ADR 0069)
+        ├── RimSeats.cs          # opponents' plaques on the far arc of the tabletop, not focusable (ADR 0068); the chairs behind them are baked by `TableScenery` (ADR 0069)
         ├── TableMenu.cs         # in-match menu over the table (Resume, Rules, Settings, Leave with confirmation); pauses the scene tree while open (ADR 0058)
         ├── WelcomeScreen.cs     # shown at every launch: logo, the mascot drawn large (also upright on phones), greeting, Start or tap anywhere, installed version; laid out by hand, not in FitContainer (ADR 0064)
         └── Ui.cs                # theme, panels, card buttons, spoken text for screen readers (ADR 0048)
