@@ -33,7 +33,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0025 | [The tactical agent weighs Lock risk and is tuned by measurement](0025-tactical-agent-tuned-by-measurement.md) | Accepted, amended by 0061 |
 | 0026 | [CI runs on GitHub Actions; environments and Terraform wait for the author](0026-ci-on-github-actions.md) | Accepted, extended by 0027, amended by 0045 and 0049 |
 | 0027 | [Releases go to GitHub Releases; Terraform manages repo settings](0027-releases-and-repo-settings-as-code.md) | Accepted, amended by 0057 |
-| 0028 | [Clean, modern, Southern art, drawn in code](0028-southern-modern-art-drawn-in-code.md) | Accepted |
+| 0028 | [Clean, modern, Southern art, drawn in code](0028-southern-modern-art-drawn-in-code.md) | Accepted, amended by 0067 |
 | 0029 | [Engine updates for the author's round-23 answers](0029-engine-updates-for-round-23-answers.md) | Accepted |
 | 0030 | [Menus, player settings and an in-game rules screen](0030-menus-player-settings-and-rules-screen.md) | Accepted, amended by 0045, extended by 0058 and 0062 |
 | 0031 | [Table animation as a cosmetic layer](0031-table-animation-as-a-cosmetic-layer.md) | Accepted |
@@ -70,8 +70,9 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0062 | [Phone menus follow Text size and the orientation setting; first-launch screen](0062-phone-menus-text-size-orientation-first-launch.md) | Accepted, amended by 0064 |
 | 0063 | [Card color modes for color vision deficiencies](0063-card-color-modes-for-color-vision.md) | Accepted |
 | 0064 | [Welcome screen at launch](0064-welcome-screen-at-launch.md) | Accepted |
-| 0065 | [Update check in Settings](0065-update-check-in-settings.md) | Accepted |
+| 0065 | [Update check in Settings](0065-update-check-in-settings.md) | Accepted, amended by 0067 |
 | 0066 | [Frame rate readout](0066-frame-rate-readout.md) | Accepted |
+| 0067 | [A walnut playing table replaces the felt and rope](0067-walnut-playing-table.md) | Accepted |
 
 ## Template
 

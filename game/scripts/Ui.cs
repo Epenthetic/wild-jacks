@@ -38,18 +38,6 @@ public static class Ui
         return panel;
     }
 
-    /// <summary>The felt playing area, edged with rope.</summary>
-    public static PanelContainer FeltOf(Control content)
-    {
-        var panel = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        var box = Box(Art.Felt, Art.Rope, radius: 36, margin: 18, borderWidth: 6);
-        box.ShadowColor = new Color(0, 0, 0, 0.5f);
-        box.ShadowSize = 14;
-        panel.AddThemeStyleboxOverride("panel", box);
-        panel.AddChild(content);
-        return panel;
-    }
-
     /// <summary>The theme every screen inherits: leather buttons, cream text, walnut popups.</summary>
     public static Theme CreateTheme()
     {

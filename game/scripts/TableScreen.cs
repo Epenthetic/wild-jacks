@@ -518,7 +518,7 @@ public partial class TableScreen : Control
             var columns = new HBoxContainer();
             columns.AddThemeConstantOverride("separation", 16);
             margin.AddChild(columns);
-            columns.AddChild(Ui.FeltOf(BuildMain()));
+            columns.AddChild(new TableSurface(BuildMain(), margin: 18));
             columns.AddChild(BuildSide());
         }
 
@@ -755,10 +755,8 @@ public partial class TableScreen : Control
         var drawSize = upright ? 50 : 36;
         _draw.CustomMinimumSize = new Vector2(drawSize * 2.8f, drawSize * 3.9f);
         _handScroll.CustomMinimumSize = new Vector2(0, CardSize * 3.9f + 4);
-        var felt = Ui.FeltOf(upright ? BuildPortrait() : BuildCompact());
-        ((StyleBoxFlat)felt.GetThemeStylebox("panel")).SetContentMarginAll(10);
-        _phoneLayout = felt;
-        _margin.AddChild(felt);
+        _phoneLayout = new TableSurface(upright ? BuildPortrait() : BuildCompact(), margin: 10, upright: upright);
+        _margin.AddChild(_phoneLayout);
     }
 
     private void OnOrientationChanged()

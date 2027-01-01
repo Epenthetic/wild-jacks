@@ -1,6 +1,6 @@
 # 0028. Clean, modern, Southern art, drawn in code
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by [0067](0067-walnut-playing-table.md): the playing surface is a walnut tabletop; the felt and rope are gone from the table, the card backs are unchanged)
 - **Date:** 2026-12-09
 
 ## Context

@@ -8,7 +8,7 @@ namespace WildJacks.Game;
 
 /// <summary>
 /// The look of the game, drawn in code (ADR 0028): clean, modern, Southern.
-/// Walnut and saddle-leather tones around a denim-teal felt, cream cards with flat vector suits,
+/// Warm walnut and saddle-leather tones, cream cards with flat vector suits,
 /// and the Wild Jack, a burly cowboy with an oversized mustache, on every Jack.
 /// Everything is vector drawing, so painted assets can replace any piece later without touching the layout.
 /// </summary>
@@ -18,6 +18,7 @@ public static class Art
 
     public static readonly Color Walnut = new("2b1d14");
     public static readonly Color WalnutLight = new("3a281c");
+    internal static readonly Vector2 TableLight = new(-0.6f, -0.8f); // upper left, in canvas coordinates
     public static readonly Color Felt = new("1f4e5a");
     public static readonly Color FeltDark = new("173b44");
     public static readonly Color Rope = new("c9a66b");

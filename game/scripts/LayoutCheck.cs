@@ -292,7 +292,7 @@ public partial class LayoutCheck : Node
         Ui.TextScale = 100;
     }
 
-    /// <summary>The newer-version result used while measuring Settings: its download button is the widest Updates row.</summary>
+    /// <summary>The newer-version result used while measuring Settings.</summary>
     private static readonly UpdateResult.NewerAvailable FakeNewer =
         new("v0.1.0-rc99", UpdateCheck.ReleasePageUrl(new ReleaseVersion(0, 1, 0, 99)));
 
@@ -308,7 +308,8 @@ public partial class LayoutCheck : Node
             ("checking", null, UpdateCheck.CheckingText, null),
             ("up to date", new UpdateResult.UpToDate("v0.1.0-rc15"), "You're up to date (v0.1.0-rc15)", null),
             ("newer", FakeNewer, "v0.1.0-rc99 is available", "Download v0.1.0-rc99"),
-            ("failed", new UpdateResult.Failed("layout check"), "Couldn't check for updates", null),
+            ("failed", new UpdateResult.Failed("layout check"), "Couldn't check for updates",
+                Updates.LatestDownloadUrl is null ? null : "Download newest test build"),
         };
         foreach (var (name, result, line, button) in cases)
         {
@@ -321,22 +322,17 @@ public partial class LayoutCheck : Node
             });
             var (viewport, screen) = await BuildSettings();
             var labels = Find<Label>(screen).Select(l => l.Text).ToList();
-            var buttons = Find<Button>(screen).Select(b => b.Text).ToList();
-            var downloads = buttons.Where(b => b.StartsWith("Download v", StringComparison.Ordinal)).ToList();
-            GD.Print($"Layout: settings updates, {name}: \"{labels.FirstOrDefault(l => l == line) ?? "(line missing)"}\", buttons {string.Join(", ", buttons.Where(b => b.StartsWith("Download") || b == "All versions"))}");
+            var buttons = UpdateButtons(screen);
+            GD.Print($"Layout: settings updates, {name}: \"{labels.FirstOrDefault(l => l == line) ?? "(line missing)"}\", buttons {string.Join(", ", buttons)}");
             if (!labels.Contains(line))
             {
                 _failures.Add($"settings updates, {name}: no \"{line}\" line");
             }
 
-            if (button is null ? downloads.Count > 0 : !(downloads.Count == 1 && downloads[0] == button))
+            var expected = button is null ? new[] { "All versions" } : new[] { button, "All versions" };
+            if (!buttons.SequenceEqual(expected))
             {
-                _failures.Add($"settings updates, {name}: download buttons {string.Join(", ", downloads)}; expected {button ?? "none"}");
-            }
-
-            if (!buttons.Contains("All versions") || (Updates.LatestDownloadUrl is not null && !buttons.Contains("Download newest test build")))
-            {
-                _failures.Add($"settings updates, {name}: the fallback buttons are missing");
+                _failures.Add($"settings updates, {name}: buttons {string.Join(", ", buttons)}; expected {string.Join(", ", expected)}");
             }
 
             viewport.QueueFree();
@@ -360,7 +356,8 @@ public partial class LayoutCheck : Node
             done(FakeNewer); // reaches the closed screen (ignored) and the open one
         }
 
-        var shown = Find<Label>(secondScreen).Any(l => l.Text == "v0.1.0-rc99 is available");
+        var shown = Find<Label>(secondScreen).Any(l => l.Text == "v0.1.0-rc99 is available")
+            && UpdateButtons(secondScreen).SequenceEqual(new[] { "Download v0.1.0-rc99", "All versions" });
         GD.Print($"Layout: settings updates, late answer: {pending.Count} request(s), open screen {(shown ? "updated" : "NOT updated")}, closed screen ignored");
         if (!shown)
         {
@@ -371,6 +368,9 @@ public partial class LayoutCheck : Node
         await Frames(1);
         Updates.UseFetcher(null);
     }
+
+    private static IEnumerable<string> UpdateButtons(SettingsScreen screen) => Find<Button>(screen).Select(b => b.Text)
+        .Where(b => b.StartsWith("Download", StringComparison.Ordinal) || b == "All versions");
 
     private async Task<(SubViewport Viewport, SettingsScreen Screen)> BuildSettings(bool inGame = false)
     {

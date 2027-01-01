@@ -67,11 +67,12 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 # size, measures the drawn text size, the share of the width used and scrolling, checks the first-launch rule, then
 # builds the welcome screen sideways, upright and at 1440x900 at every text size and checks the mascot's share of the
 # height (at least 35% upright, 50% sideways), that every part is on screen and that every way on works, then checks
-# the Settings Updates section with fake answers (checking, up to date, newer, couldn't check; one request for two
-# openings; a late answer ignored by a closed screen), then the frame rate readout: the saved-value rule, that no
+# the Settings Updates section with fake answers (the line and the exact, ordered buttons for checking, up to date,
+# newer, couldn't check; one request for two openings; a late answer ignored by a closed screen), then the frame
+# rate readout: the saved-value rule, that no
 # readout exists during the check, "Show frame rate" in both Settings, on/off adding and freeing it, and its place on the
 # desktop, phone landscape and phone portrait tables at every text size (on screen, clear of the pile, the hand and every
-# button), and prints "Layout check passed." (ADR 0062, 0064, 0065, 0066). It never reaches the network. --headless
+# button), and prints "Layout check passed." (ADR 0062, 0064, 0065, 0066, 0067). It never reaches the network. --headless
 # matters here: --phone without it opens a window.
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path game -- --phone --layout-check
 
