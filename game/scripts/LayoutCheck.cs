@@ -207,7 +207,7 @@ public partial class LayoutCheck : Node
         Device.PreviewPortrait(false);
     }
 
-    /// <summary>One table layout: the readout, with a wide reading, against the hand, the pile and the buttons.</summary>
+    /// <summary>One table layout: tabletop containment and readout clearance against the hand, pile and buttons.</summary>
     private async Task CheckReadoutOnTable(string where, Vector2I canvas, int players, int percent)
     {
         Ui.TextScale = percent;
@@ -232,6 +232,7 @@ public partial class LayoutCheck : Node
         readout.Place();
 
         var (pile, hand, seats) = screen.LayoutParts;
+        CheckTabletop(where, screen, pile, hand);
         var keepClear = new List<(string Name, Rect2 Rect)> { ("pile", pile.GetGlobalRect()), ("hand", hand.GetGlobalRect()) };
         keepClear.AddRange(Find<BaseButton>(screen).Where(b => b.IsVisibleInTree()).Select(b => (b is Button { Text.Length: > 0 } t ? t.Text : b.AccessibilityName, b.GetGlobalRect())));
         var handCards = Find<HandCard>(screen).Count(c => c.IsVisibleInTree());
@@ -290,6 +291,32 @@ public partial class LayoutCheck : Node
         viewport.QueueFree();
         await Frames(2);
         Ui.TextScale = 100;
+    }
+
+    private void CheckTabletop(string where, TableScreen screen, Control pile, Control hand)
+    {
+        var surface = Find<TableSurface>(screen).Single();
+        var (center, radii) = surface.TopEllipse;
+        var toSurface = surface.GetGlobalTransform().AffineInverse();
+
+        void CheckCenter(string name, Control control)
+        {
+            var point = toSurface * (control.GetGlobalTransform() * (control.Size * 0.5f));
+            var normalized = (point - center) / radii;
+            var distance = normalized.Length();
+            GD.Print($"Layout: tabletop, {where}: ratio {radii.X / radii.Y:0.000}:1, {name} centre {distance:0.000} (rim at 1)");
+            if (!(distance <= 1f))
+            {
+                _failures.Add($"tabletop, {where}: {name} centre is outside the ellipse");
+            }
+        }
+
+        CheckCenter("pile", pile);
+        // The upright hand sits below the table by design.
+        if (!Device.Portrait)
+        {
+            CheckCenter("hand row", hand);
+        }
     }
 
     /// <summary>The newer-version result used while measuring Settings.</summary>
