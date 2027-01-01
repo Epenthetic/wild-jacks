@@ -4,17 +4,76 @@ namespace WildJacks.Game;
 
 public partial class TableScreen
 {
+    private TableSurface _surface = null!;
+    private bool _surfaceUpright;
+    private readonly SubViewport _sceneryTarget = new()
+    {
+        Disable3D = true, GuiDisableInput = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled,
+    };
+    private readonly TableScenery _scenery = new();
+    private bool _bakePending;
+
+    private void AddScenery()
+    {
+        AddChild(_sceneryTarget);
+        _sceneryTarget.AddChild(_scenery);
+        var quad = new TextureRect
+        {
+            Texture = _sceneryTarget.GetTexture(), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        AddChild(quad);
+        quad.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        Resized += RequestScenery;
+    }
+
+    private void RequestScenery()
+    {
+        if (_bakePending || !IsInsideTree()) return;
+        _bakePending = true;
+        GetTree().ProcessFrame += BakeScenery; // coalesce the cascaded container sorts before painting
+    }
+
+    private Vector2 PileSize(bool upright) => upright ? new(180, 250) : _compact ? new(136, 189) : new(154, 214);
+    private static int PileGap(bool upright) => upright ? 28 : 20;
+
+    private void BakeScenery()
+    {
+        GetTree().ProcessFrame -= BakeScenery;
+        _bakePending = false;
+        if (!IsInsideTree() || _surface is null || !_surface.IsInsideTree() || Size.X < 2 || Size.Y < 2) return;
+        var (center, radii) = _surface.TopEllipse;
+        if (radii.Y < 4) return;
+        center += _surface.GlobalPosition - GlobalPosition;
+        var layout = new TableScenery.Layout(Size, center, radii, PileSize(_surfaceUpright), PileGap(_surfaceUpright),
+            _seats.GetChildCount(), _compact, _surfaceUpright);
+        if (layout == _scenery.Geometry) return;
+
+        var scale = Mathf.Min(1, 1440 / Mathf.Max(Size.X, Size.Y));
+        var pixels = new Vector2I(Mathf.Max(2, Mathf.CeilToInt(Size.X * scale)), Mathf.Max(2, Mathf.CeilToInt(Size.Y * scale)));
+        if (_sceneryTarget.Size != pixels) _sceneryTarget.Size = pixels;
+        _scenery.Paint(layout, pixels);
+        _sceneryTarget.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+    }
+
+    private void PlaceSeats()
+    {
+        if (_surface is null) return;
+        var (center, radii) = _surface.TopEllipse;
+        _seats.Place(center + _surface.GlobalPosition - _seats.GlobalPosition, radii, _compact, _surfaceUpright);
+        RequestScenery(); // the snapshot ignores changes to live text and cards
+    }
+
     private TableSurface BuildSurface(Control content, bool upright)
     {
         var layer = new Control { MouseFilter = MouseFilterEnum.Ignore };
         layer.AddChild(content);
         content.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        layer.AddChild(_seats);
 
-        var pileSize = upright ? new Vector2(180, 250) : _compact ? new Vector2(136, 189) : new Vector2(154, 214);
+        var pileSize = PileSize(upright);
         _draw.CustomMinimumSize = _pileCard.CustomMinimumSize = pileSize;
         var piles = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        piles.AddThemeConstantOverride("separation", upright ? 28 : 20);
+        piles.AddThemeConstantOverride("separation", PileGap(upright));
         piles.AddChild(_draw);
         piles.AddChild(_pileCard);
         layer.AddChild(piles);
@@ -25,13 +84,16 @@ public partial class TableScreen
         }
 
         var surface = new TableSurface(layer, margin: _compact ? 10 : 18, upright: upright);
+        _surface = surface;
+        _surfaceUpright = upright;
         void Place()
         {
-            var (center, radii) = surface.TopEllipse;
+            var (center, _) = surface.TopEllipse;
             center -= layer.Position;
             piles.Size = piles.GetCombinedMinimumSize();
-            piles.Position = center - piles.Size / 2;
-            _seats.Place(center, radii, _compact, upright);
+            piles.Position = center + TableSurface.PileOffset(upright) - piles.Size / 2;
+            _seats.Position = layer.GlobalPosition - GlobalPosition;
+            PlaceSeats();
             if (!upright)
             {
                 _suitRow.Size = _suitRow.GetCombinedMinimumSize();
@@ -43,7 +105,7 @@ public partial class TableScreen
         }
 
         layer.ItemRectChanged += Place;
-        _seats.PlaceRequested = Place;
+        surface.ItemRectChanged += RequestScenery;
         return surface;
     }
 

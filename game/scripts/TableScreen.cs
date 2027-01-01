@@ -506,6 +506,7 @@ public partial class TableScreen : Control
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddScenery();
         var margin = _margin;
         margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         UpdateSafeMargins();
@@ -528,6 +529,7 @@ public partial class TableScreen : Control
 
         _overlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         _eyes.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(_seats); // keep the live plaques in the tree when the phone layout is replaced
         AddChild(_eyes); // above the seats, below the round-over panel
         AddChild(_overlay);
         AddChild(BuildOutPrompt());
@@ -587,6 +589,7 @@ public partial class TableScreen : Control
 
     public override void _ExitTree()
     {
+        if (_bakePending) GetTree().ProcessFrame -= BakeScenery;
         Device.OrientationChanged -= OnOrientationChanged;
         Controller.ModeChanged -= OnInputModeChanged;
         if (_nextRound.GetParent() is null)
@@ -743,7 +746,7 @@ public partial class TableScreen : Control
     /// <summary>The controls the phone layouts arrange; they live on when the phone turns and the layout is rebuilt.</summary>
     private IEnumerable<Control> PhoneControls() => new Control[]
     {
-        _seats, _ownSeat, _more, _coach, _sayLastCard, _sayLock, _callOut, _draw, _pileCard, _tableInfo, _turnInfo, _lastPlay, _status, _assist,
+        _ownSeat, _more, _coach, _sayLastCard, _sayLock, _callOut, _draw, _pileCard, _tableInfo, _turnInfo, _lastPlay, _status, _assist,
         _suitRow, _play, _accept, _endTurn, _withLastCard, _withLock, _handScroll, _padHints,
     };
 
@@ -769,11 +772,24 @@ public partial class TableScreen : Control
 
     private void OnOrientationChanged()
     {
+        var focus = GetViewport().GuiGetFocusOwner();
+        UpdateSafeMargins();
         Arrange();
         ArrangeCoach();
         ArrangeDrawer();
         _menu.Relayout();
-        _signature = int.MinValue; // refresh, so the hand refits its new width
+        // Rotation changes layout, not the view's data. Keep the existing cards, seat plaques and review rows.
+        foreach (var child in _hand.GetChildren())
+        {
+            if (child is HandCard card) SizeHandCard(card);
+        }
+        FitHand();
+        ApplyPileText();
+        if (Controller.Active && GetViewport().GuiGetFocusOwner() is null)
+        {
+            if (focus is not null && focus.IsVisibleInTree()) focus.GrabFocus();
+            else FocusDefault();
+        }
     }
 
     /// <summary>The drawer covers the right side in landscape and nearly the whole screen in portrait.</summary>
@@ -1497,7 +1513,7 @@ public partial class TableScreen : Control
                 _seats.AddChild(panel);
             }
         }
-        _seats.PlaceRequested?.Invoke();
+        PlaceSeats();
     }
 
     /// <summary>
@@ -1557,19 +1573,41 @@ public partial class TableScreen : Control
         {
             _pileCard.Card = view.TopCard;
         }
+        UpdatePileText(view);
+        _pileCard.AccessibilityName = $"Pile: {CardText.Spoken(view.TopCard)}. Press to look back at the last plays.";
+        Ui.ArtOf(_draw)!.Caption = view.DrawPileCount == 0 ? "Draw (empty)" : "Draw";
+        _draw.AccessibilityName = view.DrawPileCount == 0 ? "Draw pile, empty" : "Draw pile";
+    }
+
+    private void UpdatePileText(TableView view)
+    {
         var suit = view.ChosenSuit is { } chosen ? $"Suit called: {CardText.SuitSymbol(chosen)}\n" : view.TopCard.IsWild ? "Any suit may be played\n" : "";
         var direction = view.Direction == Direction.Clockwise ? "clockwise ↻" : "counterclockwise ↺";
         var attack = view.PendingAttack is { Count: > 0 } pending
             ? $"\nAttack: {string.Join(", ", pending.Select(a => a.Kind == AttackKind.Draw ? $"draw {a.DrawCount}" : "skip"))}"
             : "";
         // No card count: players judge the pile by eye, like at a real table (ADR 0038).
-        var tableText = _compact && !Device.Portrait && suit != "" && attack != ""
+        _pileText = $"{suit}Play goes {direction}{attack}";
+        _widePileText = suit != "" && attack != ""
             ? $"{suit.Trim()}  ·  {attack.Trim()}\nPlay goes {direction}" // a phone on its side has little height
-            : $"{suit}Play goes {direction}{attack}";
-        Ui.SetText(_tableInfo, tableText);
-        _pileCard.AccessibilityName = $"Pile: {CardText.Spoken(view.TopCard)}. Press to look back at the last plays.";
-        Ui.ArtOf(_draw)!.Caption = view.DrawPileCount == 0 ? "Draw (empty)" : "Draw";
-        _draw.AccessibilityName = view.DrawPileCount == 0 ? "Draw pile, empty" : "Draw pile";
+            : _pileText;
+        ApplyPileText();
+    }
+
+    private string _pileText = "", _widePileText = "";
+    private void ApplyPileText() => Ui.SetText(_tableInfo, _compact && !Device.Portrait ? _widePileText : _pileText);
+
+    private void SizeHandCard(HandCard button)
+    {
+        // Crop the artwork, not the exposed index, badge or interactive strip.
+        var hitSize = new Vector2(CardSize * 2.8f, HandWindow - HandLiftRoom);
+        if (Ui.ArtOf(button) is { } art)
+        {
+            art.BottomCrop = CardSize * 3.9f - hitSize.Y;
+            art.OffsetBottom = art.BottomCrop;
+            art.PivotOffset = hitSize / 2;
+        }
+        button.CustomMinimumSize = hitSize;
     }
 
     internal void RefreshHand(TableView view)
@@ -1588,13 +1626,7 @@ public partial class TableScreen : Control
                 order >= 0 ? $"{order + 1}" : null,
                 selected: order >= 0,
                 size: CardSize);
-            // Crop the artwork, not the exposed index, badge or interactive strip.
-            if (Ui.ArtOf(button) is { } art)
-            {
-                art.BottomCrop = CardSize * 3.9f - HandWindow + HandLiftRoom;
-                art.OffsetBottom = art.BottomCrop;
-            }
-            button.CustomMinimumSize = new Vector2(button.CustomMinimumSize.X, HandWindow - HandLiftRoom);
+            SizeHandCard(button);
             button.SizeFlagsVertical = SizeFlags.ShrinkBegin;
             var card = slot.Card;
             button.Pressed += () => ToggleSelected(card);

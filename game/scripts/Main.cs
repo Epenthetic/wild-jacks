@@ -53,6 +53,8 @@ public partial class Main : Control
     /// </summary>
     private static string[] DevArgs() => OS.IsDebugBuild() ? OS.GetCmdlineUserArgs() : System.Array.Empty<string>();
 
+    private readonly WoodBackdrop _backdrop = new();
+
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -82,7 +84,7 @@ public partial class Main : Control
             Controller.Activate(); // preview controller focus without a controller
         }
 
-        AddChild(new WoodBackdrop()); // behind every screen
+        AddChild(_backdrop); // menus only; the table has its own baked scenery
         _smoke = args.Contains("--smoke") || args.Any(a => a.StartsWith("--screenshot="));
         _screenshotPath = args.FirstOrDefault(a => a.StartsWith("--screenshot="))?["--screenshot=".Length..];
         if (_smoke)
@@ -544,6 +546,7 @@ public partial class Main : Control
         }
 
         _screen = next;
+        _backdrop.Visible = next is not TableScreen;
         _rebuildMenu = null; // the Show* method that built a menu sets it again
         AddChild(next);
         if (Controller.Active)
