@@ -1,6 +1,6 @@
 # 0065. Update check in Settings
 
-- **Status:** Accepted (amends [0040](0040-update-links.md): Settings now asks GitHub which release is newest, and the fixed download is renamed; changes [0037](0037-android-test-builds.md)'s Android preset: the internet permission is now on)
+- **Status:** Accepted, amended by [0067](0067-walnut-playing-table.md) (one download path per result) (amends [0040](0040-update-links.md): Settings now asks GitHub which release is newest, and the fixed download is renamed; changes [0037](0037-android-test-builds.md)'s Android preset: the internet permission is now on)
 - **Date:** 2026-12-29
 
 ## Context

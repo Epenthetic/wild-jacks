@@ -1,6 +1,6 @@
 # Graphics overhaul: plan
 
-> **Status: approved by the author (2026-12-31).** The decisions in section 7 are settled, except anti-aliasing (D8, step 7) and the character roster, picked from sketches in step 3 (D12). The facts come from `main` at `993994d`. The direction (what stays, what improves) is in [graphics-overhaul.md](graphics-overhaul.md); this document is the order of work. Accepted decisions become decision records. **Progress:** step 0a is built (Settings > "Show frame rate", [ADR 0066](decisions/0066-frame-rate-readout.md)) and waits for the author's reading on the phone.
+> **Status: approved by the author (2026-12-31).** The decisions in section 7 are settled, except anti-aliasing (D8, step 7) and the character roster, picked from sketches in step 3 (D12). The facts come from `main` at `993994d`. The direction (what stays, what improves) is in [graphics-overhaul.md](graphics-overhaul.md); this document is the order of work. Accepted decisions become decision records. **Progress:** step 0a is built (Settings > "Show frame rate", [ADR 0066](decisions/0066-frame-rate-readout.md)) and the author's baseline is recorded (D6). Step 1's walnut tabletop is built in code ([ADR 0067](decisions/0067-walnut-playing-table.md)); the scene behind the table and the chairs come later.
 
 ## 1. Goals and non-goals
 
@@ -17,7 +17,7 @@
 - **Seats around the table** instead of a row along the top (R1).
 - **Character portraits** for every seat: characters that fit the game's theme, with an option to pick your own in the settings (R2).
 - **A scene behind the table** instead of a flat fill (R3).
-- **A framed center** with the logo pressed into the felt (R4); **big pressable call buttons** and round icon buttons (R5); **a prompt pill** saying what you may play (R6).
+- **A framed center** with the logo pressed into the table (R4); **big pressable call buttons** and round icon buttons (R5); **a prompt pill** saying what you may play (R6).
 - **Bigger, bolder cards and hand** than first planned (R7).
 - Card sizes and spacing may change.
 
@@ -34,7 +34,7 @@ Everything on screen is vector shapes drawn in code every time it redraws. Nothi
   | `CardArt` | one card: face, high-contrast face or back |
   | `MascotArt` | the mascot |
   | `WoodBackdrop` | the vertical walnut planks behind every screen |
-  | `Ui` | the theme, panels and felt |
+  | `Ui` | the theme and panels (until step 1 also the felt; now `TableSurface`) |
   | `TableFx` | card flights, banners, the pile shake |
 
 **Motion:** card flights (cubic ease-out, no arc or rotation), banners, the pile shake and a flip-in for new hand cards. The animation setting (Off, Fast 0.18 s, Normal 0.35 s) controls all of them. The hover and selection lift is drawn instantly inside `CardArt`, so it isn't animated and ignores the setting.
@@ -42,15 +42,15 @@ Everything on screen is vector shapes drawn in code every time it redraws. Nothi
 **Testing:** CI's only Godot runs are headless (smoke tests and exports), so it never checks pixels. Every render tool (`--card-sheet`, `--setup-shot`, `--fx-sheet`, `--screenshot`) opens a window. No test covers `game/` code.
 
 **Known unknowns:**
-- no frame-rate data exists, and the author's phone model isn't recorded;
+- no frame-rate data existed and the author's phone model wasn't recorded (both settled since: D6 baseline, D9);
 - which slab font a phone actually shows is unknown, since no font is bundled and Rockwell is a desktop font that phones likely lack (not checked);
 - whether polygon edges look jagged on the phone is unchecked; the project sets no 2D anti-aliasing, and Godot's default is off (not checked).
 
 | Gap | Where | Needed for |
 |---|---|---|
-| Shaders (wood sheen, felt weave, shared light) | `WoodBackdrop`, the felt panel | Step 1 |
-| One light direction shared by all drawers | a constant in `Art` | Steps 1 and 5 |
-| Felt with falloff, rope with twist and shadow | a drawn control replacing `Ui.FeltOf`'s flat panel | Step 1 |
+| Shaders (wood sheen, shared light) | `WoodBackdrop`, `TableSurface` | Step 1 |
+| One light direction shared by all drawers | `Art.TableLight` (built in step 1) | Steps 1 and 5 |
+| ~~Felt with falloff, rope with twist and shadow~~ | replaced by the walnut tabletop `TableSurface` (built, ADR 0067) | Step 1 |
 | Pill buttons, bottom bevel, text shadow | `Ui.CreateTheme`, `Ui.Box` | Step 4 |
 | Warm, lift-dependent card shadow; inner rim; shaded portraits | `CardArt`, `Art` | Step 5 |
 | Animated hover/drag lift; pile toss rotation; snap; glow | `TableFx`, `CardArt` | Step 6 |
@@ -61,7 +61,7 @@ Everything on screen is vector shapes drawn in code every time it redraws. Nothi
 
 - **Keep drawing in code;** it stays sharp at every size. Add a shader only where shapes can't reach (soft light, fine texture), only after the spike in step 0c, and only with a decision record.
 - **Don't cache cards as images** unless the measurements in step 0a show the card drawing is the cost. A cache would have to cover every size, both faces, every card color mode and every selection state, and would blur under the phone menu scaling of up to 2.2×.
-- **Light:** one direction, from the top-left, defined in `Art`. The wood, felt, button bevels and card shadows all read it, so the table looks lit by one source.
+- **Light:** one direction, from the top-left, defined in `Art`. The wood, button bevels and card shadows all read it, so the table looks lit by one source.
 - **Accessibility:** the high-contrast face stays flat and white, with no shading or texture on it. Every new effect is off when animation is Off. Nothing new becomes the only cue for anything; the "▶" turn marker and the existing text stay.
 
 ## 4. Build plan
@@ -74,8 +74,8 @@ Each step gets its own branch, review and PR, and a pass ships as its own releas
 | 0b | **Capture spike:** can the render tools save images without a window on the author's main screen (a second monitor, an off-screen window position, or a headless display driver)? Throwaway, tools only. | Either a capture method the author accepts (decision D5) works, or the answer is "no", and every capture then waits for the author. |
 | 0c | **Shader spike:** one canvas shader on the wood backdrop (a soft light wash), behind a debug-only flag. | Its frame cost on the phone is measured against 0a. A decision record allows or rejects shaders (D2). |
 | 0d | **"Before" renders** of every screen and both card faces, with the author's OK at that moment. | Images stored for side-by-side review; not committed. |
-| 1 | **Table, light and scene (R3, R4):** a simple scene behind the table (a sky gradient at golden hour, a horizon, porch or barn framing), drawn in code or as original art (D11); lighter, warmer walnut with grain, bevels and a matte sheen; felt with a soft weave and falloff; twisted rope with a shadow; "Lock & Slam" and a horseshoe pressed faintly into the felt; a rope or brass frame around the pile; the shared light. | The before and after renders are approved by the author. The frame rate stays within the agreed margin of the 0a baseline (D6). rc shipped and tested on the phone. |
-| 2a | **Seating design (R1, R7), on paper first:** sketches of seats on an oval around the felt for 2–6 players on desktop and phone landscape, and 2–4 in phone portrait (ADR 0041); each seat's card backs as a small tilted fan; the hand much bigger and partly off the bottom edge; the pile bigger. | The author picks a layout from the sketches before any code. |
+| 1 | **Table, light and scene (R3, R4):** a round walnut table replaces the felt and rope (the author, 2026-12-31, [ADR 0067](decisions/0067-walnut-playing-table.md)); a simple scene behind the table (a sky gradient at golden hour, a horizon, porch or barn framing), drawn in code or as original art (D11); lighter, warmer walnut with grain, bevels and a matte sheen; a rope or brass frame around the pile; the shared light. **Built** (2026-12-31): the tabletop (`TableSurface`, round upright, oval where wider, lit rim, grain, cast shadow, drawn once and redrawn only on resize) and the shared light (`Art.TableLight`). Still to do: the scene behind the table; the chairs come with the seats (2a). | The before and after renders are approved by the author. The frame rate stays within the agreed margin of the 0a baseline (D6). rc shipped and tested on the phone. |
+| 2a | **Seating design (R1, R7), on paper first:** sketches of seats (with chairs) on an oval around the table for 2–6 players on desktop and phone landscape, and 2–4 in phone portrait (ADR 0041); each seat's card backs as a small tilted fan; the hand much bigger and partly off the bottom edge; the pile bigger. | The author picks a layout from the sketches before any code. |
 | 2b | **Seats around the table:** build the chosen layout in all three table layouts. Seat order and turn order stay as they are; only placement changes. | Every seat, the hand and the pile visible at 130% text size; the hand keeps a tappable strip per card and touch targets stay at least 58 px on phones (ADR 0036); controller focus order follows the new placement (ADR 0043); no card counts on seats (ADR 0038). rc tested. |
 | 3 | **Characters and portraits (R2):** a roster of original Southern characters (code-drawn or sprites, D11) in round brass-ringed portraits on every seat. The current player's ring glows and fills, and the "▶" marker stays. A "Your character" choice in Settings (saved), with computer opponents taking others from the roster. How the characters are made is decision D11. | Every character readable at seat size on the phone; each has a spoken name for screen readers; the choice is saved and survives restarts; no two seats share a character. rc tested. |
 | 4 | **Buttons, calls and prompt (R5, R6):** pill-shaped buttons with a darker bottom edge and cream text with a soft shadow; big pressable call buttons for the game's calls (Last card, Lock and calling someone out; a Slam is announced as Lock, see RULES.md); round icon buttons for Menu and Settings; a prompt pill above the hand saying what the player may do now. | Touch targets stay at least 58 px on phones; focus rings and disabled states still clear; the text-size settings (100–130%) still fit; the prompt pill is also announced to screen readers. rc tested. |
@@ -117,10 +117,10 @@ Code steps go to the features or fixes role ([development-process.md](developmen
 | D3 | Bundle a slab font | Author (2026-12-31): as recommended. Yes, an openly licensed slab font (Rockwell is a commercial font, not checked, so it isn't bundled); reviewed by the security gate as a new asset. |
 | D4 | A "Show frame rate" toggle in Settings | Author (2026-12-31): as recommended. Yes, off by default, so the author can measure on the phone without a special build. |
 | D5 | How "before and after" captures are taken | Author (2026-12-31): as recommended. Whatever step 0b proves works without covering the author's main screen; until then, only with the author's OK in the moment. |
-| D6 | The frame-rate margin each pass must keep | Author (2026-12-31): as recommended. At least 60 frames per second on the table screen on the author's phone, and no more than 10% below the step 0a baseline. |
+| D6 | The frame-rate margin each pass must keep | Author (2026-12-31): as recommended. At least 60 frames per second on the table screen on the author's phone, and no more than 10% below the step 0a baseline. **Baseline** (the author, 2026-12-31, v0.1.0-rc17 on the Pixel 7 Pro, today's look, mid-game): landscape 60 fps, slowest frame 18 ms; portrait 60 fps, slowest frame 22 ms. |
 | D7 | Glow pulse | Author (2026-12-31): as recommended. On the current seat only; a playable-card glow only in assisted mode. |
 | D8 | 2D anti-aliasing | Author (2026-12-31): as recommended. Decide in step 7, after seeing the phone renders. |
-| D9 | The author's phone model | Author (2026-12-31): plan for a Pixel 5 (the author's call, without checking About phone). The author also has an iPhone 17; iOS testing waits until the author is happy with the game and chooses to pay for an Apple developer account. |
+| D9 | The author's phone model | Author (2026-12-31): Pixel 7 Pro, Android 17 (checked in About phone; an earlier note said Pixel 5). The author also has an iPhone 17; iOS testing waits until the author is happy with the game and chooses to pay for an Apple developer account. |
 | D10 | Releases | Author (2026-12-31): as recommended. One release candidate per pass. |
 | D11 | How the characters and scene are made | Author (2026-12-31): the source doesn't matter, only the quality. The table, buttons and cards stay drawn in code (sharp at every size). The character portraits and the scene behind the table may be drawn in code or be images from an image generator, whichever looks better on the phone. The author accepts that generated images may get little copyright protection. Still required: the art is original, never copied from or made to look like another game; the generator's terms allow commercial use; any new tool is the author's choice and reviewed before use; a decision record allows image files first; and new asset files get a security review. |
 | D12 | Who is in the character roster | Author (2026-12-31): the author picks from sketches. A starting set: the cowboy (Wild Jack), the cow and the pig from the court cards, the two horses from the Jokers, plus new Southern characters. |

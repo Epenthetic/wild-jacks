@@ -4,6 +4,11 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 
 ## [Unreleased]
 
+### Changed
+
+- The table is now a round walnut tabletop with a lit rim, grain and a soft shadow, drawn in code, in place of the green felt edged in rope (round on an upright phone, oval where it's wider); the card backs don't change (graphics plan step 1, [ADR 0067](docs/decisions/0067-walnut-playing-table.md)).
+- Settings > Updates shows one download button at most: "Download vX" when a newer version is out, none when you're up to date, and "Download newest test build" when the check couldn't reach GitHub, always beside "All versions"; `--layout-check` checks the exact buttons for each result ([ADR 0067](docs/decisions/0067-walnut-playing-table.md), [0065](docs/decisions/0065-update-check-in-settings.md)).
+
 ## [v0.1.0-rc17] - 2026-12-31
 
 For Android testers: rc17 installs over rc16 and keeps your settings. New: Settings > "Show frame rate" (off by default). Turn it on, play a few rounds and read the top-left label mid-game, on the table in landscape and upright: the first number is frames per second, "slowest" is the longest single frame of the last 5 seconds. These numbers on today's look are the baseline for the graphics overhaul (ADR 0066).
