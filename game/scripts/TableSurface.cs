@@ -27,18 +27,33 @@ internal partial class TableSurface : PanelContainer
         AddChild(content);
     }
 
+    internal (Vector2 Center, Vector2 Radii) TopEllipse
+    {
+        get
+        {
+            var rx = Size.X * 0.475f;
+            var ry = Mathf.Min(rx, Size.Y * (_upright ? 0.36f : 0.435f));
+            if (!_upright)
+            {
+                rx = Mathf.Min(rx, ry * 1.35f);
+            }
+
+            // Visually center on the play area, not the bottom rows of portrait controls.
+            var center = Size * new Vector2(0.5f, _upright ? 0.39f : 0.49f);
+            return (center, new Vector2(rx, ry));
+        }
+    }
+
     // Godot retains these canvas commands until resize/QueueRedraw; no per-frame grain generation or texture uploads.
     public override void _Draw()
     {
-        var rx = Size.X * 0.475f;
-        var ry = Mathf.Min(rx, Size.Y * (_upright ? 0.36f : 0.435f));
+        var (center, radii) = TopEllipse;
+        var (rx, ry) = radii;
         if (Mathf.Min(rx, ry) < 4)
         {
             return;
         }
 
-        // Visually center on the play area, not the bottom rows of portrait controls.
-        var center = Size * new Vector2(0.5f, _upright ? 0.39f : 0.49f);
         var scale = Mathf.Min(rx, ry);
         var bevel = scale * 0.018f;
         var depth = scale * 0.035f;

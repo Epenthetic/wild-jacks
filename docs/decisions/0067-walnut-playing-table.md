@@ -29,3 +29,12 @@ The same day the author also chose how Settings > Updates offers downloads. ADR 
 - Its frame cost on the phone isn't measured yet. The author compares it with the rc17 baseline (plan D6: at least 60 frames per second, no more than 10% below the baseline) on the next release candidate.
 - A player sees at most one download button, matched to what the check found.
 - Tested headless: `dotnet test` (364 tests), the smoke runs, the card colors check and `--phone --layout-check`, which now checks the exact, ordered Updates buttons for the checking, up to date, newer and couldn't-check states and for an answer that comes late. Not checked headless, left for the author: the look of the tabletop in real pixels, against the cards and the frame rate readout, and the frame rate on the phone.
+
+## Amendment: the landscape tabletop has a width cap (2026-12-31)
+
+On rc18 the author found the table "horribly stretched in an oblong shape in landscape", while it looked decent upright. The oval followed the full width of the table panel, which on a sideways phone made it 2.363 times wider than tall. This corrects the shape decided above; the rest of this record stands.
+
+- **The tabletop is at most 1.35 times wider than tall.** `TableSurface.TopEllipse` caps the width radius at 1.35 times the height radius in every layout except phone portrait; the centre and the height stay where they were, and the cards don't move. Measured at 100%, 115% and 130% text: phone landscape (1280x600, 6 players) 2.363:1 before, 1.350:1 now; desktop (1440x900, 6 players) 1.323:1, under the cap, unchanged.
+- **Portrait is unchanged:** the tabletop on an upright phone stays round (1.000:1). Its hand row sits below the table by design, in front of the player.
+- **The layout check covers it:** `--phone --layout-check` now checks, on the desktop, phone landscape and phone portrait tables at every text size, that the centre of the pile lies on the tabletop, and on the desktop and phone landscape tables also the centre of the hand row (not upright, where the hand is below the table). It prints each table's ratio and fails if a centre is off the wood.
+- Drawing and the check use the same ellipse (`TopEllipse`), and the table is still drawn once and redrawn only on resize. Not checked headless, left for the author: the new shape in real pixels and the frame rate on the phone.

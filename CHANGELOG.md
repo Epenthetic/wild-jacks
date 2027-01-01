@@ -4,6 +4,10 @@ Notable changes to Wild Jacks (game name Lock & Slam), one line each, linked to 
 
 ## [Unreleased]
 
+### Fixed
+
+- The table no longer stretches into a long oval on a sideways phone or a wide window: the walnut tabletop is at most 1.35 times wider than tall, upright stays round, and `--phone --layout-check` checks that the pile (and, except upright, the hand row) is centred on the wood ([ADR 0067](docs/decisions/0067-walnut-playing-table.md)).
+
 ## [v0.1.0-rc18] - 2026-12-31
 
 For Android testers: rc18 installs over rc17 and keeps your settings. New: the table is a round walnut tabletop instead of the green felt and rope. Turn on Settings > "Show frame rate" and read it mid-game in landscape and upright; rc17 on the same phone read 60 fps, slowest 18 ms (landscape) and 22 ms (upright). On rc17, Settings from the home screen should offer "Download v0.1.0-rc18".
