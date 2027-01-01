@@ -27,7 +27,7 @@ public partial class HandCard : Button
     public override Variant _GetDragData(Vector2 atPosition)
     {
         _dragged = Card;
-        var preview = Ui.CardButton(FaceVisible ? Card : null);
+        var preview = Ui.CardButton(FaceVisible ? Card : null, size: Mathf.RoundToInt(Size.X / 2.8f));
         preview.Modulate = new Color(1, 1, 1, 0.75f);
         preview.Position = -atPosition; // keep the grab point under the cursor
         var holder = new Control();
