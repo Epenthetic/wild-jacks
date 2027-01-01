@@ -73,7 +73,11 @@ git config core.hooksPath .githooks # once per clone: enable the hooks
 # readout exists during the check, "Show frame rate" in both Settings, on/off adding and freeing it, and its place on the
 # desktop, phone landscape and phone portrait tables at every text size (on screen, clear of the pile, the hand and every
 # button), then that the pile's centre is on the walnut tabletop on those three tables (and the hand row's, except
-# upright, where the hand sits below the table), printing each table's width:height ratio, and prints "Layout check passed." (ADR 0062, 0064, 0065, 0066, 0067). It never reaches the network. --headless
+# upright, where the hand sits below the table), printing each table's width:height ratio, then the rim tables (desktop and
+# phone landscape up to 6 players, portrait up to 4, at every text size): each seat on the far rim, in order, clear of the
+# piles, the hand and the other seats, not focusable; buttons clear of them and at least 58 px on phones; the hand cut
+# off at the bottom with 58 px tap strips and left/right focus links; the same during suit selection; and the Standard,
+# Stacked, Split and Overflow displays, and prints "Layout check passed." (ADR 0062, 0064, 0065, 0066, 0067, 0068). It never reaches the network. --headless
 # matters here: --phone without it opens a window.
 & "G:\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path game -- --phone --layout-check
 

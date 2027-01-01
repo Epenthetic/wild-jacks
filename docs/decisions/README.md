@@ -73,6 +73,7 @@ Use the template below. Keep records short and free of restated rules (see 0045)
 | 0065 | [Update check in Settings](0065-update-check-in-settings.md) | Accepted, amended by 0067 |
 | 0066 | [Frame rate readout](0066-frame-rate-readout.md) | Accepted |
 | 0067 | [A walnut playing table replaces the felt and rope](0067-walnut-playing-table.md) | Accepted |
+| 0068 | [Opponents sit around the rim of the table](0068-seats-around-the-rim.md) | Accepted |
 
 ## Template
 
